@@ -51,8 +51,30 @@ export const VideoGenerator = () => {
       return;
     }
 
-    // Here we would integrate Razorpay payment
-    // For now, simulate the process
+    // Initialize Razorpay payment
+    const options = {
+      key: 'rzp_live_yySVye2tEem4hF',
+      amount: 10000, // ₹100 in paise
+      currency: 'INR',
+      name: 'UGC Video Generator',
+      description: 'AI Video Generation Service',
+      handler: function (response: any) {
+        // Payment successful, start video generation
+        startVideoGeneration();
+      },
+      prefill: {
+        email: user.email,
+      },
+      theme: {
+        color: '#3b82f6'
+      }
+    };
+
+    const razorpay = new (window as any).Razorpay(options);
+    razorpay.open();
+  };
+
+  const startVideoGeneration = () => {
     setIsProcessing(true);
     setCountdown(300); // 5 minutes in seconds
     

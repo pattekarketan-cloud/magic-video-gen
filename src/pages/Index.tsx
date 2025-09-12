@@ -1,6 +1,7 @@
 import { AuthProvider } from '@/hooks/useAuth';
 import { Header } from '@/components/Header';
 import { VideoGenerator } from '@/components/VideoGenerator';
+import ugcVideoLogo from '@/assets/ugc-video-logo.jpg';
 
 const Index = () => {
   return (
@@ -12,6 +13,14 @@ const Index = () => {
         <section className="relative py-20 px-4">
           <div className="absolute inset-0 bg-gradient-primary opacity-5" />
           <div className="container relative z-10 text-center">
+            {/* Logo */}
+            <div className="mb-8 flex justify-center">
+              <img 
+                src={ugcVideoLogo} 
+                alt="UGC Video Generator" 
+                className="h-16 md:h-20 object-contain"
+              />
+            </div>
             <h1 className="text-4xl md:text-6xl font-bold mb-6">
               <span className="bg-gradient-primary bg-clip-text text-transparent">
                 UGC Video Generator
