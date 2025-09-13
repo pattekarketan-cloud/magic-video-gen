@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Coins, Video, Calendar, TrendingUp } from 'lucide-react';
+import { VideoHistory } from './VideoHistory';
 
 interface UserProfile {
   credits: number;
@@ -145,6 +146,9 @@ export const UserDashboard = () => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Video History */}
+      <VideoHistory />
 
       {/* Recent Activity */}
       <div className="grid md:grid-cols-2 gap-6">

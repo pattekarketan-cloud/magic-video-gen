@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { Upload, Video, MessageSquare, Coins } from 'lucide-react';
+import { GenerationTimer } from './GenerationTimer';
 
 interface UserProfile {
   credits: number;
@@ -16,13 +17,24 @@ export const VideoGenerator = () => {
   const [caption, setCaption] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [userCredits, setUserCredits] = useState<number>(0);
+  const [currentGenerationId, setCurrentGenerationId] = useState<string | null>(null);
+  const [showTimer, setShowTimer] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     if (user) {
       fetchUserCredits();
     }
   }, [user]);
+
+  useEffect(() => {
+    return () => {
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+      }
+    };
+  }, []);
 
   const fetchUserCredits = async () => {
     try {
@@ -164,6 +176,26 @@ export const VideoGenerator = () => {
       // Update local credits
       setUserCredits(prev => prev - 10);
 
+      // Record video generation in database first to get ID
+      const { data: videoData, error: videoError } = await supabase
+        .from('video_generations')
+        .insert({
+          user_id: user.id,
+          caption: caption,
+          image_url: selectedImage.name,
+          status: 'pending'
+        })
+        .select()
+        .single();
+
+      if (videoError) {
+        console.error('Error recording video generation:', videoError);
+        throw videoError;
+      }
+
+      const generationId = videoData.id;
+      setCurrentGenerationId(generationId);
+
       // Create form data for webhook
       console.log('Creating form data...');
       const formData = new FormData();
@@ -171,32 +203,18 @@ export const VideoGenerator = () => {
       formData.append('caption', caption);
       formData.append('user_id', user.id);
       formData.append('user_email', user.email || '');
+      formData.append('generation_id', generationId);
 
       // Send to webhook
       console.log('Sending data to webhook...');
-      console.log('FormData contents:', {
-        image: selectedImage.name,
-        imageSize: selectedImage.size,
-        imageType: selectedImage.type,
-        caption: caption,
-        user_id: user.id,
-        user_email: user.email
-      });
-      
       const webhookUrl = 'https://tfotndzuhrdwpgwtspma.supabase.co/functions/v1/video-webhook-proxy';
-      console.log('Using Supabase proxy webhook URL:', webhookUrl);
       
       const response = await fetch(webhookUrl, {
         method: 'POST',
         body: formData,
-        headers: {
-          // Remove Content-Type header to let browser set it with boundary for FormData
-        }
       });
 
       console.log('Webhook response status:', response.status);
-      console.log('Webhook response ok:', response.ok);
-      console.log('Webhook response headers:', Object.fromEntries(response.headers.entries()));
 
       if (!response.ok) {
         const responseText = await response.text();
@@ -207,32 +225,15 @@ export const VideoGenerator = () => {
       const responseData = await response.json();
       console.log('Webhook success response:', responseData);
 
-      // Record video generation in database
-      const { error: videoError } = await supabase
-        .from('video_generations')
-        .insert({
-          user_id: user.id,
-          caption: caption,
-          image_url: selectedImage.name, // Placeholder - in production you'd upload to storage
-          status: 'pending'
-        });
-
-      if (videoError) {
-        console.error('Error recording video generation:', videoError);
-      }
+      // Start timer and polling
+      setShowTimer(true);
+      startPolling(generationId);
 
       toast({
         title: "Video Generation Started!",
-        description: "Your video is being generated. You'll be contacted when it's ready.",
-        duration: 10000,
+        description: "Your video is being generated. Please wait while we process it.",
+        duration: 5000,
       });
-
-      // Reset form
-      setSelectedImage(null);
-      setCaption('');
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
 
     } catch (error) {
       console.error('Error generating video:', error);
@@ -268,12 +269,101 @@ export const VideoGenerator = () => {
       });
     } finally {
       setIsGenerating(false);
+      setShowTimer(false);
+      setCurrentGenerationId(null);
     }
+  };
+
+  const startPolling = (generationId: string) => {
+    pollIntervalRef.current = setInterval(async () => {
+      try {
+        const { data, error } = await supabase
+          .from('video_generations')
+          .select('status, video_url')
+          .eq('id', generationId)
+          .single();
+
+        if (error) {
+          console.error('Error polling video status:', error);
+          return;
+        }
+
+        if (data.status === 'completed') {
+          handleVideoComplete();
+        } else if (data.status === 'failed') {
+          handleVideoFailed();
+        }
+      } catch (error) {
+        console.error('Polling error:', error);
+      }
+    }, 5000); // Poll every 5 seconds
+  };
+
+  const handleVideoComplete = () => {
+    if (pollIntervalRef.current) {
+      clearInterval(pollIntervalRef.current);
+    }
+    setShowTimer(false);
+    setIsGenerating(false);
+    setCurrentGenerationId(null);
+    
+    // Reset form
+    setSelectedImage(null);
+    setCaption('');
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+
+    toast({
+      title: "Video Generated Successfully!",
+      description: "Your video is ready for download. Check your video history.",
+      duration: 10000,
+    });
+  };
+
+  const handleVideoFailed = () => {
+    if (pollIntervalRef.current) {
+      clearInterval(pollIntervalRef.current);
+    }
+    setShowTimer(false);
+    setIsGenerating(false);
+    setCurrentGenerationId(null);
+    
+    toast({
+      title: "Video Generation Failed",
+      description: "There was an error generating your video. Your credits have been refunded.",
+      variant: "destructive",
+    });
+  };
+
+  const handleTimeout = () => {
+    if (pollIntervalRef.current) {
+      clearInterval(pollIntervalRef.current);
+    }
+    setShowTimer(false);
+    setIsGenerating(false);
+    setCurrentGenerationId(null);
+    
+    toast({
+      title: "Generation Timeout",
+      description: "Video generation took longer than expected. Please try again.",
+      variant: "destructive",
+    });
   };
 
 
   return (
-    <div className="w-full">
+    <div className="w-full space-y-6">
+      {/* Generation Timer */}
+      {showTimer && (
+        <GenerationTimer
+          isActive={showTimer}
+          onTimeout={handleTimeout}
+          onComplete={handleVideoComplete}
+          maxDuration={300}
+        />
+      )}
+      
       <div className="bg-gradient-card rounded-2xl p-6 shadow-xl border border-border/20 backdrop-blur-sm">
         {/* Credits Display */}
         {user && (

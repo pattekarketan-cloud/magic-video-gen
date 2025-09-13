@@ -1,0 +1,202 @@
+import { useState, useEffect } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { Download, Video, Calendar, RefreshCw } from 'lucide-react';
+import { toast } from '@/hooks/use-toast';
+
+interface VideoGeneration {
+  id: string;
+  status: string;
+  created_at: string;
+  caption: string;
+  video_url?: string;
+  updated_at: string;
+}
+
+export const VideoHistory = () => {
+  const { user } = useAuth();
+  const [videos, setVideos] = useState<VideoGeneration[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      fetchVideos();
+    }
+  }, [user]);
+
+  const fetchVideos = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('video_generations')
+        .select('*')
+        .eq('user_id', user!.id)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setVideos(data || []);
+    } catch (error) {
+      console.error('Error fetching videos:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch video history",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  const handleRefresh = () => {
+    setRefreshing(true);
+    fetchVideos();
+  };
+
+  const handleDownload = async (videoUrl: string, caption: string) => {
+    try {
+      const response = await fetch(videoUrl);
+      const blob = await response.blob();
+      
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `video-${caption.substring(0, 30).replace(/[^a-zA-Z0-9]/g, '-')}.mp4`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      
+      toast({
+        title: "Download Started",
+        description: "Your video download has started",
+      });
+    } catch (error) {
+      console.error('Download error:', error);
+      toast({
+        title: "Download Failed",
+        description: "Failed to download video",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'completed': return 'default';
+      case 'pending': return 'secondary';
+      case 'processing': return 'secondary';
+      case 'failed': return 'destructive';
+      default: return 'outline';
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleString();
+  };
+
+  if (loading) {
+    return (
+      <Card className="border-border/20 backdrop-blur-sm" style={{ background: 'var(--gradient-card)' }}>
+        <CardContent className="flex items-center justify-center py-8">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="border-border/20 backdrop-blur-sm" style={{ background: 'var(--gradient-card)' }}>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle className="text-foreground flex items-center gap-2">
+              <Video className="h-5 w-5" />
+              Your Videos
+            </CardTitle>
+            <CardDescription className="text-muted-foreground">
+              All your generated videos
+            </CardDescription>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            className="flex items-center gap-2"
+          >
+            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4">
+          {videos.length === 0 ? (
+            <div className="text-center py-8">
+              <Video className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <p className="text-muted-foreground">No videos generated yet</p>
+            </div>
+          ) : (
+            videos.map((video) => (
+              <div key={video.id} className="flex items-center justify-between p-4 rounded-lg border border-border/30 bg-background/20">
+                <div className="flex-1">
+                  <div className="flex items-center gap-3 mb-2">
+                    <Video className="h-4 w-4 text-accent" />
+                    <p className="font-medium text-foreground truncate max-w-[300px]">
+                      {video.caption}
+                    </p>
+                    <Badge variant={getStatusColor(video.status)}>
+                      {video.status}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                    <div className="flex items-center gap-1">
+                      <Calendar className="h-3 w-3" />
+                      Created: {formatDate(video.created_at)}
+                    </div>
+                    {video.status === 'completed' && video.updated_at && (
+                      <div className="flex items-center gap-1">
+                        <Calendar className="h-3 w-3" />
+                        Completed: {formatDate(video.updated_at)}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                
+                <div className="flex items-center gap-2">
+                  {video.status === 'completed' && video.video_url && (
+                    <Button
+                      variant="default"
+                      size="sm"
+                      onClick={() => handleDownload(video.video_url!, video.caption)}
+                      className="flex items-center gap-2"
+                    >
+                      <Download className="h-4 w-4" />
+                      Download
+                    </Button>
+                  )}
+                  
+                  {video.status === 'pending' && (
+                    <Badge variant="secondary" className="px-3 py-1">
+                      Processing...
+                    </Badge>
+                  )}
+                  
+                  {video.status === 'failed' && (
+                    <Badge variant="destructive" className="px-3 py-1">
+                      Failed
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
