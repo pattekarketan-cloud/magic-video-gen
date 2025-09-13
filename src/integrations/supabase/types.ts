@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      coupon_redemptions: {
+        Row: {
+          coupon_code: string
+          credits_awarded: number
+          email: string
+          id: string
+          redeemed_at: string
+          user_id: string | null
+        }
+        Insert: {
+          coupon_code: string
+          credits_awarded: number
+          email: string
+          id?: string
+          redeemed_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          coupon_code?: string
+          credits_awarded?: number
+          email?: string
+          id?: string
+          redeemed_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       credit_transactions: {
         Row: {
           amount: number
@@ -139,6 +166,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      redeem_coupon: {
+        Args: { p_coupon_code: string; p_email: string; p_user_id?: string }
+        Returns: Json
+      }
       update_user_credits: {
         Args: {
           p_amount: number

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { Coins, Zap, Crown } from 'lucide-react';
+import { Coins, Zap, Crown, Gift } from 'lucide-react';
 
 interface CreditPackage {
   id: string;
@@ -43,6 +44,8 @@ const packages: CreditPackage[] = [
 export const CreditPurchase = () => {
   const { user } = useAuth();
   const [purchasing, setPurchasing] = useState<string | null>(null);
+  const [couponCode, setCouponCode] = useState('');
+  const [redeeming, setRedeeming] = useState(false);
 
   const handlePurchase = async (pkg: CreditPackage) => {
     if (!user) {
@@ -115,12 +118,111 @@ export const CreditPurchase = () => {
     }
   };
 
+  const handleCouponRedeem = async () => {
+    if (!user) {
+      toast({
+        title: "Authentication Required",
+        description: "Please sign in to redeem coupon",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!couponCode.trim()) {
+      toast({
+        title: "Invalid Coupon",
+        description: "Please enter a coupon code",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setRedeeming(true);
+
+    try {
+      const { data, error } = await supabase.rpc('redeem_coupon', {
+        p_email: user.email,
+        p_coupon_code: couponCode.trim().toUpperCase(),
+        p_user_id: user.id
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      if ((data as any).success) {
+        toast({
+          title: "Coupon Redeemed!",
+          description: `${(data as any).credits} credits have been added to your account.`,
+        });
+        setCouponCode('');
+        // Reload page to refresh credit balance
+        window.location.reload();
+      } else {
+        toast({
+          title: "Redemption Failed",
+          description: (data as any).message,
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('Error redeeming coupon:', error);
+      toast({
+        title: "Redemption Failed",
+        description: "There was an error redeeming your coupon. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setRedeeming(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="text-center">
         <h2 className="text-2xl font-bold text-foreground mb-2">Purchase Credits</h2>
         <p className="text-muted-foreground">Choose a credit package to generate amazing videos</p>
       </div>
+      
+      {/* Coupon Section */}
+      <Card className="border-border/20 backdrop-blur-sm" style={{ background: 'var(--gradient-card)' }}>
+        <CardHeader className="text-center pb-2">
+          <div className="flex justify-center mb-4">
+            <div className="p-3 rounded-full bg-accent/10">
+              <Gift className="h-8 w-8 text-accent" />
+            </div>
+          </div>
+          <CardTitle className="text-foreground">Have a Coupon?</CardTitle>
+          <CardDescription className="text-muted-foreground">
+            Enter your coupon code to get free credits
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex space-x-2">
+            <Input
+              type="text"
+              placeholder="Enter coupon code (e.g., KETAN10)"
+              value={couponCode}
+              onChange={(e) => setCouponCode(e.target.value)}
+              className="flex-1"
+            />
+            <Button 
+              onClick={handleCouponRedeem}
+              disabled={redeeming || !couponCode.trim()}
+              className="bg-accent hover:bg-accent/90 text-accent-foreground"
+            >
+              {redeeming ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                  Redeeming...
+                </>
+              ) : (
+                'Redeem'
+              )}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
       
       <div className="grid md:grid-cols-3 gap-6">
         {packages.map((pkg) => {

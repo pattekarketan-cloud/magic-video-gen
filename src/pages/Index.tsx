@@ -56,10 +56,15 @@ const MainContent = () => {
         
         {/* Content */}
         <div className="w-full max-w-4xl">
-          {activeTab === 'generator' && <VideoGenerator />}
-          {activeTab === 'dashboard' && user && <UserDashboard />}
-          {activeTab === 'credits' && user && <CreditPurchase />}
-          {!user && <VideoGenerator />}
+          {user ? (
+            <>
+              {activeTab === 'generator' && <VideoGenerator />}
+              {activeTab === 'dashboard' && <UserDashboard />}
+              {activeTab === 'credits' && <CreditPurchase />}
+            </>
+          ) : (
+            <VideoGenerator />
+          )}
         </div>
       </section>
 
