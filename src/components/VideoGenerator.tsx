@@ -39,7 +39,49 @@ export const VideoGenerator = () => {
     }
   };
 
-  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+  // Compress image to reduce file size
+  const compressImage = async (file: File): Promise<File> => {
+    return new Promise((resolve) => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d')!;
+      const img = new Image();
+      
+      img.onload = () => {
+        // Set max dimensions to reduce file size
+        const maxWidth = 800;
+        const maxHeight = 600;
+        
+        let { width, height } = img;
+        
+        if (width > maxWidth) {
+          height = (height * maxWidth) / width;
+          width = maxWidth;
+        }
+        
+        if (height > maxHeight) {
+          width = (width * maxHeight) / height;
+          height = maxHeight;
+        }
+        
+        canvas.width = width;
+        canvas.height = height;
+        
+        ctx.drawImage(img, 0, 0, width, height);
+        
+        canvas.toBlob((blob) => {
+          const compressedFile = new File([blob!], file.name, {
+            type: 'image/jpeg',
+            lastModified: Date.now(),
+          });
+          resolve(compressedFile);
+        }, 'image/jpeg', 0.7); // 70% quality
+      };
+      
+      img.src = URL.createObjectURL(file);
+    });
+  };
+
+  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file && file.type.startsWith('image/')) {
       if (file.size > 10 * 1024 * 1024) { // 10MB limit
@@ -50,7 +92,16 @@ export const VideoGenerator = () => {
         });
         return;
       }
-      setSelectedImage(file);
+      
+      try {
+        // Compress the image before setting it
+        const compressedFile = await compressImage(file);
+        console.log('Original file size:', file.size, 'Compressed size:', compressedFile.size);
+        setSelectedImage(compressedFile);
+      } catch (error) {
+        console.error('Error compressing image:', error);
+        setSelectedImage(file); // Fallback to original file
+      }
     }
   };
 
@@ -190,6 +241,13 @@ export const VideoGenerator = () => {
         stack: error instanceof Error ? error.stack : null
       });
       
+      let errorMessage = "There was an error starting video generation. Your credits have been refunded.";
+      
+      // Check if it's a file size error
+      if (error instanceof Error && (error.message.includes('413') || error.message.includes('Request Entity Too Large'))) {
+        errorMessage = "Image file is too large for processing. Please try with a smaller image or different format.";
+      }
+      
       // Refund credits on error
       try {
         await supabase.rpc('update_user_credits', {
@@ -205,7 +263,7 @@ export const VideoGenerator = () => {
 
       toast({
         title: "Generation Failed",
-        description: "There was an error starting video generation. Your credits have been refunded.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
