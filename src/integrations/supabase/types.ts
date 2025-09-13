@@ -14,9 +14,43 @@ export type Database = {
   }
   public: {
     Tables: {
+      credit_transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          description: string
+          id: string
+          package_type: string | null
+          razorpay_payment_id: string | null
+          type: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          description: string
+          id?: string
+          package_type?: string | null
+          razorpay_payment_id?: string | null
+          type: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          description?: string
+          id?: string
+          package_type?: string | null
+          razorpay_payment_id?: string | null
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
+          credits: number | null
           email: string
           full_name: string | null
           id: string
@@ -25,6 +59,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          credits?: number | null
           email: string
           full_name?: string | null
           id?: string
@@ -33,6 +68,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          credits?: number | null
           email?: string
           full_name?: string | null
           id?: string
@@ -103,7 +139,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      update_user_credits: {
+        Args: {
+          p_amount: number
+          p_description: string
+          p_package_type?: string
+          p_razorpay_payment_id?: string
+          p_type: string
+          p_user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

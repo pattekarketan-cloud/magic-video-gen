@@ -1,15 +1,38 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { useAuth } from '@/hooks/useAuth';
 import { AuthDialog } from './AuthDialog';
-import { Video, LogOut, User } from 'lucide-react';
+import { Video, LogOut, User, Coins } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 export const Header = () => {
   const { user, signOut } = useAuth();
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [userCredits, setUserCredits] = useState<number>(0);
+
+  useEffect(() => {
+    if (user) {
+      fetchUserCredits();
+    }
+  }, [user]);
+
+  const fetchUserCredits = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('credits')
+        .eq('user_id', user!.id)
+        .single();
+
+      if (error) throw error;
+      setUserCredits(data?.credits || 0);
+    } catch (error) {
+      console.error('Error fetching user credits:', error);
+    }
+  };
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -41,20 +64,26 @@ export const Header = () => {
           
           <div className="flex items-center space-x-4">
             {user ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="flex items-center space-x-2">
-                    <User className="h-4 w-4" />
-                    <span className="hidden sm:inline">{user.email}</span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={handleSignOut} disabled={signingOut}>
-                    <LogOut className="mr-2 h-4 w-4" />
-                    {signingOut ? 'Signing out...' : 'Sign Out'}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <>
+                <div className="flex items-center space-x-2 px-3 py-1 bg-background/20 rounded-lg border border-border/30">
+                  <Coins className="h-4 w-4 text-accent" />
+                  <span className="text-sm font-medium text-foreground">{userCredits}</span>
+                </div>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="flex items-center space-x-2">
+                      <User className="h-4 w-4" />
+                      <span className="hidden sm:inline">{user.email}</span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={handleSignOut} disabled={signingOut}>
+                      <LogOut className="mr-2 h-4 w-4" />
+                      {signingOut ? 'Signing out...' : 'Sign Out'}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
             ) : (
               <Button onClick={() => setAuthDialogOpen(true)} className="bg-accent hover:bg-accent/90 text-accent-foreground">
                 Login / Sign Up

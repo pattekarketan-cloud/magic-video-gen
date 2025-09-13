@@ -1,0 +1,185 @@
+import { useState } from 'react';
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
+import { Coins, Zap, Crown } from 'lucide-react';
+
+interface CreditPackage {
+  id: string;
+  name: string;
+  credits: number;
+  price: number;
+  popular?: boolean;
+  icon: any;
+}
+
+const packages: CreditPackage[] = [
+  {
+    id: 'starter',
+    name: 'Starter Pack',
+    credits: 10,
+    price: 100,
+    icon: Coins,
+  },
+  {
+    id: 'pro',
+    name: 'Pro Pack',
+    credits: 100,
+    price: 1000,
+    popular: true,
+    icon: Zap,
+  },
+  {
+    id: 'enterprise',
+    name: 'Enterprise Pack',
+    credits: 500,
+    price: 5000,
+    icon: Crown,
+  },
+];
+
+export const CreditPurchase = () => {
+  const { user } = useAuth();
+  const [purchasing, setPurchasing] = useState<string | null>(null);
+
+  const handlePurchase = async (pkg: CreditPackage) => {
+    if (!user) {
+      toast({
+        title: "Authentication Required",
+        description: "Please sign in to purchase credits",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setPurchasing(pkg.id);
+
+    // Initialize Razorpay payment
+    const options = {
+      key: 'rzp_live_yySVye2tEem4hF',
+      amount: pkg.price * 100, // Convert to paise
+      currency: 'INR',
+      name: 'UGC AI Agent',
+      description: `${pkg.name} - ${pkg.credits} credits`,
+      handler: function (response: any) {
+        handlePaymentSuccess(response, pkg);
+      },
+      prefill: {
+        email: user.email,
+      },
+      theme: {
+        color: '#8b5cf6'
+      },
+      modal: {
+        ondismiss: function() {
+          setPurchasing(null);
+        }
+      }
+    };
+
+    const rzp = new (window as any).Razorpay(options);
+    rzp.open();
+  };
+
+  const handlePaymentSuccess = async (response: any, pkg: CreditPackage) => {
+    try {
+      // Update user credits in database
+      const { error } = await supabase.rpc('update_user_credits', {
+        p_user_id: user!.id,
+        p_amount: pkg.credits,
+        p_type: 'purchase',
+        p_description: `Purchased ${pkg.name}`,
+        p_razorpay_payment_id: response.razorpay_payment_id,
+        p_package_type: pkg.id
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      toast({
+        title: "Purchase Successful!",
+        description: `${pkg.credits} credits have been added to your account.`,
+      });
+    } catch (error) {
+      console.error('Error updating credits:', error);
+      toast({
+        title: "Purchase Failed",
+        description: "There was an error processing your purchase. Please contact support.",
+        variant: "destructive",
+      });
+    } finally {
+      setPurchasing(null);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="text-center">
+        <h2 className="text-2xl font-bold text-foreground mb-2">Purchase Credits</h2>
+        <p className="text-muted-foreground">Choose a credit package to generate amazing videos</p>
+      </div>
+      
+      <div className="grid md:grid-cols-3 gap-6">
+        {packages.map((pkg) => {
+          const Icon = pkg.icon;
+          return (
+            <Card 
+              key={pkg.id} 
+              className={`relative border-border/20 backdrop-blur-sm ${
+                pkg.popular ? 'ring-2 ring-accent/50' : ''
+              }`}
+              style={{ background: 'var(--gradient-card)' }}
+            >
+              {pkg.popular && (
+                <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
+                  <span className="bg-accent text-accent-foreground text-xs font-bold px-3 py-1 rounded-full">
+                    POPULAR
+                  </span>
+                </div>
+              )}
+              
+              <CardHeader className="text-center pb-2">
+                <div className="flex justify-center mb-4">
+                  <div className="p-3 rounded-full bg-accent/10">
+                    <Icon className="h-8 w-8 text-accent" />
+                  </div>
+                </div>
+                <CardTitle className="text-foreground">{pkg.name}</CardTitle>
+                <CardDescription className="text-muted-foreground">
+                  {pkg.credits} Credits
+                </CardDescription>
+              </CardHeader>
+              
+              <CardContent className="text-center">
+                <div className="mb-6">
+                  <span className="text-3xl font-bold text-foreground">₹{pkg.price}</span>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    ₹{(pkg.price / pkg.credits).toFixed(1)} per credit
+                  </p>
+                </div>
+                
+                <Button 
+                  onClick={() => handlePurchase(pkg)}
+                  disabled={purchasing === pkg.id}
+                  className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
+                >
+                  {purchasing === pkg.id ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                      Processing...
+                    </>
+                  ) : (
+                    'Purchase Now'
+                  )}
+                </Button>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+    </div>
+  );
+};

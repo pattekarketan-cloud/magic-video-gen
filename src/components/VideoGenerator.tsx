@@ -1,16 +1,43 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
-import { Upload, Video, MessageSquare } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { Upload, Video, MessageSquare, Coins } from 'lucide-react';
+
+interface UserProfile {
+  credits: number;
+}
 
 export const VideoGenerator = () => {
   const { user } = useAuth();
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [caption, setCaption] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [userCredits, setUserCredits] = useState<number>(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (user) {
+      fetchUserCredits();
+    }
+  }, [user]);
+
+  const fetchUserCredits = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('credits')
+        .eq('user_id', user!.id)
+        .single();
+
+      if (error) throw error;
+      setUserCredits(data?.credits || 0);
+    } catch (error) {
+      console.error('Error fetching user credits:', error);
+    }
+  };
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -46,50 +73,117 @@ export const VideoGenerator = () => {
       return;
     }
 
-    // Initialize Razorpay payment
-    const options = {
-      key: 'rzp_live_yySVye2tEem4hF',
-      amount: 0, // Free for now
-      currency: 'INR',
-      name: 'UGC AI Agent',
-      description: 'AI Video Generation Service',
-      handler: function (response: any) {
-        // Payment successful, start video generation
-        startVideoGeneration();
-      },
-      prefill: {
-        email: user.email,
-      },
-      theme: {
-        color: '#8b5cf6'
-      }
-    };
-
-    startVideoGeneration(); // Skip payment for free version
-  };
-
-  const startVideoGeneration = () => {
-    setIsGenerating(true);
-    
-    // Simulate video generation
-    setTimeout(() => {
-      setIsGenerating(false);
+    if (userCredits < 10) {
       toast({
-        title: "Video Generated!",
-        description: "Your UGC video is ready. Contact us on WhatsApp: 9561620042 to receive it.",
+        title: "Insufficient Credits",
+        description: "You need at least 10 credits to generate a video. Please purchase credits first.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsGenerating(true);
+
+    try {
+      // Deduct credits first
+      const { error: creditError } = await supabase.rpc('update_user_credits', {
+        p_user_id: user.id,
+        p_amount: 10,
+        p_type: 'deduction',
+        p_description: 'Video generation'
+      });
+
+      if (creditError) {
+        throw creditError;
+      }
+
+      // Update local credits
+      setUserCredits(prev => prev - 10);
+
+      // Create form data for webhook
+      const formData = new FormData();
+      formData.append('image', selectedImage);
+      formData.append('caption', caption);
+      formData.append('user_id', user.id);
+      formData.append('user_email', user.email || '');
+
+      // Send to webhook
+      const response = await fetch('https://ai.kpstructures.com/webhook/53a55200-fb2d-4dec-88e3-58611d7ee1ed', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to start video generation');
+      }
+
+      // Record video generation in database
+      const { error: videoError } = await supabase
+        .from('video_generations')
+        .insert({
+          user_id: user.id,
+          caption: caption,
+          image_url: selectedImage.name, // Placeholder - in production you'd upload to storage
+          status: 'pending'
+        });
+
+      if (videoError) {
+        console.error('Error recording video generation:', videoError);
+      }
+
+      toast({
+        title: "Video Generation Started!",
+        description: "Your video is being generated. You'll be contacted when it's ready.",
         duration: 10000,
       });
-    }, 3000);
 
-    toast({
-      title: "Processing Started",
-      description: "Your video is being generated. Please wait...",
-    });
+      // Reset form
+      setSelectedImage(null);
+      setCaption('');
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+
+    } catch (error) {
+      console.error('Error generating video:', error);
+      
+      // Refund credits on error
+      try {
+        await supabase.rpc('update_user_credits', {
+          p_user_id: user.id,
+          p_amount: 10,
+          p_type: 'purchase',
+          p_description: 'Refund for failed generation'
+        });
+        setUserCredits(prev => prev + 10);
+      } catch (refundError) {
+        console.error('Error refunding credits:', refundError);
+      }
+
+      toast({
+        title: "Generation Failed",
+        description: "There was an error starting video generation. Your credits have been refunded.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGenerating(false);
+    }
   };
+
 
   return (
     <div className="w-full">
       <div className="bg-gradient-card rounded-2xl p-6 shadow-xl border border-border/20 backdrop-blur-sm">
+        {/* Credits Display */}
+        {user && (
+          <div className="mb-6 p-4 bg-background/20 rounded-lg border border-border/30">
+            <div className="flex items-center justify-center space-x-2">
+              <Coins className="h-5 w-5 text-accent" />
+              <span className="text-foreground font-medium">Available Credits: {userCredits}</span>
+            </div>
+          </div>
+        )}
+        
         <div className="space-y-6">
           {/* Image Upload Section */}
           <div className="space-y-4">
@@ -148,7 +242,7 @@ export const VideoGenerator = () => {
           {/* Generate Button */}
           <Button 
             onClick={handleGenerate}
-            disabled={isGenerating || !selectedImage || !caption.trim()}
+            disabled={isGenerating || !selectedImage || !caption.trim() || !user || userCredits < 10}
             className="w-full h-12 text-lg font-semibold bg-accent hover:bg-accent/90 text-accent-foreground"
             size="lg"
           >
@@ -160,13 +254,19 @@ export const VideoGenerator = () => {
             ) : (
               <>
                 <Video className="mr-2 h-5 w-5" />
-                Generate Video for Free
+                Generate Video (10 Credits)
               </>
             )}
           </Button>
-          <p className="text-center text-sm text-muted-foreground mt-2">
-            Please login to continue
-          </p>
+          <div className="text-center text-sm text-muted-foreground mt-2">
+            {!user ? (
+              <p>Please login to continue</p>
+            ) : userCredits < 10 ? (
+              <p className="text-destructive">Insufficient credits. You need 10 credits to generate a video.</p>
+            ) : (
+              <p>Each video generation costs 10 credits</p>
+            )}
+          </div>
         </div>
       </div>
     </div>

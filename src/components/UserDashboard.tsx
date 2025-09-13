@@ -1,0 +1,226 @@
+import { useState, useEffect } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { Coins, Video, Calendar, TrendingUp } from 'lucide-react';
+
+interface UserProfile {
+  credits: number;
+  email: string;
+  full_name: string;
+}
+
+interface CreditTransaction {
+  id: string;
+  type: 'purchase' | 'deduction';
+  amount: number;
+  description: string;
+  created_at: string;
+  package_type?: string;
+}
+
+interface VideoGeneration {
+  id: string;
+  status: string;
+  created_at: string;
+  caption: string;
+}
+
+export const UserDashboard = () => {
+  const { user } = useAuth();
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [transactions, setTransactions] = useState<CreditTransaction[]>([]);
+  const [videoGenerations, setVideoGenerations] = useState<VideoGeneration[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (user) {
+      fetchUserData();
+    }
+  }, [user]);
+
+  const fetchUserData = async () => {
+    try {
+      // Fetch user profile with credits
+      const { data: profileData, error: profileError } = await supabase
+        .from('profiles')
+        .select('credits, email, full_name')
+        .eq('user_id', user!.id)
+        .single();
+
+      if (profileError) throw profileError;
+      setProfile(profileData);
+
+      // Fetch recent credit transactions
+      const { data: transactionsData, error: transactionsError } = await supabase
+        .from('credit_transactions')
+        .select('*')
+        .eq('user_id', user!.id)
+        .order('created_at', { ascending: false })
+        .limit(10);
+
+      if (transactionsError) throw transactionsError;
+      setTransactions((transactionsData || []) as CreditTransaction[]);
+
+      // Fetch recent video generations
+      const { data: videosData, error: videosError } = await supabase
+        .from('video_generations')
+        .select('id, status, created_at, caption')
+        .eq('user_id', user!.id)
+        .order('created_at', { ascending: false })
+        .limit(10);
+
+      if (videosError) throw videosError;
+      setVideoGenerations(videosData || []);
+    } catch (error) {
+      console.error('Error fetching user data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent" />
+      </div>
+    );
+  }
+
+  const totalCreditsUsed = transactions
+    .filter(t => t.type === 'deduction')
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  const totalCreditsPurchased = transactions
+    .filter(t => t.type === 'purchase')
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  return (
+    <div className="space-y-6">
+      <div className="text-center">
+        <h2 className="text-2xl font-bold text-foreground mb-2">Dashboard</h2>
+        <p className="text-muted-foreground">Welcome back, {profile?.full_name || profile?.email}</p>
+      </div>
+
+      {/* Stats Overview */}
+      <div className="grid md:grid-cols-4 gap-4">
+        <Card className="border-border/20 backdrop-blur-sm" style={{ background: 'var(--gradient-card)' }}>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Available Credits</CardTitle>
+            <Coins className="h-4 w-4 text-accent" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-foreground">{profile?.credits || 0}</div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/20 backdrop-blur-sm" style={{ background: 'var(--gradient-card)' }}>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Videos Generated</CardTitle>
+            <Video className="h-4 w-4 text-accent" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-foreground">{videoGenerations.length}</div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/20 backdrop-blur-sm" style={{ background: 'var(--gradient-card)' }}>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Credits Purchased</CardTitle>
+            <TrendingUp className="h-4 w-4 text-accent" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-foreground">{totalCreditsPurchased}</div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/20 backdrop-blur-sm" style={{ background: 'var(--gradient-card)' }}>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Credits Used</CardTitle>
+            <Calendar className="h-4 w-4 text-accent" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-foreground">{totalCreditsUsed}</div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Recent Activity */}
+      <div className="grid md:grid-cols-2 gap-6">
+        {/* Recent Transactions */}
+        <Card className="border-border/20 backdrop-blur-sm" style={{ background: 'var(--gradient-card)' }}>
+          <CardHeader>
+            <CardTitle className="text-foreground">Recent Transactions</CardTitle>
+            <CardDescription className="text-muted-foreground">Your latest credit activity</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {transactions.length === 0 ? (
+                <p className="text-muted-foreground text-sm">No transactions yet</p>
+              ) : (
+                transactions.slice(0, 5).map((transaction) => (
+                  <div key={transaction.id} className="flex items-center justify-between">
+                    <div className="flex items-center space-x-3">
+                      <div className={`h-2 w-2 rounded-full ${
+                        transaction.type === 'purchase' ? 'bg-green-500' : 'bg-red-500'
+                      }`} />
+                      <div>
+                        <p className="text-sm font-medium text-foreground">{transaction.description}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(transaction.created_at).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </div>
+                    <Badge variant={transaction.type === 'purchase' ? 'default' : 'secondary'}>
+                      {transaction.type === 'purchase' ? '+' : '-'}{transaction.amount}
+                    </Badge>
+                  </div>
+                ))
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Recent Videos */}
+        <Card className="border-border/20 backdrop-blur-sm" style={{ background: 'var(--gradient-card)' }}>
+          <CardHeader>
+            <CardTitle className="text-foreground">Recent Videos</CardTitle>
+            <CardDescription className="text-muted-foreground">Your latest video generations</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {videoGenerations.length === 0 ? (
+                <p className="text-muted-foreground text-sm">No videos generated yet</p>
+              ) : (
+                videoGenerations.slice(0, 5).map((video) => (
+                  <div key={video.id} className="flex items-center justify-between">
+                    <div className="flex items-center space-x-3">
+                      <Video className="h-4 w-4 text-accent" />
+                      <div>
+                        <p className="text-sm font-medium text-foreground truncate max-w-[200px]">
+                          {video.caption}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(video.created_at).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </div>
+                    <Badge 
+                      variant={
+                        video.status === 'completed' ? 'default' :
+                        video.status === 'pending' ? 'secondary' : 'destructive'
+                      }
+                    >
+                      {video.status}
+                    </Badge>
+                  </div>
+                ))
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+};

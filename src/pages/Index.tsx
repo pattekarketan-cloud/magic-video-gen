@@ -1,38 +1,83 @@
+import { useState } from 'react';
 import { AuthProvider } from '@/hooks/useAuth';
 import { Header } from '@/components/Header';
 import { VideoGenerator } from '@/components/VideoGenerator';
+import { UserDashboard } from '@/components/UserDashboard';
+import { CreditPurchase } from '@/components/CreditPurchase';
+import { Button } from '@/components/ui/button';
+import { useAuth } from '@/hooks/useAuth';
 
+
+const MainContent = () => {
+  const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState<'generator' | 'dashboard' | 'credits'>('generator');
+
+  return (
+    <div className="min-h-screen bg-gradient-hero flex flex-col">
+      <Header />
+      
+      {/* Hero Section */}
+      <section className="flex-1 flex flex-col items-center justify-center px-4 py-12">
+        <div className="text-center mb-12">
+          <h1 className="text-4xl md:text-5xl font-bold mb-4 text-foreground">
+            UGC AI Agent
+          </h1>
+          <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
+            Transform your images and captions into engaging video content with the power of AI
+          </p>
+        </div>
+        
+        {/* Navigation Tabs */}
+        {user && (
+          <div className="flex space-x-4 mb-8">
+            <Button
+              variant={activeTab === 'generator' ? 'default' : 'outline'}
+              onClick={() => setActiveTab('generator')}
+              className="px-6 py-2"
+            >
+              Generator
+            </Button>
+            <Button
+              variant={activeTab === 'dashboard' ? 'default' : 'outline'}
+              onClick={() => setActiveTab('dashboard')}
+              className="px-6 py-2"
+            >
+              Dashboard
+            </Button>
+            <Button
+              variant={activeTab === 'credits' ? 'default' : 'outline'}
+              onClick={() => setActiveTab('credits')}
+              className="px-6 py-2"
+            >
+              Buy Credits
+            </Button>
+          </div>
+        )}
+        
+        {/* Content */}
+        <div className="w-full max-w-4xl">
+          {activeTab === 'generator' && <VideoGenerator />}
+          {activeTab === 'dashboard' && user && <UserDashboard />}
+          {activeTab === 'credits' && user && <CreditPurchase />}
+          {!user && <VideoGenerator />}
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t py-8 px-4">
+        <div className="container text-center text-sm text-muted-foreground">
+          <p>&copy; 2024 UGC Video Generator. All rights reserved.</p>
+          <p className="mt-2">Contact us on WhatsApp: 9561620042</p>
+        </div>
+      </footer>
+    </div>
+  );
+};
 
 const Index = () => {
   return (
     <AuthProvider>
-      <div className="min-h-screen bg-gradient-hero flex flex-col">
-        <Header />
-        
-        {/* Hero Section */}
-        <section className="flex-1 flex flex-col items-center justify-center px-4 py-12">
-          <div className="text-center mb-12">
-            <h1 className="text-4xl md:text-5xl font-bold mb-4 text-foreground">
-              UGC AI Agent
-            </h1>
-            <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
-              Transform your images and captions into engaging video content with the power of AI - Completely Free!
-            </p>
-          </div>
-          
-          <div className="w-full max-w-md">
-            <VideoGenerator />
-          </div>
-        </section>
-
-        {/* Footer */}
-        <footer className="border-t py-8 px-4">
-          <div className="container text-center text-sm text-muted-foreground">
-            <p>&copy; 2024 UGC Video Generator. All rights reserved.</p>
-            <p className="mt-2">Contact us on WhatsApp: 9561620042</p>
-          </div>
-        </footer>
-      </div>
+      <MainContent />
     </AuthProvider>
   );
 };
