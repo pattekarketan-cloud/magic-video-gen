@@ -1,1 +1,4 @@
 project_id = "tfotndzuhrdwpgwtspma"
+
+[functions.video-webhook-proxy]
+verify_jwt = false

@@ -132,8 +132,8 @@ export const VideoGenerator = () => {
         user_email: user.email
       });
       
-      const webhookUrl = 'https://ai.kpstructures.com/webhook/53a55200-fb2d-4dec-88e3-58611d7ee1ed';
-      console.log('Webhook URL:', webhookUrl);
+      const webhookUrl = 'https://tfotndzuhrdwpgwtspma.supabase.co/functions/v1/video-webhook-proxy';
+      console.log('Using Supabase proxy webhook URL:', webhookUrl);
       
       const response = await fetch(webhookUrl, {
         method: 'POST',
