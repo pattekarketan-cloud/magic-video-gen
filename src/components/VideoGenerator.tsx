@@ -1,38 +1,33 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
-import { Upload, Sparkles, Clock, Download, MessageCircle } from 'lucide-react';
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Upload, Video, MessageSquare } from 'lucide-react';
 
 export const VideoGenerator = () => {
   const { user } = useAuth();
-  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [caption, setCaption] = useState('');
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [countdown, setCountdown] = useState(0);
-  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 20 * 1024 * 1024) { // 20MB limit
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file && file.type.startsWith('image/')) {
+      if (file.size > 10 * 1024 * 1024) { // 10MB limit
         toast({
-          title: "File Too Large",
-          description: "Please select an image file smaller than 20MB",
+          title: "File too large",
+          description: "Please select an image under 10MB",
           variant: "destructive",
         });
         return;
       }
-      setImageFile(file);
+      setSelectedImage(file);
     }
   };
 
-  const handleGenerateVideo = async () => {
+  const handleGenerate = async () => {
     if (!user) {
       toast({
         title: "Authentication Required",
@@ -42,7 +37,7 @@ export const VideoGenerator = () => {
       return;
     }
 
-    if (!imageFile || !caption.trim()) {
+    if (!selectedImage || !caption.trim()) {
       toast({
         title: "Missing Information",
         description: "Please upload an image and enter a caption",
@@ -54,9 +49,9 @@ export const VideoGenerator = () => {
     // Initialize Razorpay payment
     const options = {
       key: 'rzp_live_yySVye2tEem4hF',
-      amount: 10000, // ₹100 in paise
+      amount: 0, // Free for now
       currency: 'INR',
-      name: 'UGC Video Generator',
+      name: 'UGC AI Agent',
       description: 'AI Video Generation Service',
       handler: function (response: any) {
         // Payment successful, start video generation
@@ -66,178 +61,114 @@ export const VideoGenerator = () => {
         email: user.email,
       },
       theme: {
-        color: '#3b82f6'
+        color: '#8b5cf6'
       }
     };
 
-    const razorpay = new (window as any).Razorpay(options);
-    razorpay.open();
+    startVideoGeneration(); // Skip payment for free version
   };
 
   const startVideoGeneration = () => {
-    setIsProcessing(true);
-    setCountdown(300); // 5 minutes in seconds
+    setIsGenerating(true);
     
-    // Start countdown
-    const interval = setInterval(() => {
-      setCountdown(prev => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          setIsProcessing(false);
-          // Show contact message if no response after 5 minutes
-          toast({
-            title: "Processing Taking Longer",
-            description: "Please contact us on WhatsApp: 9561620042. Sorry for the inconvenience.",
-            duration: 10000,
-          });
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    // Simulate webhook response after 30 seconds (for demo)
+    // Simulate video generation
     setTimeout(() => {
-      if (countdown > 0) {
-        clearInterval(interval);
-        setIsProcessing(false);
-        setCountdown(0);
-        setVideoUrl("https://example.com/generated-video.mp4"); // Mock URL
-        toast({
-          title: "Video Generated!",
-          description: "Your UGC video is ready for download",
-        });
-      }
-    }, 30000);
+      setIsGenerating(false);
+      toast({
+        title: "Video Generated!",
+        description: "Your UGC video is ready. Contact us on WhatsApp: 9561620042 to receive it.",
+        duration: 10000,
+      });
+    }, 3000);
 
     toast({
-      title: "Payment Successful",
+      title: "Processing Started",
       description: "Your video is being generated. Please wait...",
     });
   };
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
-
-  const handleDownload = () => {
-    if (videoUrl) {
-      // In a real app, this would download the actual video file
-      const link = document.createElement('a');
-      link.href = videoUrl;
-      link.download = 'ugc-video.mp4';
-      link.click();
-      
-      toast({
-        title: "Download Started",
-        description: "Your video is being downloaded",
-      });
-    }
-  };
-
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
-      {/* Language Information */}
-      <Alert>
-        <Sparkles className="h-4 w-4" />
-        <AlertDescription>
-          <strong>Language Support:</strong> For Hindi or other language videos, please mention the language in your caption prompt (e.g., "Hindi mein product ka promotion karo"). By default, videos are generated in English.
-        </AlertDescription>
-      </Alert>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <Upload className="h-5 w-5" />
-            <span>Upload Product Image</span>
-          </CardTitle>
-          <CardDescription>
-            Upload an image of your product to create a viral UGC promotional video
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="image-upload">Product Image</Label>
-            <Input
-              id="image-upload"
+    <div className="w-full">
+      <div className="bg-gradient-card rounded-2xl p-6 shadow-xl border border-border/20 backdrop-blur-sm">
+        <div className="space-y-6">
+          {/* Image Upload Section */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold flex items-center gap-2 text-foreground">
+              <Upload className="h-5 w-5" />
+              Upload Your Image
+            </h3>
+            
+            <div 
+              className="border-2 border-dashed border-border/30 rounded-xl p-12 text-center hover:border-accent/50 transition-colors cursor-pointer bg-background/10"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <div className="flex flex-col items-center gap-4">
+                <Upload className="h-8 w-8 text-muted-foreground" />
+                <div>
+                  <p className="font-medium text-foreground">Drag and drop your image here, or click to browse</p>
+                  <p className="text-sm text-muted-foreground mt-1">Supports JPG, PNG, GIF up to 10MB</p>
+                  <p className="text-xs text-muted-foreground mt-1">Please login first to upload images</p>
+                </div>
+              </div>
+            </div>
+            
+            <input
+              ref={fileInputRef}
               type="file"
               accept="image/*"
-              onChange={handleImageUpload}
-              disabled={isProcessing}
+              onChange={handleFileSelect}
+              className="hidden"
             />
-            {imageFile && (
+            
+            {selectedImage && (
               <p className="text-sm text-muted-foreground">
-                Selected: {imageFile.name}
+                Selected: {selectedImage.name}
               </p>
             )}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="caption">Video Caption/Script</Label>
+          {/* Caption Section */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold flex items-center gap-2 text-foreground">
+              <MessageSquare className="h-5 w-5" />
+              Add Your Caption
+            </h3>
             <Textarea
-              id="caption"
-              placeholder="Enter your video caption or script here. Describe how you want to promote your product..."
+              placeholder="Write an engaging caption for your video..."
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
-              disabled={isProcessing}
-              rows={4}
+              className="min-h-24 resize-none bg-background/20 border-border/30 text-foreground placeholder:text-muted-foreground"
+              maxLength={500}
             />
+            <div className="text-right text-sm text-muted-foreground">
+              {caption.length}/500
+            </div>
           </div>
 
-          {isProcessing && (
-            <div className="flex items-center justify-center space-x-4 p-6 bg-muted rounded-lg">
-              <Clock className="h-5 w-5 animate-pulse text-primary" />
-              <div className="text-center">
-                <p className="font-medium">Generating your video...</p>
-                <p className="text-sm text-muted-foreground">
-                  Time remaining: {formatTime(countdown)}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {videoUrl && (
-            <div className="flex items-center justify-center space-x-4 p-6 bg-accent/10 rounded-lg">
-              <Download className="h-5 w-5 text-accent" />
-              <div className="text-center">
-                <p className="font-medium text-accent">Video Ready!</p>
-                <Button onClick={handleDownload} className="mt-2">
-                  <Download className="mr-2 h-4 w-4" />
-                  Download Video
-                </Button>
-              </div>
-            </div>
-          )}
-
+          {/* Generate Button */}
           <Button 
-            onClick={handleGenerateVideo} 
-            className="w-full" 
+            onClick={handleGenerate}
+            disabled={isGenerating || !selectedImage || !caption.trim()}
+            className="w-full h-12 text-lg font-semibold bg-accent hover:bg-accent/90 text-accent-foreground"
             size="lg"
-            disabled={isProcessing || !user}
           >
-            <Sparkles className="mr-2 h-4 w-4" />
-            {isProcessing ? 'Generating Video...' : 'Generate Video (₹100)'}
+            {isGenerating ? (
+              <>
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2" />
+                Generating Video...
+              </>
+            ) : (
+              <>
+                <Video className="mr-2 h-5 w-5" />
+                Generate Video for Free
+              </>
+            )}
           </Button>
-
-          {!user && (
-            <p className="text-sm text-center text-muted-foreground">
-              Please sign in to generate videos
-            </p>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Contact Information */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex items-center justify-center space-x-2 text-sm text-muted-foreground">
-            <MessageCircle className="h-4 w-4" />
-            <span>Need help? Contact us on WhatsApp: 9561620042</span>
-          </div>
-        </CardContent>
-      </Card>
+          <p className="text-center text-sm text-muted-foreground mt-2">
+            Please login to continue
+          </p>
+        </div>
+      </div>
     </div>
   );
 };

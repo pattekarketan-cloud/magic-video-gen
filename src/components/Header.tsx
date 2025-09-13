@@ -32,13 +32,11 @@ export const Header = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <header className="border-b border-border/20 bg-background/10 backdrop-blur supports-[backdrop-filter]:bg-background/10">
         <div className="container flex h-16 items-center justify-between">
           <div className="flex items-center space-x-2">
-            <Video className="h-6 w-6 text-primary" />
-            <h1 className="text-xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-              UGC Video Generator
-            </h1>
+            <Video className="h-6 w-6 text-foreground" />
+            <span className="text-xl font-bold text-foreground">UGC AI Agent</span>
           </div>
           
           <div className="flex items-center space-x-4">
@@ -58,8 +56,8 @@ export const Header = () => {
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Button onClick={() => setAuthDialogOpen(true)}>
-                Sign In / Sign Up
+              <Button onClick={() => setAuthDialogOpen(true)} className="bg-accent hover:bg-accent/90 text-accent-foreground">
+                Login / Sign Up
               </Button>
             )}
           </div>
