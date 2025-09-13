@@ -25,6 +25,29 @@ export const VideoHistory = () => {
   useEffect(() => {
     if (user) {
       fetchVideos();
+      
+      // Set up real-time subscription for video_generations
+      const channel = supabase
+        .channel('video_history_changes')
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'video_generations',
+            filter: `user_id=eq.${user.id}`
+          },
+          (payload) => {
+            console.log('VideoHistory real-time update received:', payload);
+            // Refresh data when video status changes
+            fetchVideos();
+          }
+        )
+        .subscribe();
+
+      return () => {
+        supabase.removeChannel(channel);
+      };
     }
   }, [user]);
 

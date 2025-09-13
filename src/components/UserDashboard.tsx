@@ -38,6 +38,35 @@ export const UserDashboard = () => {
   useEffect(() => {
     if (user) {
       fetchUserData();
+      
+      // Set up real-time subscription for video_generations
+      const channel = supabase
+        .channel('video_generations_changes')
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'video_generations',
+            filter: `user_id=eq.${user.id}`
+          },
+          (payload) => {
+            console.log('Real-time update received:', payload);
+            // Refresh data when video status changes
+            fetchUserData();
+          }
+        )
+        .subscribe();
+
+      // Also set up polling every 30 seconds to catch any missed updates
+      const pollInterval = setInterval(() => {
+        fetchUserData();
+      }, 30000);
+
+      return () => {
+        supabase.removeChannel(channel);
+        clearInterval(pollInterval);
+      };
     }
   }, [user]);
 

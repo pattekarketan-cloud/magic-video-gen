@@ -225,6 +225,9 @@ export const VideoGenerator = () => {
       const responseData = await response.json();
       console.log('Webhook success response:', responseData);
 
+      // Only set generating to false, keep timer and polling active
+      setIsGenerating(false);
+      
       // Start timer and polling
       setShowTimer(true);
       startPolling(generationId);
@@ -262,21 +265,24 @@ export const VideoGenerator = () => {
         console.error('Error refunding credits:', refundError);
       }
 
+      // Clean up on error
+      setIsGenerating(false);
+      setShowTimer(false);
+      setCurrentGenerationId(null);
+
       toast({
         title: "Generation Failed",
         description: errorMessage,
         variant: "destructive",
       });
-    } finally {
-      setIsGenerating(false);
-      setShowTimer(false);
-      setCurrentGenerationId(null);
     }
   };
 
   const startPolling = (generationId: string) => {
+    console.log('Starting polling for generation ID:', generationId);
     pollIntervalRef.current = setInterval(async () => {
       try {
+        console.log('Polling video status for generation ID:', generationId);
         const { data, error } = await supabase
           .from('video_generations')
           .select('status, video_url')
@@ -288,15 +294,19 @@ export const VideoGenerator = () => {
           return;
         }
 
+        console.log('Polling result:', data);
+
         if (data.status === 'completed') {
+          console.log('Video generation completed');
           handleVideoComplete();
         } else if (data.status === 'failed') {
+          console.log('Video generation failed');
           handleVideoFailed();
         }
       } catch (error) {
         console.error('Polling error:', error);
       }
-    }, 5000); // Poll every 5 seconds
+    }, 3000); // Poll every 3 seconds for faster response
   };
 
   const handleVideoComplete = () => {
@@ -321,13 +331,30 @@ export const VideoGenerator = () => {
     });
   };
 
-  const handleVideoFailed = () => {
+  const handleVideoFailed = async () => {
+    console.log('Handling video generation failure');
     if (pollIntervalRef.current) {
       clearInterval(pollIntervalRef.current);
     }
     setShowTimer(false);
     setIsGenerating(false);
     setCurrentGenerationId(null);
+    
+    // Refund credits for failed generation
+    if (user) {
+      try {
+        await supabase.rpc('update_user_credits', {
+          p_user_id: user.id,
+          p_amount: 10,
+          p_type: 'purchase',
+          p_description: 'Refund for failed generation'
+        });
+        setUserCredits(prev => prev + 10);
+        console.log('Credits refunded for failed generation');
+      } catch (refundError) {
+        console.error('Error refunding credits for failed generation:', refundError);
+      }
+    }
     
     toast({
       title: "Video Generation Failed",
@@ -336,17 +363,41 @@ export const VideoGenerator = () => {
     });
   };
 
-  const handleTimeout = () => {
+  const handleTimeout = async () => {
+    console.log('Handling video generation timeout');
     if (pollIntervalRef.current) {
       clearInterval(pollIntervalRef.current);
     }
     setShowTimer(false);
     setIsGenerating(false);
+    
+    // Update database status to failed on timeout
+    if (currentGenerationId && user) {
+      try {
+        await supabase
+          .from('video_generations')
+          .update({ status: 'failed' })
+          .eq('id', currentGenerationId);
+        
+        // Refund credits for timeout
+        await supabase.rpc('update_user_credits', {
+          p_user_id: user.id,
+          p_amount: 10,
+          p_type: 'purchase',
+          p_description: 'Refund for timeout generation'
+        });
+        setUserCredits(prev => prev + 10);
+        console.log('Credits refunded for timeout');
+      } catch (error) {
+        console.error('Error updating status or refunding credits on timeout:', error);
+      }
+    }
+    
     setCurrentGenerationId(null);
     
     toast({
       title: "Generation Timeout",
-      description: "Video generation took longer than expected. Please try again.",
+      description: "Video generation took longer than expected. Your credits have been refunded.",
       variant: "destructive",
     });
   };
@@ -433,7 +484,7 @@ export const VideoGenerator = () => {
           {/* Generate Button */}
           <Button 
             onClick={handleGenerate}
-            disabled={isGenerating || !selectedImage || !caption.trim() || !user || userCredits < 10}
+            disabled={isGenerating || showTimer || !selectedImage || !caption.trim() || !user || userCredits < 10}
             className="w-full h-12 text-lg font-semibold bg-accent hover:bg-accent/90 text-accent-foreground"
             size="lg"
           >
