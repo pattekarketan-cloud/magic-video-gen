@@ -108,14 +108,30 @@ export const VideoGenerator = () => {
       formData.append('user_email', user.email || '');
 
       // Send to webhook
+      console.log('Sending data to webhook...');
+      console.log('FormData contents:', {
+        image: selectedImage.name,
+        caption: caption,
+        user_id: user.id,
+        user_email: user.email
+      });
+      
       const response = await fetch('https://ai.kpstructures.com/webhook/53a55200-fb2d-4dec-88e3-58611d7ee1ed', {
         method: 'POST',
         body: formData,
       });
 
+      console.log('Webhook response status:', response.status);
+      console.log('Webhook response ok:', response.ok);
+
       if (!response.ok) {
-        throw new Error('Failed to start video generation');
+        const responseText = await response.text();
+        console.error('Webhook error response:', responseText);
+        throw new Error(`Webhook failed with status ${response.status}: ${responseText}`);
       }
+
+      const responseData = await response.json();
+      console.log('Webhook success response:', responseData);
 
       // Record video generation in database
       const { error: videoError } = await supabase
@@ -146,6 +162,10 @@ export const VideoGenerator = () => {
 
     } catch (error) {
       console.error('Error generating video:', error);
+      console.error('Error details:', {
+        message: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : null
+      });
       
       // Refund credits on error
       try {
