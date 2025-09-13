@@ -55,7 +55,14 @@ export const VideoGenerator = () => {
   };
 
   const handleGenerate = async () => {
+    console.log('Generate button clicked');
+    console.log('User:', user);
+    console.log('Selected image:', selectedImage);
+    console.log('Caption:', caption);
+    console.log('User credits:', userCredits);
+
     if (!user) {
+      console.log('No user - authentication required');
       toast({
         title: "Authentication Required",
         description: "Please sign in to generate videos",
@@ -65,6 +72,7 @@ export const VideoGenerator = () => {
     }
 
     if (!selectedImage || !caption.trim()) {
+      console.log('Missing information - image or caption');
       toast({
         title: "Missing Information",
         description: "Please upload an image and enter a caption",
@@ -74,6 +82,7 @@ export const VideoGenerator = () => {
     }
 
     if (userCredits < 10) {
+      console.log('Insufficient credits');
       toast({
         title: "Insufficient Credits",
         description: "You need at least 10 credits to generate a video. Please purchase credits first.",
@@ -82,9 +91,11 @@ export const VideoGenerator = () => {
       return;
     }
 
+    console.log('Starting video generation process...');
     setIsGenerating(true);
 
     try {
+      console.log('Deducting credits...');
       // Deduct credits first
       const { error: creditError } = await supabase.rpc('update_user_credits', {
         p_user_id: user.id,
@@ -94,13 +105,16 @@ export const VideoGenerator = () => {
       });
 
       if (creditError) {
+        console.error('Credit deduction error:', creditError);
         throw creditError;
       }
 
+      console.log('Credits deducted successfully');
       // Update local credits
       setUserCredits(prev => prev - 10);
 
       // Create form data for webhook
+      console.log('Creating form data...');
       const formData = new FormData();
       formData.append('image', selectedImage);
       formData.append('caption', caption);
@@ -111,18 +125,27 @@ export const VideoGenerator = () => {
       console.log('Sending data to webhook...');
       console.log('FormData contents:', {
         image: selectedImage.name,
+        imageSize: selectedImage.size,
+        imageType: selectedImage.type,
         caption: caption,
         user_id: user.id,
         user_email: user.email
       });
       
-      const response = await fetch('https://ai.kpstructures.com/webhook/53a55200-fb2d-4dec-88e3-58611d7ee1ed', {
+      const webhookUrl = 'https://ai.kpstructures.com/webhook/53a55200-fb2d-4dec-88e3-58611d7ee1ed';
+      console.log('Webhook URL:', webhookUrl);
+      
+      const response = await fetch(webhookUrl, {
         method: 'POST',
         body: formData,
+        headers: {
+          // Remove Content-Type header to let browser set it with boundary for FormData
+        }
       });
 
       console.log('Webhook response status:', response.status);
       console.log('Webhook response ok:', response.ok);
+      console.log('Webhook response headers:', Object.fromEntries(response.headers.entries()));
 
       if (!response.ok) {
         const responseText = await response.text();
