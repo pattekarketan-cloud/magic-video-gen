@@ -140,13 +140,18 @@ export const CreditPurchase = () => {
     setRedeeming(true);
 
     try {
+      console.log('Attempting to redeem coupon:', couponCode.trim().toUpperCase(), 'for user:', user.email);
+      
       const { data, error } = await supabase.rpc('redeem_coupon', {
         p_email: user.email,
         p_coupon_code: couponCode.trim().toUpperCase(),
         p_user_id: user.id
       });
 
+      console.log('Coupon redemption response:', { data, error });
+
       if (error) {
+        console.error('Coupon redemption error:', error);
         throw error;
       }
 
@@ -167,9 +172,16 @@ export const CreditPurchase = () => {
       }
     } catch (error) {
       console.error('Error redeeming coupon:', error);
+      
+      let errorMessage = "There was an error redeeming your coupon. Please try again.";
+      
+      if (error && typeof error === 'object' && 'message' in error) {
+        errorMessage = (error as any).message;
+      }
+      
       toast({
         title: "Redemption Failed",
-        description: "There was an error redeeming your coupon. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -258,9 +270,6 @@ export const CreditPurchase = () => {
               <CardContent className="text-center">
                 <div className="mb-6">
                   <span className="text-3xl font-bold text-foreground">₹{pkg.price}</span>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    ₹{(pkg.price / pkg.credits).toFixed(1)} per credit
-                  </p>
                 </div>
                 
                 <Button 
