@@ -203,7 +203,13 @@ export const VideoGenerator: React.FC = () => {
       }
 
       const generationId = videoData.id;
+      console.log('Generated video ID:', generationId);
+      
+      // Set states immediately after getting generation ID
       setCurrentGenerationId(generationId);
+      setShowModal(true);
+      
+      console.log('Modal state set - showModal: true, generationId:', generationId);
 
       // Create form data for webhook
       const formData = new FormData();
@@ -228,11 +234,6 @@ export const VideoGenerator: React.FC = () => {
 
       const webhookResult = await webhookResponse.json();
       console.log('Webhook response:', webhookResult);
-
-      console.log('Setting modal to show, generationId:', generationId);
-      
-      // Show modal for tracking progress immediately
-      setShowModal(true);
       
       toast({
         title: "Video Generation Started",
