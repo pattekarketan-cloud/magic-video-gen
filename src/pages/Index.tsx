@@ -71,7 +71,7 @@ const MainContent = () => {
       {/* Footer */}
       <footer className="border-t py-8 px-4">
         <div className="container text-center text-sm text-muted-foreground">
-          <p>&copy; 2024 UGC Video Generator. All rights reserved.</p>
+          <p>&copy; 2025 UGC Video Generator. All rights reserved.</p>
         </div>
       </footer>
     </div>
