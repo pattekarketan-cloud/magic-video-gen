@@ -174,55 +174,58 @@ export const VideoHistory = () => {
             </div>
           ) : (
             videos.map((video) => (
-              <div key={video.id} className="flex items-center justify-between p-4 rounded-lg border border-border/30 bg-background/20">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
-                    <Video className="h-4 w-4 text-accent" />
-                    <p className="font-medium text-foreground truncate max-w-[300px]">
+              <div key={video.id} className="p-4 rounded-lg border border-border/30 bg-background/20 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <Video className="h-4 w-4 text-accent flex-shrink-0" />
+                    <p className="font-medium text-foreground text-sm md:text-base line-clamp-2 leading-tight">
                       {video.caption}
                     </p>
-                    <Badge variant={getStatusColor(video.status)}>
-                      {video.status}
-                    </Badge>
                   </div>
-                  <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                  <Badge variant={getStatusColor(video.status)} className="flex-shrink-0 text-xs">
+                    {video.status}
+                  </Badge>
+                </div>
+                
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
+                  <div className="flex flex-col xs:flex-row xs:items-center gap-1 xs:gap-4 text-xs text-muted-foreground">
                     <div className="flex items-center gap-1">
-                      <Calendar className="h-3 w-3" />
-                      Created: {formatDate(video.created_at)}
+                      <Calendar className="h-3 w-3 flex-shrink-0" />
+                      <span className="truncate">Created: {formatDate(video.created_at)}</span>
                     </div>
                     {video.status === 'completed' && video.updated_at && (
                       <div className="flex items-center gap-1">
-                        <Calendar className="h-3 w-3" />
-                        Completed: {formatDate(video.updated_at)}
+                        <Calendar className="h-3 w-3 flex-shrink-0" />
+                        <span className="truncate">Completed: {formatDate(video.updated_at)}</span>
                       </div>
                     )}
                   </div>
-                </div>
-                
-                <div className="flex items-center gap-2">
-                  {video.status === 'completed' && video.video_url && (
-                    <Button
-                      variant="default"
-                      size="sm"
-                      onClick={() => handleDownload(video.video_url!, video.caption)}
-                      className="flex items-center gap-2"
-                    >
-                      <Download className="h-4 w-4" />
-                      Download
-                    </Button>
-                  )}
                   
-                  {(video.status === 'pending' || video.status === 'processing') && (
-                    <Badge variant="secondary" className="px-3 py-1">
-                      Processing...
-                    </Badge>
-                  )}
-                  
-                  {video.status === 'failed' && (
-                    <Badge variant="destructive" className="px-3 py-1">
-                      Failed
-                    </Badge>
-                  )}
+                  <div className="flex items-center justify-end gap-2">
+                    {video.status === 'completed' && video.video_url && (
+                      <Button
+                        variant="default"
+                        size="sm"
+                        onClick={() => handleDownload(video.video_url!, video.caption)}
+                        className="flex items-center gap-2 text-xs px-3 py-1.5 h-auto"
+                      >
+                        <Download className="h-3 w-3" />
+                        <span className="hidden xs:inline">Download</span>
+                      </Button>
+                    )}
+                    
+                    {(video.status === 'pending' || video.status === 'processing') && (
+                      <Badge variant="secondary" className="px-2 py-1 text-xs">
+                        Processing...
+                      </Badge>
+                    )}
+                    
+                    {video.status === 'failed' && (
+                      <Badge variant="destructive" className="px-2 py-1 text-xs">
+                        Failed
+                      </Badge>
+                    )}
+                  </div>
                 </div>
               </div>
             ))

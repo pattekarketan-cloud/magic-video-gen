@@ -228,26 +228,29 @@ export const UserDashboard = () => {
                 <p className="text-muted-foreground text-sm">No videos generated yet</p>
               ) : (
                 videoGenerations.slice(0, 5).map((video) => (
-                  <div key={video.id} className="flex items-center justify-between">
-                    <div className="flex items-center space-x-3">
-                      <Video className="h-4 w-4 text-accent" />
-                      <div>
-                        <p className="text-sm font-medium text-foreground truncate max-w-[200px]">
-                          {video.caption}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {new Date(video.created_at).toLocaleDateString()}
-                        </p>
+                  <div key={video.id} className="space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center space-x-2 min-w-0 flex-1">
+                        <Video className="h-4 w-4 text-accent flex-shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-foreground line-clamp-2 leading-tight">
+                            {video.caption}
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {new Date(video.created_at).toLocaleDateString()}
+                          </p>
+                        </div>
                       </div>
+                      <Badge 
+                        variant={
+                          video.status === 'completed' ? 'default' :
+                          video.status === 'pending' ? 'secondary' : 'destructive'
+                        }
+                        className="flex-shrink-0 text-xs"
+                      >
+                        {video.status}
+                      </Badge>
                     </div>
-                    <Badge 
-                      variant={
-                        video.status === 'completed' ? 'default' :
-                        video.status === 'pending' ? 'secondary' : 'destructive'
-                      }
-                    >
-                      {video.status}
-                    </Badge>
                   </div>
                 ))
               )}
