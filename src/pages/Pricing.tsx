@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Check, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Link } from "react-router-dom";
 
@@ -10,51 +10,24 @@ const Pricing = () => {
 
   const plans = [
     {
-      name: "Starter",
-      price: "₹99",
+      name: "Starter Pack",
+      price: "₹100",
       period: "10 Credits",
       description: "Perfect for trying out our AI video generation",
-      features: [
-        "10 video generations",
-        "HD quality output",
-        "Basic templates",
-        "Email support",
-        "Commercial license"
-      ],
       popular: false
     },
     {
-      name: "Pro",
-      price: "₹499",
-      period: "60 Credits",
+      name: "Pro Pack",
+      price: "₹1000",
+      period: "100 Credits", 
       description: "Best value for regular content creators",
-      features: [
-        "60 video generations",
-        "4K quality output",
-        "Premium templates",
-        "Priority support",
-        "Commercial license",
-        "Custom branding",
-        "Bulk processing"
-      ],
       popular: true
     },
     {
-      name: "Business",
-      price: "₹999",
-      period: "150 Credits",
+      name: "Enterprise Pack",
+      price: "₹5000",
+      period: "500 Credits",
       description: "Ideal for agencies and businesses",
-      features: [
-        "150 video generations",
-        "4K quality output",
-        "All premium templates",
-        "24/7 WhatsApp support",
-        "Commercial license",
-        "Custom branding",
-        "Bulk processing",
-        "API access",
-        "Team collaboration"
-      ],
       popular: false
     }
   ];
@@ -103,21 +76,12 @@ const Pricing = () => {
               
               <CardContent>
                 <Button 
-                  className={`w-full mb-6 ${plan.popular ? 'bg-primary hover:bg-primary/90' : ''}`}
+                  className={`w-full ${plan.popular ? 'bg-primary hover:bg-primary/90' : ''}`}
                   variant={plan.popular ? 'default' : 'outline'}
                   onClick={() => handlePurchase(plan.name)}
                 >
-                  Get Started
+                  Purchase Now
                 </Button>
-                
-                <ul className="space-y-3">
-                  {plan.features.map((feature, featureIndex) => (
-                    <li key={featureIndex} className="flex items-center">
-                      <Check className="w-4 h-4 text-primary mr-3 flex-shrink-0" />
-                      <span className="text-sm text-muted-foreground">{feature}</span>
-                    </li>
-                  ))}
-                </ul>
               </CardContent>
             </Card>
           ))}
@@ -136,7 +100,7 @@ const Pricing = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-muted-foreground">
-                  Each video generation consumes 1 credit. Credits never expire and can be used 
+                  Each video generation consumes 10 credits. Credits never expire and can be used 
                   at your own pace. You can purchase additional credits anytime.
                 </p>
               </CardContent>
