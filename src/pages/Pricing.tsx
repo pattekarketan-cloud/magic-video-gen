@@ -5,6 +5,8 @@ import { Star } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Link, useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
+import { Header } from '@/components/Header';
+import { Footer } from '@/components/Footer';
 
 const Pricing = () => {
   const { user } = useAuth();
@@ -49,6 +51,7 @@ const Pricing = () => {
 
   return (
     <div className="min-h-screen bg-gradient-hero">
+      <Header />
       <div className="container mx-auto px-4 py-16">
         <div className="text-center mb-12">
           <h1 className="text-4xl md:text-5xl font-bold mb-4 text-foreground">
@@ -175,32 +178,7 @@ const Pricing = () => {
         </div>
       </div>
       
-      {/* Footer */}
-      <footer className="border-t py-8 px-4">
-        <div className="container text-center text-sm text-muted-foreground">
-          <div className="flex flex-wrap justify-center items-center gap-6 mb-4">
-            <Link to="/about" className="hover:text-foreground transition-colors">
-              About Us
-            </Link>
-            <Link to="/pricing" className="hover:text-foreground transition-colors">
-              Pricing
-            </Link>
-            <Link to="/contact" className="hover:text-foreground transition-colors">
-              Contact Us
-            </Link>
-            <Link to="/privacy-policy" className="hover:text-foreground transition-colors">
-              Privacy Policy
-            </Link>
-            <Link to="/terms-and-conditions" className="hover:text-foreground transition-colors">
-              Terms and Conditions
-            </Link>
-            <Link to="/refund-policy" className="hover:text-foreground transition-colors">
-              Refund and Cancellation Policy
-            </Link>
-          </div>
-          <p>&copy; 2025 UGC Video Generator. All rights reserved.</p>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 };
