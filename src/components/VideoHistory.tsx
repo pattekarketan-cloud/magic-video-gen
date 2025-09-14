@@ -45,8 +45,15 @@ export const VideoHistory = () => {
         )
         .subscribe();
 
+      // Set up periodic polling as backup (every 10 seconds)
+      const pollInterval = setInterval(() => {
+        console.log('VideoHistory: Periodic polling for updates...');
+        fetchVideos();
+      }, 10000);
+
       return () => {
         supabase.removeChannel(channel);
+        clearInterval(pollInterval);
       };
     }
   }, [user]);
@@ -60,6 +67,8 @@ export const VideoHistory = () => {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
+      
+      console.log('VideoHistory: Fetched videos:', data);
       setVideos(data || []);
     } catch (error) {
       console.error('Error fetching videos:', error);
@@ -203,7 +212,7 @@ export const VideoHistory = () => {
                     </Button>
                   )}
                   
-                  {video.status === 'pending' && (
+                  {(video.status === 'pending' || video.status === 'processing') && (
                     <Badge variant="secondary" className="px-3 py-1">
                       Processing...
                     </Badge>

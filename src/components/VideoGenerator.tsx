@@ -229,8 +229,16 @@ export const VideoGenerator: React.FC = () => {
       const webhookResult = await webhookResponse.json();
       console.log('Webhook response:', webhookResult);
 
-      // Show modal for tracking progress
+      console.log('Setting modal to show, generationId:', generationId);
+      
+      // Show modal for tracking progress immediately
       setShowModal(true);
+      
+      toast({
+        title: "Video Generation Started",
+        description: "Processing your video... Please wait.",
+        duration: 3000,
+      });
 
     } catch (error: any) {
       console.error('Video generation error:', error);

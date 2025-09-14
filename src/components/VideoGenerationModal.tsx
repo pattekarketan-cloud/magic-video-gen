@@ -35,7 +35,10 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
+    console.log('VideoGenerationModal useEffect triggered:', { isOpen, generationId });
+    
     if (isOpen && generationId) {
+      console.log('Starting video generation tracking for ID:', generationId);
       setTimeElapsed(0);
       setStatus('processing');
       setVideoUrl(null);
@@ -228,9 +231,11 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
     }
   };
 
+  console.log('Rendering VideoGenerationModal with:', { isOpen, generationId, status });
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <div className="flex items-center justify-between">
             <DialogTitle className="flex items-center gap-2">
