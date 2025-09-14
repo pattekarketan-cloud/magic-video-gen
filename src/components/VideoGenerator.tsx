@@ -228,12 +228,17 @@ export const VideoGenerator: React.FC = () => {
         },
       });
 
+      const webhookResult = await webhookResponse.json();
+      console.log('Webhook response:', webhookResult);
+
+      // Check if server is overloaded
+      if (!webhookResponse.ok && webhookResult.error === 'SERVER_OVERLOADED') {
+        throw new Error('Server is currently overloaded. Please try again after 5 minutes. All 10 video generation servers are currently processing requests.');
+      }
+
       if (!webhookResponse.ok) {
         throw new Error(`Webhook failed with status: ${webhookResponse.status}`);
       }
-
-      const webhookResult = await webhookResponse.json();
-      console.log('Webhook response:', webhookResult);
       
       toast({
         title: "Video Generation Started",

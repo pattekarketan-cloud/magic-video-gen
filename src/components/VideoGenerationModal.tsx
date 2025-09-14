@@ -118,7 +118,7 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
     }, 5000); // Poll every 5 seconds
   };
 
-  const handleVideoCompleted = (url: string, videoCaption: string) => {
+  const handleVideoCompleted = async (url: string, videoCaption: string) => {
     console.log('Video completed with URL:', url);
     setStatus('completed');
     setVideoUrl(url);
@@ -126,6 +126,22 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
     
     if (timerRef.current) clearInterval(timerRef.current);
     if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+    
+    // Notify webhook cleanup
+    if (generationId) {
+      try {
+        await fetch(`https://tfotndzuhrdwpgwtspma.supabase.co/functions/v1/video-webhook-cleanup`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRmb3RuZHp1aHJkd3Bnd3RzcG1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc2OTA1MTIsImV4cCI6MjA3MzI2NjUxMn0.v0ufoWjHzmr6VQCoXxFm_6knzVNQUfb6h1k3HeJ6Evg`
+          },
+          body: JSON.stringify({ generation_id: generationId })
+        });
+      } catch (error) {
+        console.error('Error cleaning up webhook:', error);
+      }
+    }
     
     toast({
       title: "Video Generated Successfully!",
@@ -137,12 +153,28 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
     // onComplete();
   };
 
-  const handleVideoFailedInModal = () => {
+  const handleVideoFailedInModal = async () => {
     console.log('Video generation failed in modal');
     setStatus('failed');
     
     if (timerRef.current) clearInterval(timerRef.current);
     if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+    
+    // Notify webhook cleanup
+    if (generationId) {
+      try {
+        await fetch(`https://tfotndzuhrdwpgwtspma.supabase.co/functions/v1/video-webhook-cleanup`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRmb3RuZHp1aHJkd3Bnd3RzcG1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc2OTA1MTIsImV4cCI6MjA3MzI2NjUxMn0.v0ufoWjHzmr6VQCoXxFm_6knzVNQUfb6h1k3HeJ6Evg`
+          },
+          body: JSON.stringify({ generation_id: generationId })
+        });
+      } catch (error) {
+        console.error('Error cleaning up webhook:', error);
+      }
+    }
     
     toast({
       title: "Video Generation Failed",
