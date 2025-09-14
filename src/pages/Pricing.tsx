@@ -3,10 +3,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Star } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
 
 const Pricing = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const { toast } = useToast();
 
   const plans = [
     {
@@ -34,12 +37,14 @@ const Pricing = () => {
 
   const handlePurchase = (planName: string) => {
     if (!user) {
-      // Redirect to signup or show auth dialog
-      console.log("User needs to login first");
+      navigate("/");
       return;
     }
-    // Handle purchase logic here
-    console.log(`Purchasing ${planName} plan`);
+    toast({
+      title: "Go to Dashboard",
+      description: "Please go to dashboard section to add credits.",
+      duration: 3000,
+    });
   };
 
   return (
