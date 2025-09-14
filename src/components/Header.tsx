@@ -58,10 +58,10 @@ export const Header = () => {
     <>
       <header className="border-b border-border/20 bg-background/10 backdrop-blur supports-[backdrop-filter]:bg-background/10">
         <div className="container flex h-16 items-center justify-between">
-          <div className="flex items-center space-x-2">
+          <Link to="/" className="flex items-center space-x-2 hover:opacity-80 transition-opacity">
             <Video className="h-6 w-6 text-foreground" />
             <span className="text-xl font-bold text-foreground">UGC AI Agent</span>
-          </div>
+          </Link>
           
           <div className="flex items-center space-x-4">
             {user ? (
