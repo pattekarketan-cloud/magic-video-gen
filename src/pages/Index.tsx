@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { AuthProvider } from '@/hooks/useAuth';
 import { Header } from '@/components/Header';
 import { VideoGenerator } from '@/components/VideoGenerator';
 import { UserDashboard } from '@/components/UserDashboard';
@@ -9,7 +8,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Link } from 'react-router-dom';
 
 
-const MainContent = () => {
+const Index = () => {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'generator' | 'dashboard' | 'credits'>('generator');
 
@@ -99,12 +98,5 @@ const MainContent = () => {
   );
 };
 
-const Index = () => {
-  return (
-    <AuthProvider>
-      <MainContent />
-    </AuthProvider>
-  );
-};
 
 export default Index;
