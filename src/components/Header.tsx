@@ -6,6 +6,7 @@ import { Video, LogOut, User, Coins } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { Link } from 'react-router-dom';
 
 export const Header = () => {
   const { user, signOut } = useAuth();
@@ -63,6 +64,12 @@ export const Header = () => {
           </div>
           
           <div className="flex items-center space-x-4">
+            <Link to="/about">
+              <Button variant="ghost" className="text-foreground hover:text-accent">
+                About Us
+              </Button>
+            </Link>
+            
             {user ? (
               <>
                 <div className="flex items-center space-x-2 px-3 py-1 bg-background/20 rounded-lg border border-border/30">
