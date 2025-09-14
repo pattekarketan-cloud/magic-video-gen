@@ -13,69 +13,76 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const supabaseClient = createClient(
+    Deno.env.get('SUPABASE_URL') ?? '',
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+  );
+
   try {
     console.log('Video completion webhook called');
     
-    // Initialize Supabase client
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
-    
-    // Get the form data from the request
+    // Parse the request body
     const formData = await req.formData();
     
     const userId = formData.get('user_id') as string;
-    const videoFile = formData.get('video') as File;
     const generationId = formData.get('generation_id') as string;
+    const videoFile = formData.get('video') as File;
     
-    console.log('Received completion data:', { userId, generationId, hasVideo: !!videoFile });
-    
-    if (!userId || !videoFile || !generationId) {
-      throw new Error('Missing required fields: user_id, video, or generation_id');
+    console.log('Completion webhook data:', { userId, generationId, videoFileName: videoFile?.name });
+
+    if (!userId || !generationId || !videoFile) {
+      throw new Error('Missing required fields: user_id, generation_id, or video file');
     }
 
     // Upload video to Supabase Storage
-    const fileName = `${userId}/${generationId}/video.mp4`;
-    const { data: uploadData, error: uploadError } = await supabase.storage
+    const fileName = `${generationId}_${Date.now()}.mp4`;
+    const { data: uploadData, error: uploadError } = await supabaseClient.storage
       .from('videos')
       .upload(fileName, videoFile, {
         contentType: 'video/mp4',
-        upsert: true
+        upsert: false
       });
 
     if (uploadError) {
-      console.error('Storage upload error:', uploadError);
+      console.error('Error uploading video:', uploadError);
       throw uploadError;
     }
 
-    console.log('Video uploaded to storage:', uploadData.path);
+    console.log('Video uploaded successfully:', uploadData);
 
-    // Get public URL for the video
-    const { data: urlData } = supabase.storage
+    // Get public URL for the uploaded video
+    const { data: { publicUrl } } = supabaseClient.storage
       .from('videos')
       .getPublicUrl(fileName);
 
-    // Update video generation record
-    const { error: updateError } = await supabase
+    console.log('Video public URL:', publicUrl);
+
+    // Update the video generation record with completed status and video URL
+    const { error: updateError } = await supabaseClient
       .from('video_generations')
       .update({
         status: 'completed',
-        video_url: urlData.publicUrl,
-        updated_at: new Date().toISOString()
+        video_url: publicUrl,
+        updated_at: new Date().toISOString(),
+        webhook_response: JSON.stringify({
+          completed_at: new Date().toISOString(),
+          video_file_name: fileName
+        })
       })
-      .eq('id', generationId);
+      .eq('id', generationId)
+      .eq('user_id', userId);
 
     if (updateError) {
-      console.error('Database update error:', updateError);
+      console.error('Error updating video generation record:', updateError);
       throw updateError;
     }
 
-    console.log('Video generation updated successfully');
+    console.log('Video generation record updated successfully');
 
     return new Response(JSON.stringify({ 
       success: true, 
-      message: 'Video completed successfully',
-      video_url: urlData.publicUrl
+      message: 'Video completion processed successfully',
+      video_url: publicUrl 
     }), {
       status: 200,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -83,6 +90,7 @@ serve(async (req) => {
 
   } catch (error) {
     console.error('Error in video completion webhook:', error);
+    
     return new Response(JSON.stringify({ 
       success: false, 
       error: error.message,
