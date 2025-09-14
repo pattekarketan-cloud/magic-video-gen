@@ -50,7 +50,21 @@ export const GenerationTimer = ({ isActive, onTimeout, onComplete, maxDuration =
     return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
   };
 
-  const progressPercentage = (timeElapsed / maxDuration) * 100;
+  const getProgressPercentage = (timeElapsed: number, maxDuration: number) => {
+    const twoMinutes = 120; // 2 minutes in seconds
+    
+    if (timeElapsed <= twoMinutes) {
+      // First 2 minutes: 0% to 70%
+      return (timeElapsed / twoMinutes) * 70;
+    } else {
+      // Remaining 3 minutes: 70% to 100%
+      const remainingTime = timeElapsed - twoMinutes;
+      const remainingDuration = maxDuration - twoMinutes;
+      return 70 + (remainingTime / remainingDuration) * 30;
+    }
+  };
+
+  const progressPercentage = getProgressPercentage(timeElapsed, maxDuration);
 
   if (!isActive) return null;
 

@@ -207,7 +207,18 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
   const getProgressPercentage = (): number => {
     if (status === 'completed') return 100;
     if (status === 'failed') return 0;
-    return Math.min((timeElapsed / maxDuration) * 100, 99); // Cap at 99% until completion
+    
+    const twoMinutes = 120; // 2 minutes in seconds
+    
+    if (timeElapsed <= twoMinutes) {
+      // First 2 minutes: 0% to 70%
+      return Math.min((timeElapsed / twoMinutes) * 70, 70);
+    } else {
+      // Remaining 3 minutes: 70% to 100%
+      const remainingTime = timeElapsed - twoMinutes;
+      const remainingDuration = maxDuration - twoMinutes;
+      return Math.min(70 + (remainingTime / remainingDuration) * 30, 99); // Cap at 99% until completion
+    }
   };
 
   const getStatusIcon = () => {
