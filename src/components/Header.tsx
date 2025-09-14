@@ -70,6 +70,12 @@ export const Header = () => {
               </Button>
             </Link>
             
+            <Link to="/pricing">
+              <Button variant="ghost" className="text-foreground hover:text-accent">
+                Pricing
+              </Button>
+            </Link>
+            
             {user ? (
               <>
                 <div className="flex items-center space-x-2 px-3 py-1 bg-background/20 rounded-lg border border-border/30">
