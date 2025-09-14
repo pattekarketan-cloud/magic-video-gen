@@ -1,6 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { MessageCircle, Mail, Phone, MapPin } from "lucide-react";
+import { Header } from '@/components/Header';
+import { Footer } from '@/components/Footer';
 
 const ContactUs = () => {
   const handleWhatsAppClick = () => {
@@ -12,6 +14,7 @@ const ContactUs = () => {
 
   return (
     <div className="min-h-screen bg-gradient-hero">
+      <Header />
       <div className="container mx-auto px-4 py-16">
         <div className="text-center mb-12">
           <h1 className="text-4xl md:text-5xl font-bold mb-4 text-foreground">
@@ -180,6 +183,7 @@ const ContactUs = () => {
           </div>
         </div>
       </div>
+      <Footer />
     </div>
   );
 };
