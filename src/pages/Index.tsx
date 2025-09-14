@@ -72,7 +72,6 @@ const MainContent = () => {
       <footer className="border-t py-8 px-4">
         <div className="container text-center text-sm text-muted-foreground">
           <p>&copy; 2024 UGC Video Generator. All rights reserved.</p>
-          <p className="mt-2">Contact us on WhatsApp: 9561620042</p>
         </div>
       </footer>
     </div>

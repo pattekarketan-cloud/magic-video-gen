@@ -24,7 +24,7 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
   userId,
   onComplete,
   onFailed,
-  maxDuration = 600 // 10 minutes default
+  maxDuration = 300 // 5 minutes default
 }) => {
   const [timeElapsed, setTimeElapsed] = useState(0);
   const [status, setStatus] = useState<'processing' | 'completed' | 'failed'>('processing');
@@ -133,7 +133,8 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
       duration: 5000,
     });
     
-    onComplete();
+    // Don't auto-close modal - let user close manually
+    // onComplete();
   };
 
   const handleVideoFailedInModal = () => {
@@ -271,7 +272,7 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
           
           {status === 'processing' && (
             <p className="text-xs text-muted-foreground text-center">
-              This may take up to 10 minutes. Please keep this window open.
+              This may take up to 5 minutes. Please keep this window open.
             </p>
           )}
           

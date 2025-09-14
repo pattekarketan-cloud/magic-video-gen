@@ -131,6 +131,7 @@ export const UserDashboard = () => {
       <div className="text-center">
         <h2 className="text-2xl font-bold text-foreground mb-2">Dashboard</h2>
         <p className="text-muted-foreground">Welcome back, {profile?.full_name || profile?.email}</p>
+        <p className="text-sm text-muted-foreground mt-2">Contact us on WhatsApp: 9561620042</p>
       </div>
 
       {/* Stats Overview */}
