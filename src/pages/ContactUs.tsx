@@ -4,7 +4,7 @@ import { MessageCircle, Mail, Phone, MapPin } from "lucide-react";
 
 const ContactUs = () => {
   const handleWhatsAppClick = () => {
-    const whatsappNumber = "+919876543210"; // Replace with actual WhatsApp number
+    const whatsappNumber = "+919561620042";
     const message = "Hi! I would like to know more about UGC AI Agent services.";
     const whatsappUrl = `https://wa.me/${whatsappNumber.replace('+', '')}?text=${encodeURIComponent(message)}`;
     window.open(whatsappUrl, '_blank');
@@ -34,7 +34,7 @@ const ContactUs = () => {
               </CardDescription>
             </CardHeader>
             <CardContent className="text-center">
-              <p className="text-lg font-semibold mb-4 text-foreground">+91 98765 43210</p>
+              <p className="text-lg font-semibold mb-4 text-foreground">+91 95616 20042</p>
               <Button onClick={handleWhatsAppClick} className="w-full">
                 <MessageCircle className="w-4 h-4 mr-2" />
                 Message on WhatsApp
@@ -55,11 +55,11 @@ const ContactUs = () => {
               </CardDescription>
             </CardHeader>
             <CardContent className="text-center">
-              <p className="text-lg font-semibold mb-4 text-foreground">support@ugcagent.com</p>
+              <p className="text-lg font-semibold mb-4 text-foreground">support@ailearners.tech</p>
               <Button 
                 variant="outline" 
                 className="w-full"
-                onClick={() => window.location.href = 'mailto:support@ugcagent.com'}
+                onClick={() => window.location.href = 'mailto:support@ailearners.tech'}
               >
                 <Mail className="w-4 h-4 mr-2" />
                 Send Email
@@ -111,9 +111,7 @@ const ContactUs = () => {
                 UGC AI Agent Technologies
               </p>
               <p className="text-muted-foreground mb-4">
-                123 Tech Park, Sector 62<br />
-                Noida, Uttar Pradesh 201309<br />
-                India
+                Latur, Maharashtra 413512
               </p>
               <Button variant="outline" className="w-full">
                 <MapPin className="w-4 h-4 mr-2" />
