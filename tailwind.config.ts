@@ -59,10 +59,10 @@ export default {
         },
       },
       backgroundImage: {
-        'gradient-hero': 'var(--gradient-hero)',
-        'gradient-primary': 'var(--gradient-primary)',
-        'gradient-card': 'var(--gradient-card)',
-        'gradient-accent': 'var(--gradient-accent)',
+        'gradient-hero': 'linear-gradient(135deg, hsl(258 90% 66%) 0%, hsl(210 40% 8%) 100%)',
+        'gradient-primary': 'linear-gradient(135deg, hsl(258 90% 66%), hsl(240 100% 70%))',
+        'gradient-card': 'linear-gradient(145deg, hsl(240 10% 15%) 0%, hsl(237 22% 20%) 100%)',
+        'gradient-accent': 'linear-gradient(135deg, hsl(258 90% 66%), hsl(260 84% 70%))',
       },
       borderRadius: {
         lg: "var(--radius)",

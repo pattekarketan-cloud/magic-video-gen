@@ -73,6 +73,12 @@ const MainContent = () => {
       <footer className="border-t py-8 px-4">
         <div className="container text-center text-sm text-muted-foreground">
           <div className="flex flex-wrap justify-center items-center gap-6 mb-4">
+            <Link to="/about" className="hover:text-foreground transition-colors">
+              About Us
+            </Link>
+            <Link to="/pricing" className="hover:text-foreground transition-colors">
+              Pricing
+            </Link>
             <Link to="/contact" className="hover:text-foreground transition-colors">
               Contact Us
             </Link>
