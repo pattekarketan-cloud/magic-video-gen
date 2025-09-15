@@ -60,10 +60,13 @@ export const Header = () => {
         <div className="container flex h-16 items-center justify-between">
           <Link to="/" className="flex items-center space-x-2 hover:opacity-80 transition-opacity">
             <Video className="h-6 w-6 text-foreground" />
-            <span className="text-xl font-bold text-foreground">UGC AI Agent</span>
+            <span className="text-xl font-bold text-foreground">UGC</span>
           </Link>
           
           <div className="flex items-center space-x-4">
+            <Button variant="outline" asChild>
+              <Link to="/video-samples">Video Samples</Link>
+            </Button>
             {user ? (
               <>
                 <div className="flex items-center space-x-2 px-3 py-1 bg-background/20 rounded-lg border border-border/30">
