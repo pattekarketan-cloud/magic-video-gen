@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Card } from '@/components/ui/card';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { Play, Pause } from 'lucide-react';
 
 const VideoSamples = () => {
@@ -67,39 +68,47 @@ const VideoSamples = () => {
           </p>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
-          {videos.map((video, index) => (
-            <Card key={video.id} className="p-6 bg-card border border-border">
-              <div className="relative aspect-video mb-4 bg-muted rounded-lg overflow-hidden">
-                <video
-                  ref={(el) => (videoRefs.current[index] = el)}
-                  className="w-full h-full object-cover cursor-pointer"
-                  onClick={() => handleVideoClick(video.id)}
-                  onPlay={() => setPlayingVideo(video.id)}
-                  onPause={() => setPlayingVideo(null)}
-                >
-                  <source src={video.src} type="video/mp4" />
-                  Your browser does not support the video tag.
-                </video>
-                
-                {/* Play/Pause overlay */}
-                <div 
-                  className="absolute inset-0 flex items-center justify-center bg-black/20 cursor-pointer hover:bg-black/30 transition-colors"
-                  onClick={() => handleVideoClick(video.id)}
-                >
-                  {playingVideo === video.id ? (
-                    <Pause className="h-16 w-16 text-white" />
-                  ) : (
-                    <Play className="h-16 w-16 text-white" />
-                  )}
-                </div>
-              </div>
-              
-              <h3 className="text-lg font-semibold text-foreground text-center">
-                {video.title}
-              </h3>
-            </Card>
-          ))}
+        <div className="max-w-md mx-auto">
+          <Carousel className="w-full">
+            <CarouselContent>
+              {videos.map((video, index) => (
+                <CarouselItem key={video.id}>
+                  <Card className="p-4 bg-card border border-border">
+                    <div className="relative aspect-[9/16] mb-4 bg-muted rounded-lg overflow-hidden">
+                      <video
+                        ref={(el) => (videoRefs.current[index] = el)}
+                        className="w-full h-full object-cover cursor-pointer"
+                        onClick={() => handleVideoClick(video.id)}
+                        onPlay={() => setPlayingVideo(video.id)}
+                        onPause={() => setPlayingVideo(null)}
+                      >
+                        <source src={video.src} type="video/mp4" />
+                        Your browser does not support the video tag.
+                      </video>
+                      
+                      {/* Play/Pause overlay */}
+                      <div 
+                        className="absolute inset-0 flex items-center justify-center bg-black/20 cursor-pointer hover:bg-black/30 transition-colors"
+                        onClick={() => handleVideoClick(video.id)}
+                      >
+                        {playingVideo === video.id ? (
+                          <Pause className="h-16 w-16 text-white" />
+                        ) : (
+                          <Play className="h-16 w-16 text-white" />
+                        )}
+                      </div>
+                    </div>
+                    
+                    <h3 className="text-lg font-semibold text-foreground text-center">
+                      {video.title}
+                    </h3>
+                  </Card>
+                </CarouselItem>
+              ))}
+            </CarouselContent>
+            <CarouselPrevious />
+            <CarouselNext />
+          </Carousel>
         </div>
       </main>
 

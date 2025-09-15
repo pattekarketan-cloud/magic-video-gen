@@ -63,8 +63,8 @@ export const Header = () => {
             <span className="text-xl font-bold text-foreground">UGC</span>
           </Link>
           
-          <div className="flex items-center space-x-4">
-            <Button variant="outline" asChild>
+          <div className="flex items-center space-x-2 sm:space-x-4">
+            <Button variant="outline" size="sm" className="text-xs sm:text-sm px-2 sm:px-4" asChild>
               <Link to="/video-samples">Video Samples</Link>
             </Button>
             {user ? (
@@ -89,7 +89,7 @@ export const Header = () => {
                 </DropdownMenu>
               </>
             ) : (
-              <Button onClick={() => setAuthDialogOpen(true)} className="bg-accent hover:bg-accent/90 text-accent-foreground">
+              <Button onClick={() => setAuthDialogOpen(true)} size="sm" className="bg-accent hover:bg-accent/90 text-accent-foreground text-xs sm:text-sm px-2 sm:px-4">
                 Login / Sign Up
               </Button>
             )}
