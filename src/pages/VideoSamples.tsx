@@ -106,24 +106,22 @@ const VideoSamples = () => {
                 </CarouselItem>
               ))}
             </CarouselContent>
-            <CarouselPrevious />
-            <CarouselNext />
+            <CarouselPrevious className="h-6 w-6 -left-2" />
+            <CarouselNext className="h-6 w-6 -right-2" />
           </Carousel>
         </div>
       </main>
 
       {/* Call to Action */}
-      <section className="w-full bg-gradient-card py-8 px-4">
-        <div className="container mx-auto">
-          <a
-            href="https://aiagentcourses.in/product/ugc-ai-video-agent-10-users-handling-with-website/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block w-full bg-primary hover:bg-primary/90 rounded-lg px-8 py-6 text-primary-foreground font-semibold text-lg text-center transition-all duration-300 hover:scale-[1.01] shadow-elegant"
-          >
-            You Can Buy This Business Model From Us
-          </a>
-        </div>
+      <section className="w-full bg-gradient-card py-8">
+        <a
+          href="https://aiagentcourses.in/product/ugc-ai-video-agent-10-users-handling-with-website/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block w-full bg-primary hover:bg-primary/90 px-8 py-6 text-primary-foreground font-semibold text-lg text-center transition-all duration-300 hover:scale-[1.01] shadow-elegant"
+        >
+          You Can Buy This Business Model From Us
+        </a>
       </section>
 
       <Footer />
