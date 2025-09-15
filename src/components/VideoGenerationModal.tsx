@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
-import { Download, Clock, CheckCircle, XCircle, X } from "lucide-react";
+import { Download, Clock, CheckCircle, XCircle, X, Image } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 
@@ -29,6 +29,7 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
   const [timeElapsed, setTimeElapsed] = useState(0);
   const [status, setStatus] = useState<'processing' | 'completed' | 'failed'>('processing');
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [caption, setCaption] = useState<string>('');
   
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -42,6 +43,7 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
       setTimeElapsed(0);
       setStatus('processing');
       setVideoUrl(null);
+      setImageUrl(null);
       setCaption('');
       
       // Start timer
@@ -73,7 +75,7 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
           (payload) => {
             console.log('Real-time update received:', payload);
             if (payload.new.status === 'completed') {
-              handleVideoCompleted(payload.new.video_url, payload.new.caption);
+              handleVideoCompleted(payload.new.video_url, payload.new.caption, payload.new.generated_image_url);
             } else if (payload.new.status === 'failed') {
               handleVideoFailedInModal();
             }
@@ -96,7 +98,7 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
       try {
         const { data, error } = await supabase
           .from('video_generations')
-          .select('status, video_url, caption')
+          .select('status, video_url, caption, generated_image_url')
           .eq('id', generationId)
           .single();
 
@@ -108,7 +110,7 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
         console.log('Polling result:', data);
 
         if (data.status === 'completed') {
-          handleVideoCompleted(data.video_url, data.caption);
+          handleVideoCompleted(data.video_url, data.caption, data.generated_image_url);
         } else if (data.status === 'failed') {
           handleVideoFailedInModal();
         }
@@ -118,10 +120,11 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
     }, 5000); // Poll every 5 seconds
   };
 
-  const handleVideoCompleted = async (url: string, videoCaption: string) => {
-    console.log('Video completed with URL:', url);
+  const handleVideoCompleted = async (url: string, videoCaption: string, generatedImageUrl?: string) => {
+    console.log('Video completed with URL:', url, 'Image URL:', generatedImageUrl);
     setStatus('completed');
     setVideoUrl(url);
+    setImageUrl(generatedImageUrl || null);
     setCaption(videoCaption || '');
     
     if (timerRef.current) clearInterval(timerRef.current);
@@ -230,6 +233,18 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
     }
   };
 
+  const handleImageDownload = () => {
+    if (!imageUrl) return;
+    
+    // Open image URL in new tab for download
+    window.open(imageUrl, '_blank');
+    
+    toast({
+      title: "Image Opened",
+      description: "The image has been opened in a new tab.",
+    });
+  };
+
   const formatTime = (seconds: number): string => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
@@ -324,14 +339,27 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
               <p className="text-sm text-green-600 text-center">
                 Your video has been generated successfully!
               </p>
-              <Button 
-                onClick={handleDownload}
-                className="w-full"
-                size="lg"
-              >
-                <Download className="h-4 w-4 mr-2" />
-                Download Video
-              </Button>
+              <div className="space-y-2">
+                <Button 
+                  onClick={handleDownload}
+                  className="w-full"
+                  size="lg"
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  Download Video
+                </Button>
+                {imageUrl && (
+                  <Button 
+                    onClick={handleImageDownload}
+                    className="w-full"
+                    size="lg"
+                    variant="outline"
+                  >
+                    <Image className="h-4 w-4 mr-2" />
+                    Download Image
+                  </Button>
+                )}
+              </div>
             </div>
           )}
           

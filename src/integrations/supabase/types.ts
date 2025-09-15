@@ -108,6 +108,7 @@ export type Database = {
         Row: {
           caption: string
           created_at: string
+          generated_image_url: string | null
           id: string
           image_url: string
           payment_id: string | null
@@ -121,6 +122,7 @@ export type Database = {
         Insert: {
           caption: string
           created_at?: string
+          generated_image_url?: string | null
           id?: string
           image_url: string
           payment_id?: string | null
@@ -134,6 +136,7 @@ export type Database = {
         Update: {
           caption?: string
           created_at?: string
+          generated_image_url?: string | null
           id?: string
           image_url?: string
           payment_id?: string | null

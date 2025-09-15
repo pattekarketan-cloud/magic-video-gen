@@ -27,8 +27,9 @@ serve(async (req) => {
     const userId = formData.get('user_id') as string;
     const generationId = formData.get('generation_id') as string;
     const videoFile = formData.get('video') as File;
+    const imageUrl = formData.get('image') as string;
     
-    console.log('Completion webhook data:', { userId, generationId, videoFileName: videoFile?.name });
+    console.log('Completion webhook data:', { userId, generationId, videoFileName: videoFile?.name, imageUrl });
 
     if (!userId || !generationId || !videoFile) {
       throw new Error('Missing required fields: user_id, generation_id, or video file');
@@ -63,10 +64,12 @@ serve(async (req) => {
       .update({
         status: 'completed',
         video_url: publicUrl,
+        generated_image_url: imageUrl,
         updated_at: new Date().toISOString(),
         webhook_response: JSON.stringify({
           completed_at: new Date().toISOString(),
-          video_file_name: fileName
+          video_file_name: fileName,
+          image_url: imageUrl
         })
       })
       .eq('id', generationId)
