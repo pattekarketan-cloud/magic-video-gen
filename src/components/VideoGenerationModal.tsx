@@ -94,8 +94,11 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
   const startPolling = () => {
     if (!generationId) return;
     
+    console.log('🔄 Starting polling for generation ID:', generationId);
+    
     pollIntervalRef.current = setInterval(async () => {
       try {
+        console.log('🔍 Polling for status of generation:', generationId);
         const { data, error } = await supabase
           .from('video_generations')
           .select('status, video_url, caption, generated_image_url')
@@ -103,19 +106,23 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
           .single();
 
         if (error) {
-          console.error('Error polling video status:', error);
+          console.error('❌ Error polling video status:', error);
           return;
         }
 
-        console.log('Polling result:', data);
+        console.log('📊 Polling result for', generationId, ':', data);
 
         if (data.status === 'completed') {
+          console.log('✅ Video completed detected in polling, calling handleVideoCompleted');
           handleVideoCompleted(data.video_url, data.caption, data.generated_image_url);
         } else if (data.status === 'failed') {
+          console.log('❌ Video failed detected in polling');
           handleVideoFailedInModal();
+        } else {
+          console.log('⏳ Video still processing, status:', data.status);
         }
       } catch (error) {
-        console.error('Polling error:', error);
+        console.error('❌ Polling error:', error);
       }
     }, 5000); // Poll every 5 seconds
   };
