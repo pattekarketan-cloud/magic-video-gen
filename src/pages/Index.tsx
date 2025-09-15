@@ -3,14 +3,20 @@ import { Header } from '@/components/Header';
 import { VideoGenerator } from '@/components/VideoGenerator';
 import { UserDashboard } from '@/components/UserDashboard';
 import { CreditPurchase } from '@/components/CreditPurchase';
+import { PasswordResetForm } from '@/components/PasswordResetForm';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { Link } from 'react-router-dom';
 
 
 const Index = () => {
-  const { user } = useAuth();
+  const { user, isPasswordReset, clearPasswordReset } = useAuth();
   const [activeTab, setActiveTab] = useState<'generator' | 'dashboard' | 'credits'>('generator');
+
+  // Show password reset form if user clicked on password reset link
+  if (isPasswordReset) {
+    return <PasswordResetForm onComplete={clearPasswordReset} />;
+  }
 
   return (
     <div className="min-h-screen bg-gradient-hero flex flex-col">

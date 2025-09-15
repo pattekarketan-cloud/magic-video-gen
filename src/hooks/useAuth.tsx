@@ -6,10 +6,12 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  isPasswordReset: boolean;
   signUp: (email: string, password: string, fullName?: string) => Promise<{ error: any }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signOut: () => Promise<{ error: any }>;
   resetPassword: (email: string) => Promise<{ error: any }>;
+  clearPasswordReset: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -28,14 +30,21 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isPasswordReset, setIsPasswordReset] = useState(false);
 
   useEffect(() => {
     // Set up auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
+        console.log('Auth state change:', event, session);
         setSession(session);
         setUser(session?.user ?? null);
         setLoading(false);
+        
+        // Check if this is a password recovery session
+        if (event === 'PASSWORD_RECOVERY' || (event === 'SIGNED_IN' && session?.user && window.location.hash.includes('type=recovery'))) {
+          setIsPasswordReset(true);
+        }
       }
     );
 
@@ -44,6 +53,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
+      
+      // Check if URL indicates password reset
+      if (session?.user && window.location.hash.includes('type=recovery')) {
+        setIsPasswordReset(true);
+      }
     });
 
     return () => subscription.unsubscribe();
@@ -95,14 +109,20 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     return { error };
   };
 
+  const clearPasswordReset = () => {
+    setIsPasswordReset(false);
+  };
+
   const value = {
     user,
     session,
     loading,
+    isPasswordReset,
     signUp,
     signIn,
     signOut,
     resetPassword,
+    clearPasswordReset,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
