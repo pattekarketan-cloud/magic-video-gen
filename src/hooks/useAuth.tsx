@@ -94,9 +94,26 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const signOut = async () => {
     setLoading(true);
-    const { error } = await supabase.auth.signOut();
-    setLoading(false);
-    return { error };
+    
+    // Always clear local state first
+    setSession(null);
+    setUser(null);
+    
+    try {
+      const { error } = await supabase.auth.signOut();
+      setLoading(false);
+      
+      // If session not found, treat as success since user is effectively signed out
+      if (error && (error.message?.includes('session_not_found') || error.message?.includes('Session not found'))) {
+        return { error: null };
+      }
+      
+      return { error };
+    } catch (err) {
+      setLoading(false);
+      // Even if sign out fails, local state is cleared, so user appears signed out
+      return { error: null };
+    }
   };
 
   const resetPassword = async (email: string) => {
