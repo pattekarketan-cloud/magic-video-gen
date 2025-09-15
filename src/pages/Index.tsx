@@ -74,6 +74,20 @@ const Index = () => {
         </div>
       </section>
 
+      {/* Call to Action */}
+      <section className="w-full bg-gradient-primary py-6 px-4">
+        <div className="container mx-auto text-center">
+          <a
+            href="https://aiagentcourses.in/product/ugc-ai-video-agent-10-users-handling-with-website/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-block w-full max-w-4xl bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg px-8 py-4 text-white font-semibold text-lg transition-all duration-300 hover:scale-[1.02] shadow-elegant"
+          >
+            You Can Buy This Business Model From Us
+          </a>
+        </div>
+      </section>
+
       {/* Footer */}
       <footer className="border-t py-8 px-4">
         <div className="container text-center text-sm text-muted-foreground">
