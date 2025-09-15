@@ -121,7 +121,8 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
   };
 
   const handleVideoCompleted = async (url: string, videoCaption: string, generatedImageUrl?: string) => {
-    console.log('Video completed with URL:', url, 'Image URL:', generatedImageUrl);
+    console.log('🎯 Video completed with URL:', url, 'Image URL:', generatedImageUrl);
+    console.log('🎯 Setting imageUrl state to:', generatedImageUrl || null);
     setStatus('completed');
     setVideoUrl(url);
     setImageUrl(generatedImageUrl || null);
@@ -348,7 +349,7 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
                   <Download className="h-4 w-4 mr-2" />
                   Download Video
                 </Button>
-                {imageUrl && (
+                {imageUrl ? (
                   <Button 
                     onClick={handleImageDownload}
                     className="w-full"
@@ -358,6 +359,10 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
                     <Image className="h-4 w-4 mr-2" />
                     Download Image
                   </Button>
+                ) : (
+                  <p className="text-xs text-muted-foreground text-center">
+                    🐛 Debug: imageUrl is null/undefined: {String(imageUrl)}
+                  </p>
                 )}
               </div>
             </div>
