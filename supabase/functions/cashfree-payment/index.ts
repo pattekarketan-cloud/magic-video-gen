@@ -48,7 +48,8 @@ serve(async (req) => {
         'Authorization': `Basic ${authString}`,
         'Content-Type': 'application/json',
         'x-api-version': '2023-08-01',
-        'x-client-id': Deno.env.get('CASHFREE_APP_ID') || ''
+        'x-client-id': Deno.env.get('CASHFREE_APP_ID') || '',
+        'x-webhook-version': '2022-09-01'
       },
       body: JSON.stringify(cashfreePayload)
     });
