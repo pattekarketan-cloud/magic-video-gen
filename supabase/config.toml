@@ -8,3 +8,9 @@ verify_jwt = false
 
 [functions.video-webhook-cleanup]
 verify_jwt = false
+
+[functions.cashfree-payment]
+verify_jwt = true
+
+[functions.cashfree-webhook]
+verify_jwt = false

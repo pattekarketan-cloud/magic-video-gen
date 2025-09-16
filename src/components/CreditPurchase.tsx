@@ -51,17 +51,72 @@ export const CreditPurchase = () => {
     if (!user) {
       toast({
         title: "Authentication Required",
-        description: "Please sign in to purchase credits",
+        description: "Please log in to purchase credits.",
         variant: "destructive",
       });
       return;
     }
 
-    toast({
-      title: "Payment System Unavailable",
-      description: "Payment processing is currently being updated. Please check back soon.",
-      variant: "destructive",
-    });
+    setPurchasing(pkg.id);
+
+    try {
+      // Create payment order
+      const { data, error } = await supabase.functions.invoke('cashfree-payment', {
+        body: {
+          amount: pkg.price,
+          credits: pkg.credits,
+          userId: user.id,
+          packageType: pkg.id,
+          packageName: pkg.name
+        }
+      });
+
+      if (error || !data.success) {
+        throw new Error(data?.error || 'Failed to create payment order');
+      }
+
+      // Load Cashfree SDK
+      const script = document.createElement('script');
+      script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+      script.onload = () => {
+        const cashfree = new (window as any).Cashfree({
+          mode: 'production' // Use production mode
+        });
+
+        const checkoutOptions = {
+          paymentSessionId: data.payment_session_id,
+          redirectTarget: '_modal'
+        };
+
+        cashfree.checkout(checkoutOptions).then((result: any) => {
+          if (result.error) {
+            console.error('Payment failed:', result.error);
+            toast({
+              title: "Payment Failed",
+              description: result.error.message || "Payment was not completed successfully.",
+              variant: "destructive",
+            });
+          } else if (result.redirect) {
+            console.log('Payment successful:', result);
+            toast({
+              title: "Payment Successful!",
+              description: `${pkg.credits} credits have been added to your account.`,
+            });
+          }
+          setPurchasing(null);
+        });
+      };
+      document.head.appendChild(script);
+
+    } catch (error) {
+      console.error('Error creating payment:', error);
+      toast({
+        title: "Payment Failed",
+        description: "There was an error processing your payment. Please try again.",
+        variant: "destructive",
+      });
+      setPurchasing(null);
+    }
   };
 
 
@@ -221,10 +276,17 @@ export const CreditPurchase = () => {
                 
                 <Button 
                   onClick={() => handlePurchase(pkg)}
-                  disabled={true}
-                  className="w-full bg-muted hover:bg-muted text-muted-foreground cursor-not-allowed"
+                  disabled={purchasing === pkg.id}
+                  className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
                 >
-                  Payment System Updating
+                  {purchasing === pkg.id ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                      Processing...
+                    </>
+                  ) : (
+                    'Purchase Now'
+                  )}
                 </Button>
               </CardContent>
             </Card>
