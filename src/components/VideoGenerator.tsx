@@ -2,7 +2,7 @@ import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
-import { Upload, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { Upload, Image as ImageIcon, Loader2, Clock } from 'lucide-react';
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from "@/hooks/use-toast";
@@ -12,6 +12,8 @@ interface UserProfile {
   credits: number;
 }
 
+type VideoDuration = '8sec' | '32sec';
+
 export const VideoGenerator: React.FC = () => {
   const { user } = useAuth();
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
@@ -20,8 +22,37 @@ export const VideoGenerator: React.FC = () => {
   const [userCredits, setUserCredits] = useState(0);
   const [showModal, setShowModal] = useState(false);
   const [currentGenerationId, setCurrentGenerationId] = useState<string | null>(null);
+  const [videoDuration, setVideoDuration] = useState<VideoDuration>('8sec');
+  const [is32secActive, setIs32secActive] = useState(false);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Check 32sec server status
+  useEffect(() => {
+    const check32secStatus = async () => {
+      try {
+        const activeRequests = JSON.parse(localStorage.getItem('active32secRequests') || '{}');
+        const now = new Date();
+        
+        // Clean up old requests (over 20 minutes)
+        Object.entries(activeRequests).forEach(([genId, data]: [string, any]) => {
+          const startTime = new Date(data.startTime);
+          if (now.getTime() - startTime.getTime() > 20 * 60 * 1000) {
+            delete activeRequests[genId];
+          }
+        });
+        
+        localStorage.setItem('active32secRequests', JSON.stringify(activeRequests));
+        setIs32secActive(Object.keys(activeRequests).length > 0);
+      } catch (error) {
+        console.error('Error checking 32sec status:', error);
+      }
+    };
+
+    check32secStatus();
+    const interval = setInterval(check32secStatus, 30000); // Check every 30 seconds
+    return () => clearInterval(interval);
+  }, []);
 
   // Fetch user credits on mount and when user changes
   useEffect(() => {
@@ -157,10 +188,22 @@ export const VideoGenerator: React.FC = () => {
       return;
     }
 
-    if (userCredits < 10) {
+    const requiredCredits = videoDuration === '32sec' ? 50 : 10;
+    
+    if (userCredits < requiredCredits) {
       toast({
         title: "Insufficient Credits",
-        description: "You need at least 10 credits to generate a video. Please purchase credits first.",
+        description: `You need at least ${requiredCredits} credits to generate a ${videoDuration} video. Please purchase credits first.`,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Check 32sec server availability
+    if (videoDuration === '32sec' && is32secActive) {
+      toast({
+        title: "Server Busy",
+        description: "Server full with other your request please try again after 10 min",
         variant: "destructive",
       });
       return;
@@ -172,9 +215,9 @@ export const VideoGenerator: React.FC = () => {
       // Deduct credits first
       const { error: creditError } = await supabase.rpc('update_user_credits', {
         p_user_id: user.id,
-        p_amount: 10,
+        p_amount: requiredCredits,
         p_type: 'deduction',
-        p_description: 'Video generation'
+        p_description: `Video generation (${videoDuration})`
       });
 
       if (creditError) {
@@ -183,7 +226,7 @@ export const VideoGenerator: React.FC = () => {
       }
 
       // Update local credits
-      setUserCredits(prev => prev - 10);
+      setUserCredits(prev => prev - requiredCredits);
 
       // Record video generation in database first to get ID
       const { data: videoData, error: videoError } = await supabase
@@ -205,6 +248,16 @@ export const VideoGenerator: React.FC = () => {
       const generationId = videoData.id;
       console.log('Generated video ID:', generationId);
       
+      // Mark 32sec as active if applicable
+      if (videoDuration === '32sec') {
+        const activeRequests = JSON.parse(localStorage.getItem('active32secRequests') || '{}');
+        activeRequests[generationId] = {
+          startTime: new Date().toISOString()
+        };
+        localStorage.setItem('active32secRequests', JSON.stringify(activeRequests));
+        setIs32secActive(true);
+      }
+      
       // Set states immediately after getting generation ID
       setCurrentGenerationId(generationId);
       setShowModal(true);
@@ -218,14 +271,19 @@ export const VideoGenerator: React.FC = () => {
       formData.append('user_id', user.id);
       formData.append('generation_id', generationId);
 
+      // Choose webhook based on duration
+      const webhookUrl = videoDuration === '32sec' 
+        ? 'https://ai.kpstructures.com/webhook/2695086f-f30a-4bd5-92cb-155600f4e170'
+        : 'https://tfotndzuhrdwpgwtspma.supabase.co/functions/v1/video-webhook-proxy';
+
       // Send to webhook
-      console.log('Sending to webhook...');
-      const webhookResponse = await fetch('https://tfotndzuhrdwpgwtspma.supabase.co/functions/v1/video-webhook-proxy', {
+      console.log('Sending to webhook:', webhookUrl);
+      const webhookResponse = await fetch(webhookUrl, {
         method: 'POST',
         body: formData,
-        headers: {
+        headers: videoDuration === '8sec' ? {
           'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRmb3RuZHp1aHJkd3Bnd3RzcG1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc2OTA1MTIsImV4cCI6MjA3MzI2NjUxMn0.v0ufoWjHzmr6VQCoXxFm_6knzVNQUfb6h1k3HeJ6Evg`,
-        },
+        } : undefined,
       });
 
       const webhookResult = await webhookResponse.json();
@@ -242,7 +300,7 @@ export const VideoGenerator: React.FC = () => {
       
       toast({
         title: "Video Generation Started",
-        description: "Processing your video... Please wait.",
+        description: `Processing your ${videoDuration} video... Please wait.`,
         duration: 3000,
       });
 
@@ -255,13 +313,21 @@ export const VideoGenerator: React.FC = () => {
       try {
         await supabase.rpc('update_user_credits', {
           p_user_id: user.id,
-          p_amount: 10,
+          p_amount: requiredCredits,
           p_type: 'purchase',
           p_description: 'Refund for failed generation'
         });
-        setUserCredits(prev => prev + 10);
+        setUserCredits(prev => prev + requiredCredits);
       } catch (refundError) {
         console.error('Error refunding credits:', refundError);
+      }
+
+      // Clean up 32sec active status on error
+      if (videoDuration === '32sec' && currentGenerationId) {
+        const activeRequests = JSON.parse(localStorage.getItem('active32secRequests') || '{}');
+        delete activeRequests[currentGenerationId];
+        localStorage.setItem('active32secRequests', JSON.stringify(activeRequests));
+        setIs32secActive(false);
       }
 
       // Clean up on error
@@ -279,6 +345,14 @@ export const VideoGenerator: React.FC = () => {
 
   // Handle modal completion
   const handleModalComplete = () => {
+    // Clean up 32sec active status on completion
+    if (videoDuration === '32sec' && currentGenerationId) {
+      const activeRequests = JSON.parse(localStorage.getItem('active32secRequests') || '{}');
+      delete activeRequests[currentGenerationId];
+      localStorage.setItem('active32secRequests', JSON.stringify(activeRequests));
+      setIs32secActive(false);
+    }
+    
     setShowModal(false);
     setIsGenerating(false);
     setCurrentGenerationId(null);
@@ -286,6 +360,7 @@ export const VideoGenerator: React.FC = () => {
     // Reset form
     setSelectedImage(null);
     setCaption('');
+    setVideoDuration('8sec');
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -296,6 +371,16 @@ export const VideoGenerator: React.FC = () => {
 
   // Handle modal failure (only when workflow actually fails)
   const handleModalFailed = async () => {
+    const requiredCredits = videoDuration === '32sec' ? 50 : 10;
+    
+    // Clean up 32sec active status on failure
+    if (videoDuration === '32sec' && currentGenerationId) {
+      const activeRequests = JSON.parse(localStorage.getItem('active32secRequests') || '{}');
+      delete activeRequests[currentGenerationId];
+      localStorage.setItem('active32secRequests', JSON.stringify(activeRequests));
+      setIs32secActive(false);
+    }
+    
     setShowModal(false);
     setIsGenerating(false);
     
@@ -304,11 +389,11 @@ export const VideoGenerator: React.FC = () => {
       try {
         await supabase.rpc('update_user_credits', {
           p_user_id: user.id,
-          p_amount: 10,
+          p_amount: requiredCredits,
           p_type: 'purchase',
           p_description: 'Refund for failed generation'
         });
-        setUserCredits(prev => prev + 10);
+        setUserCredits(prev => prev + requiredCredits);
         console.log('Credits refunded for failed generation');
       } catch (refundError) {
         console.error('Error refunding credits for failed generation:', refundError);
@@ -331,7 +416,8 @@ export const VideoGenerator: React.FC = () => {
         userId={user?.id || ''}
         onComplete={handleModalComplete}
         onFailed={handleModalFailed}
-        maxDuration={600} // 10 minutes to accommodate 100sec wait node + processing
+        maxDuration={videoDuration === '32sec' ? 900 : 600} // 15 minutes for 32sec, 10 minutes for 8sec
+        videoDuration={videoDuration}
       />
       
       <div className="bg-gradient-card rounded-2xl p-6 shadow-xl border border-border/20 backdrop-blur-sm">
@@ -343,7 +429,7 @@ export const VideoGenerator: React.FC = () => {
               <span className="text-2xl font-bold text-primary">{userCredits}</span>
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Each video generation costs 10 credits
+              {videoDuration === '8sec' ? 'Each 8-second video costs 10 credits' : 'Each 32-second video costs 50 credits'}
             </p>
           </div>
         )}
@@ -438,21 +524,78 @@ export const VideoGenerator: React.FC = () => {
           </div>
         </div>
 
+        {/* Video Duration Selection */}
+        <div className="mt-6">
+          <h3 className="text-lg font-semibold text-foreground mb-4">Video Duration</h3>
+          <div className="grid grid-cols-2 gap-4">
+            <button
+              type="button"
+              onClick={() => setVideoDuration('8sec')}
+              className={`p-4 rounded-xl border-2 transition-all ${
+                videoDuration === '8sec'
+                  ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
+                  : 'border-border hover:border-primary/50 bg-card'
+              }`}
+            >
+              <div className="text-center">
+                <div className="flex items-center justify-center gap-2 mb-2">
+                  <Clock className="h-5 w-5 text-primary" />
+                  <span className="font-semibold text-lg">8 Seconds</span>
+                </div>
+                <p className="text-sm text-muted-foreground">10 Credits</p>
+                <p className="text-xs text-muted-foreground mt-1">Quick & Fast</p>
+              </div>
+            </button>
+            
+            <button
+              type="button"
+              onClick={() => setVideoDuration('32sec')}
+              disabled={is32secActive}
+              className={`p-4 rounded-xl border-2 transition-all ${
+                videoDuration === '32sec' && !is32secActive
+                  ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
+                  : is32secActive
+                  ? 'border-muted bg-muted/50 opacity-50 cursor-not-allowed'
+                  : 'border-border hover:border-primary/50 bg-card'
+              }`}
+            >
+              <div className="text-center">
+                <div className="flex items-center justify-center gap-2 mb-2">
+                  <Clock className="h-5 w-5 text-primary" />
+                  <span className="font-semibold text-lg">32 Seconds</span>
+                </div>
+                <p className="text-sm text-muted-foreground">50 Credits</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {is32secActive ? 'Server Busy' : 'Detailed & Long'}
+                </p>
+              </div>
+            </button>
+          </div>
+          {is32secActive && (
+            <p className="text-xs text-amber-600 mt-2 text-center">
+              32-second generation is currently busy. Please try again after 10 minutes.
+            </p>
+          )}
+        </div>
+
         {/* Generate Button */}
         <div className="mt-8 flex justify-center">
           <Button
             onClick={handleGenerate}
-            disabled={!user || !selectedImage || !caption.trim() || userCredits < 10 || isGenerating}
+            disabled={!user || !selectedImage || !caption.trim() || 
+              userCredits < (videoDuration === '32sec' ? 50 : 10) || 
+              isGenerating || 
+              (videoDuration === '32sec' && is32secActive)}
             size="lg"
             className="px-12 py-6 text-lg font-semibold"
           >
             {isGenerating ? (
               <>
                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                Generating Video...
+                Generating {videoDuration} Video...
               </>
             ) : (
-              <>Generate Video (10 Credits)</>
+              <>Generate {videoDuration} Video ({videoDuration === '32sec' ? '50' : '10'} Credits)</>
             )}
           </Button>
         </div>
@@ -465,10 +608,10 @@ export const VideoGenerator: React.FC = () => {
           </div>
         )}
 
-        {user && userCredits < 10 && (
+        {user && userCredits < (videoDuration === '32sec' ? 50 : 10) && (
           <div className="mt-4 text-center">
             <p className="text-sm text-muted-foreground">
-              You need at least 10 credits to generate a video
+              You need at least {videoDuration === '32sec' ? 50 : 10} credits to generate a {videoDuration} video
             </p>
           </div>
         )}

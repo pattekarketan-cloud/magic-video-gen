@@ -15,6 +15,7 @@ interface VideoGenerationModalProps {
   onComplete: () => void;
   onFailed: () => void;
   maxDuration: number; // in seconds
+  videoDuration?: '8sec' | '32sec'; // Add video duration prop
 }
 
 export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
@@ -24,7 +25,8 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
   userId,
   onComplete,
   onFailed,
-  maxDuration = 300 // 5 minutes default
+  maxDuration = 300, // 5 minutes default for 8sec
+  videoDuration = '8sec' // default to 8sec
 }) => {
   const [timeElapsed, setTimeElapsed] = useState(0);
   const [status, setStatus] = useState<'processing' | 'completed' | 'failed'>('processing');
@@ -263,16 +265,34 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
     if (status === 'completed') return 100;
     if (status === 'failed') return 0;
     
-    const twoMinutes = 120; // 2 minutes in seconds
-    
-    if (timeElapsed <= twoMinutes) {
-      // First 2 minutes: 0% to 70%
-      return Math.min((timeElapsed / twoMinutes) * 70, 70);
+    if (videoDuration === '32sec') {
+      // 32sec video: 15 minutes total (900 seconds)
+      // First 7 minutes (420 seconds) = 60% progress
+      // Remaining 8 minutes (480 seconds) = 40% progress
+      const sevenMinutes = 420; // 7 minutes in seconds
+      
+      if (timeElapsed <= sevenMinutes) {
+        // First 7 minutes: 0% to 60%
+        return Math.min((timeElapsed / sevenMinutes) * 60, 60);
+      } else {
+        // Remaining 8 minutes: 60% to 100%
+        const remainingTime = timeElapsed - sevenMinutes;
+        const remainingDuration = maxDuration - sevenMinutes;
+        return Math.min(60 + (remainingTime / remainingDuration) * 40, 99); // Cap at 99% until completion
+      }
     } else {
-      // Remaining 3 minutes: 70% to 100%
-      const remainingTime = timeElapsed - twoMinutes;
-      const remainingDuration = maxDuration - twoMinutes;
-      return Math.min(70 + (remainingTime / remainingDuration) * 30, 99); // Cap at 99% until completion
+      // 8sec video: original timing (5 minutes total)
+      const twoMinutes = 120; // 2 minutes in seconds
+      
+      if (timeElapsed <= twoMinutes) {
+        // First 2 minutes: 0% to 70%
+        return Math.min((timeElapsed / twoMinutes) * 70, 70);
+      } else {
+        // Remaining 3 minutes: 70% to 100%
+        const remainingTime = timeElapsed - twoMinutes;
+        const remainingDuration = maxDuration - twoMinutes;
+        return Math.min(70 + (remainingTime / remainingDuration) * 30, 99); // Cap at 99% until completion
+      }
     }
   };
 
@@ -338,7 +358,7 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
           
           {status === 'processing' && (
             <p className="text-xs text-muted-foreground text-center">
-              This may take up to 5 minutes. Please keep this window open.
+              This may take up to {videoDuration === '32sec' ? '15' : '5'} minutes. Please keep this window open.
             </p>
           )}
           
