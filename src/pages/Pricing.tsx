@@ -22,6 +22,13 @@ const Pricing = () => {
       popular: false
     },
     {
+      name: "Medium Pack",
+      price: "₹500",
+      period: "50 Credits",
+      description: "Great for small content creators",
+      popular: false
+    },
+    {
       name: "Pro Pack",
       price: "₹1000",
       period: "100 Credits", 
@@ -63,7 +70,7 @@ const Pricing = () => {
           </p>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto mb-16">
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-6xl mx-auto mb-16">
           {plans.map((plan, index) => (
             <Card key={index} className={`relative hover:shadow-lg transition-shadow ${plan.popular ? 'ring-2 ring-primary' : ''}`}>
               {plan.popular && (

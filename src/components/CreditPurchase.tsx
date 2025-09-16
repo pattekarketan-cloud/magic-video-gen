@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { Coins, Zap, Crown, Gift } from 'lucide-react';
+import { Coins, Zap, Crown, Gift, Star } from 'lucide-react';
 
 interface CreditPackage {
   id: string;
@@ -25,12 +25,19 @@ const packages: CreditPackage[] = [
     icon: Coins,
   },
   {
+    id: 'medium',
+    name: 'Medium Pack',
+    credits: 50,
+    price: 500,
+    icon: Zap,
+  },
+  {
     id: 'pro',
     name: 'Pro Pack',
     credits: 100,
     price: 1000,
     popular: true,
-    icon: Zap,
+    icon: Star,
   },
   {
     id: 'enterprise',
@@ -238,7 +245,7 @@ export const CreditPurchase = () => {
         </CardContent>
       </Card>
       
-      <div className="grid md:grid-cols-3 gap-6">
+      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
         {packages.map((pkg) => {
           const Icon = pkg.icon;
           return (
