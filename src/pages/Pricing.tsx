@@ -121,7 +121,7 @@ const Pricing = () => {
               <CardContent>
                 <p className="text-muted-foreground">
                   We accept all major credit cards, debit cards, UPI, net banking, and digital wallets 
-                  through our secure Razorpay integration.
+                  through our secure payment gateway.
                 </p>
               </CardContent>
             </Card>

@@ -57,66 +57,13 @@ export const CreditPurchase = () => {
       return;
     }
 
-    setPurchasing(pkg.id);
-
-    // Initialize Razorpay payment
-    const options = {
-      key: 'rzp_live_yySVye2tEem4hF',
-      amount: pkg.price * 100, // Convert to paise
-      currency: 'INR',
-      name: 'UGC AI Agent',
-      description: `${pkg.name} - ${pkg.credits} credits`,
-      handler: function (response: any) {
-        handlePaymentSuccess(response, pkg);
-      },
-      prefill: {
-        email: user.email,
-      },
-      theme: {
-        color: '#8b5cf6'
-      },
-      modal: {
-        ondismiss: function() {
-          setPurchasing(null);
-        }
-      }
-    };
-
-    const rzp = new (window as any).Razorpay(options);
-    rzp.open();
+    toast({
+      title: "Payment System Unavailable",
+      description: "Payment processing is currently being updated. Please check back soon.",
+      variant: "destructive",
+    });
   };
 
-  const handlePaymentSuccess = async (response: any, pkg: CreditPackage) => {
-    try {
-      // Update user credits in database
-      const { error } = await supabase.rpc('update_user_credits', {
-        p_user_id: user!.id,
-        p_amount: pkg.credits,
-        p_type: 'purchase',
-        p_description: `Purchased ${pkg.name}`,
-        p_razorpay_payment_id: response.razorpay_payment_id,
-        p_package_type: pkg.id
-      });
-
-      if (error) {
-        throw error;
-      }
-
-      toast({
-        title: "Purchase Successful!",
-        description: `${pkg.credits} credits have been added to your account.`,
-      });
-    } catch (error) {
-      console.error('Error updating credits:', error);
-      toast({
-        title: "Purchase Failed",
-        description: "There was an error processing your purchase. Please contact support.",
-        variant: "destructive",
-      });
-    } finally {
-      setPurchasing(null);
-    }
-  };
 
   const handleCouponRedeem = async () => {
     if (!user) {
@@ -274,17 +221,10 @@ export const CreditPurchase = () => {
                 
                 <Button 
                   onClick={() => handlePurchase(pkg)}
-                  disabled={purchasing === pkg.id}
-                  className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
+                  disabled={true}
+                  className="w-full bg-muted hover:bg-muted text-muted-foreground cursor-not-allowed"
                 >
-                  {purchasing === pkg.id ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                      Processing...
-                    </>
-                  ) : (
-                    'Purchase Now'
-                  )}
+                  Payment System Updating
                 </Button>
               </CardContent>
             </Card>
