@@ -592,10 +592,10 @@ export const VideoGenerator: React.FC = () => {
             {isGenerating ? (
               <>
                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                Generating {videoDuration} Video...
+                Generating Video...
               </>
             ) : (
-              <>Generate {videoDuration} Video ({videoDuration === '32sec' ? '50' : '10'} Credits)</>
+              <>Generate Video ({videoDuration === '32sec' ? '50' : '10'} Credits)</>
             )}
           </Button>
         </div>
