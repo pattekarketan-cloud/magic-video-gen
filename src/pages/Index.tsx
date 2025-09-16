@@ -102,7 +102,7 @@ const Index = () => {
       </footer>
 
       {/* Call to Action */}
-      <section className="w-full bg-gradient-hero flex flex-col items-center justify-center px-4">
+      <section className="w-full bg-background flex flex-col items-center justify-center px-4">
         <div className="w-full max-w-4xl py-8">
           <a
             href="https://aiagentcourses.in/product/ugc-ai-video-agent-10-users-handling-with-website/"
