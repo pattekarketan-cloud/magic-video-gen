@@ -21,6 +21,20 @@ serve(async (req) => {
 
     console.log('Creating Cashfree payment order:', { amount, credits, userId, packageType });
 
+    // Get user details from profiles table
+    const { data: userProfile, error: profileError } = await supabaseClient
+      .from('profiles')
+      .select('email, full_name')
+      .eq('user_id', userId)
+      .single();
+
+    if (profileError) {
+      console.error('Error fetching user profile:', profileError);
+    }
+
+    const customerEmail = userProfile?.email || 'customer@example.com';
+    const customerName = userProfile?.full_name || 'Customer';
+
     const orderId = `order_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     
     // Create payment order with Cashfree
@@ -30,8 +44,9 @@ serve(async (req) => {
       order_currency: "INR",
       customer_details: {
         customer_id: userId,
-        customer_email: "",
-        customer_phone: ""
+        customer_name: customerName,
+        customer_email: customerEmail,
+        customer_phone: "9999999999" // Default phone as it's required by Cashfree
       },
       order_meta: {
         return_url: `${Deno.env.get('SUPABASE_URL')}/functions/v1/cashfree-webhook`,
