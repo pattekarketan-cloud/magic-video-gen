@@ -26,10 +26,17 @@ serve(async (req) => {
       .from('profiles')
       .select('email, full_name')
       .eq('user_id', userId)
-      .single();
+      .maybeSingle();
 
     if (profileError) {
       console.error('Error fetching user profile:', profileError);
+      return new Response(JSON.stringify({ 
+        success: false, 
+        error: 'Failed to fetch user profile' 
+      }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     const customerEmail = userProfile?.email || 'customer@example.com';
@@ -74,6 +81,15 @@ serve(async (req) => {
     }
 
     // Store pending payment in database
+    console.log('Inserting transaction record:', {
+      user_id: userId,
+      type: 'pending_purchase',
+      amount: credits,
+      description: `Pending purchase: ${packageName}`,
+      package_type: packageType,
+      razorpay_payment_id: orderId
+    });
+
     const { error: dbError } = await supabaseClient
       .from('credit_transactions')
       .insert({
@@ -86,8 +102,8 @@ serve(async (req) => {
       });
 
     if (dbError) {
-      console.error('Database error:', dbError);
-      throw new Error('Failed to create transaction record');
+      console.error('Database error details:', JSON.stringify(dbError, null, 2));
+      throw new Error(`Failed to create transaction record: ${dbError.message}`);
     }
 
     return new Response(JSON.stringify({
