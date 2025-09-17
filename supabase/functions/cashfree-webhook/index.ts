@@ -23,12 +23,12 @@ serve(async (req) => {
     const { order_id, order_status, payment_id, order_amount } = body.data || body;
 
     if (order_status === 'PAID') {
-      // Get the pending transaction
+      // Get the transaction (changed from 'pending_purchase' to 'purchase')
       const { data: pendingTransaction, error: fetchError } = await supabaseClient
         .from('credit_transactions')
         .select('*')
         .eq('razorpay_payment_id', order_id)
-        .eq('type', 'pending_purchase')
+        .eq('type', 'purchase')
         .single();
 
       if (fetchError || !pendingTransaction) {
