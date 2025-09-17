@@ -83,9 +83,9 @@ serve(async (req) => {
     // Store pending payment in database
     console.log('Inserting transaction record:', {
       user_id: userId,
-      type: 'pending_purchase',
+      type: 'purchase',
       amount: credits,
-      description: `Pending purchase: ${packageName}`,
+      description: `Purchase: ${packageName}`,
       package_type: packageType,
       razorpay_payment_id: orderId
     });
@@ -94,9 +94,9 @@ serve(async (req) => {
       .from('credit_transactions')
       .insert({
         user_id: userId,
-        type: 'pending_purchase',
+        type: 'purchase',
         amount: credits,
-        description: `Pending purchase: ${packageName}`,
+        description: `Purchase: ${packageName}`,
         package_type: packageType,
         razorpay_payment_id: orderId // Reusing this field for Cashfree order ID
       });
