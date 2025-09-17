@@ -20,6 +20,17 @@ export const Header = () => {
     }
   }, [user]);
 
+  // Refresh credits every 10 seconds when user is logged in
+  useEffect(() => {
+    if (!user) return;
+    
+    const interval = setInterval(() => {
+      fetchUserCredits();
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [user]);
+
   const fetchUserCredits = async () => {
     try {
       const { data, error } = await supabase

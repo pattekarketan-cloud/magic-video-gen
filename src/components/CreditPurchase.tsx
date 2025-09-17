@@ -109,6 +109,8 @@ export const CreditPurchase = () => {
               title: "Payment Successful!",
               description: `${pkg.credits} credits have been added to your account.`,
             });
+            // Refresh the page to update credits in header
+            window.location.reload();
           }
           setPurchasing(null);
         });
