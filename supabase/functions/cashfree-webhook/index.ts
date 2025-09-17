@@ -50,8 +50,8 @@ serve(async (req) => {
         throw new Error('Failed to update transaction');
       }
 
-      // Add credits to user profile
-      const { error: creditError } = await supabaseClient.rpc('update_user_credits', {
+      // Add credits to user profile with debug info
+      const { data: creditResult, error: creditError } = await supabaseClient.rpc('update_user_credits_debug', {
         p_user_id: pendingTransaction.user_id,
         p_amount: pendingTransaction.amount,
         p_type: 'purchase',
@@ -60,9 +60,11 @@ serve(async (req) => {
         p_package_type: pendingTransaction.package_type
       });
 
-      if (creditError) {
-        console.error('Failed to update user credits:', creditError);
-        throw new Error('Failed to update credits');
+      console.log('Credit update result:', creditResult);
+
+      if (creditError || !creditResult?.success) {
+        console.error('Failed to update user credits:', creditError, creditResult);
+        throw new Error(`Failed to update credits: ${creditResult?.error || creditError?.message}`);
       }
 
       console.log('Payment processed successfully for order:', order_id);
