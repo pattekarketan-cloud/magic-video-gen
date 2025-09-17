@@ -40,16 +40,13 @@ serve(async (req) => {
       }
     };
 
-    const authString = btoa(`${Deno.env.get('CASHFREE_APP_ID')}:${Deno.env.get('CASHFREE_SECRET_KEY')}`);
-
     const cashfreeResponse = await fetch('https://api.cashfree.com/pg/orders', {
       method: 'POST',
       headers: {
-        'Authorization': `Basic ${authString}`,
         'Content-Type': 'application/json',
-        'x-api-version': '2023-08-01',
+        'x-api-version': '2025-01-01',
         'x-client-id': Deno.env.get('CASHFREE_APP_ID') || '',
-        'x-webhook-version': '2022-09-01'
+        'x-client-secret': Deno.env.get('CASHFREE_SECRET_KEY') || ''
       },
       body: JSON.stringify(cashfreePayload)
     });
