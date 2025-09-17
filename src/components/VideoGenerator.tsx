@@ -23,36 +23,32 @@ export const VideoGenerator: React.FC = () => {
   const [showModal, setShowModal] = useState(false);
   const [currentGenerationId, setCurrentGenerationId] = useState<string | null>(null);
   const [videoDuration, setVideoDuration] = useState<VideoDuration>('8sec');
-  const [is32secActive, setIs32secActive] = useState(false);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Check 32sec server status
-  useEffect(() => {
-    const check32secStatus = async () => {
-      try {
-        const activeRequests = JSON.parse(localStorage.getItem('active32secRequests') || '{}');
-        const now = new Date();
-        
-        // Clean up old requests (over 20 minutes)
-        Object.entries(activeRequests).forEach(([genId, data]: [string, any]) => {
-          const startTime = new Date(data.startTime);
-          if (now.getTime() - startTime.getTime() > 20 * 60 * 1000) {
-            delete activeRequests[genId];
-          }
-        });
-        
-        localStorage.setItem('active32secRequests', JSON.stringify(activeRequests));
-        setIs32secActive(Object.keys(activeRequests).length > 0);
-      } catch (error) {
-        console.error('Error checking 32sec status:', error);
-      }
-    };
+  // Check 32sec server status only when needed
+  const check32secServerAvailability = async () => {
+    try {
+      // Check if there's any active 32sec generation from Supabase
+      const { data: activeGenerations, error } = await supabase
+        .from('video_generations')
+        .select('id, created_at')
+        .eq('status', 'pending')
+        .gte('created_at', new Date(Date.now() - 20 * 60 * 1000).toISOString()) // Last 20 minutes
+        .order('created_at', { ascending: false });
 
-    check32secStatus();
-    const interval = setInterval(check32secStatus, 30000); // Check every 30 seconds
-    return () => clearInterval(interval);
-  }, []);
+      if (error) {
+        console.error('Error checking 32sec server status:', error);
+        return false; // Allow generation if we can't check
+      }
+
+      // If there are any pending 32sec generations in the last 20 minutes, server is busy
+      return activeGenerations && activeGenerations.length === 0;
+    } catch (error) {
+      console.error('Error checking 32sec server availability:', error);
+      return false; // Allow generation if we can't check
+    }
+  };
 
   // Fetch user credits on mount and when user changes
   useEffect(() => {
@@ -199,14 +195,17 @@ export const VideoGenerator: React.FC = () => {
       return;
     }
 
-    // Check 32sec server availability
-    if (videoDuration === '32sec' && is32secActive) {
-      toast({
-        title: "Server Busy",
-        description: "Server full with other your request please try again after 10 min",
-        variant: "destructive",
-      });
-      return;
+    // Check 32sec server availability if needed
+    if (videoDuration === '32sec') {
+      const isServerAvailable = await check32secServerAvailability();
+      if (!isServerAvailable) {
+        toast({
+          title: "Server Busy",
+          description: "Server full with other your request please try again after 10 min",
+          variant: "destructive",
+        });
+        return;
+      }
     }
 
     setIsGenerating(true);
@@ -247,16 +246,6 @@ export const VideoGenerator: React.FC = () => {
 
       const generationId = videoData.id;
       console.log('Generated video ID:', generationId);
-      
-      // Mark 32sec as active if applicable
-      if (videoDuration === '32sec') {
-        const activeRequests = JSON.parse(localStorage.getItem('active32secRequests') || '{}');
-        activeRequests[generationId] = {
-          startTime: new Date().toISOString()
-        };
-        localStorage.setItem('active32secRequests', JSON.stringify(activeRequests));
-        setIs32secActive(true);
-      }
       
       // Set states immediately after getting generation ID
       setCurrentGenerationId(generationId);
@@ -322,14 +311,6 @@ export const VideoGenerator: React.FC = () => {
         console.error('Error refunding credits:', refundError);
       }
 
-      // Clean up 32sec active status on error
-      if (videoDuration === '32sec' && currentGenerationId) {
-        const activeRequests = JSON.parse(localStorage.getItem('active32secRequests') || '{}');
-        delete activeRequests[currentGenerationId];
-        localStorage.setItem('active32secRequests', JSON.stringify(activeRequests));
-        setIs32secActive(false);
-      }
-
       // Clean up on error
       setIsGenerating(false);
       setShowModal(false);
@@ -345,14 +326,6 @@ export const VideoGenerator: React.FC = () => {
 
   // Handle modal completion
   const handleModalComplete = () => {
-    // Clean up 32sec active status on completion
-    if (videoDuration === '32sec' && currentGenerationId) {
-      const activeRequests = JSON.parse(localStorage.getItem('active32secRequests') || '{}');
-      delete activeRequests[currentGenerationId];
-      localStorage.setItem('active32secRequests', JSON.stringify(activeRequests));
-      setIs32secActive(false);
-    }
-    
     setShowModal(false);
     setIsGenerating(false);
     setCurrentGenerationId(null);
@@ -372,14 +345,6 @@ export const VideoGenerator: React.FC = () => {
   // Handle modal failure (only when workflow actually fails)
   const handleModalFailed = async () => {
     const requiredCredits = videoDuration === '32sec' ? 50 : 10;
-    
-    // Clean up 32sec active status on failure
-    if (videoDuration === '32sec' && currentGenerationId) {
-      const activeRequests = JSON.parse(localStorage.getItem('active32secRequests') || '{}');
-      delete activeRequests[currentGenerationId];
-      localStorage.setItem('active32secRequests', JSON.stringify(activeRequests));
-      setIs32secActive(false);
-    }
     
     setShowModal(false);
     setIsGenerating(false);
@@ -550,12 +515,9 @@ export const VideoGenerator: React.FC = () => {
             <button
               type="button"
               onClick={() => setVideoDuration('32sec')}
-              disabled={is32secActive}
               className={`p-4 rounded-xl border-2 transition-all ${
-                videoDuration === '32sec' && !is32secActive
+                videoDuration === '32sec'
                   ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
-                  : is32secActive
-                  ? 'border-muted bg-muted/50 opacity-50 cursor-not-allowed'
                   : 'border-border hover:border-primary/50 bg-card'
               }`}
             >
@@ -565,17 +527,10 @@ export const VideoGenerator: React.FC = () => {
                   <span className="font-semibold text-lg">32 Seconds</span>
                 </div>
                 <p className="text-sm text-muted-foreground">50 Credits</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {is32secActive ? 'Server Busy' : 'Detailed & Long'}
-                </p>
+                <p className="text-xs text-muted-foreground mt-1">Detailed & Long</p>
               </div>
             </button>
           </div>
-          {is32secActive && (
-            <p className="text-xs text-amber-600 mt-2 text-center">
-              32-second generation is currently busy. Please try again after 10 minutes.
-            </p>
-          )}
         </div>
 
         {/* Generate Button */}
@@ -584,8 +539,7 @@ export const VideoGenerator: React.FC = () => {
             onClick={handleGenerate}
             disabled={!user || !selectedImage || !caption.trim() || 
               userCredits < (videoDuration === '32sec' ? 50 : 10) || 
-              isGenerating || 
-              (videoDuration === '32sec' && is32secActive)}
+              isGenerating}
             size="lg"
             className="px-12 py-6 text-lg font-semibold"
           >
