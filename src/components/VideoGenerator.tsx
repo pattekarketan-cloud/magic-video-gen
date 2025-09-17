@@ -29,24 +29,32 @@ export const VideoGenerator: React.FC = () => {
   // Check 32sec server status only when needed
   const check32secServerAvailability = async () => {
     try {
-      // Check if there's any active 32sec generation from Supabase
+      // Check specifically for 32sec generations that are pending
       const { data: activeGenerations, error } = await supabase
         .from('video_generations')
-        .select('id, created_at')
+        .select('id, created_at, image_url')
         .eq('status', 'pending')
-        .gte('created_at', new Date(Date.now() - 20 * 60 * 1000).toISOString()) // Last 20 minutes
+        .like('image_url', '32sec%') // Only check 32sec generations
+        .gte('created_at', new Date(Date.now() - 15 * 60 * 1000).toISOString()) // Last 15 minutes
         .order('created_at', { ascending: false });
 
       if (error) {
         console.error('Error checking 32sec server status:', error);
-        return false; // Allow generation if we can't check
+        return true; // Allow generation if we can't check
       }
 
-      // If there are any pending 32sec generations in the last 20 minutes, server is busy
-      return activeGenerations && activeGenerations.length === 0;
+      // Check if there are any 32sec pending generations in last 15 minutes
+      const has32secPending = activeGenerations && activeGenerations.length > 0;
+      
+      console.log('32sec server check:', {
+        pending32secCount: activeGenerations?.length || 0,
+        isAvailable: !has32secPending
+      });
+
+      return !has32secPending;
     } catch (error) {
       console.error('Error checking 32sec server availability:', error);
-      return false; // Allow generation if we can't check
+      return true; // Allow generation if we can't check
     }
   };
 
@@ -233,7 +241,7 @@ export const VideoGenerator: React.FC = () => {
         .insert({
           user_id: user.id,
           caption: caption,
-          image_url: selectedImage.name,
+          image_url: `${videoDuration}-${selectedImage.name}`, // Store duration info in image_url
           status: 'pending'
         })
         .select()
