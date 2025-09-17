@@ -21,6 +21,8 @@ export const VideoHistory = () => {
   const [videos, setVideos] = useState<VideoGeneration[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [showMore, setShowMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -58,18 +60,26 @@ export const VideoHistory = () => {
     }
   }, [user]);
 
-  const fetchVideos = async () => {
+  const fetchVideos = async (loadMore = false) => {
     try {
+      const limit = loadMore ? 10 : 5; // Show 5 initially, 10 when load more is clicked
+      
       const { data, error } = await supabase
         .from('video_generations')
         .select('*')
         .eq('user_id', user!.id)
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .limit(limit);
 
       if (error) throw error;
       
       console.log('VideoHistory: Fetched videos:', data);
       setVideos(data || []);
+      
+      // Clean up old records (keep only latest 10)
+      if (data && data.length === 10) {
+        cleanupOldVideos();
+      }
     } catch (error) {
       console.error('Error fetching videos:', error);
       toast({
@@ -80,12 +90,47 @@ export const VideoHistory = () => {
     } finally {
       setLoading(false);
       setRefreshing(false);
+      setLoadingMore(false);
+    }
+  };
+
+  const cleanupOldVideos = async () => {
+    try {
+      // Get all videos for this user, ordered by created_at
+      const { data: allVideos } = await supabase
+        .from('video_generations')
+        .select('id, created_at')
+        .eq('user_id', user!.id)
+        .order('created_at', { ascending: false });
+
+      if (allVideos && allVideos.length > 10) {
+        // Get IDs of videos beyond the 10 most recent
+        const videosToDelete = allVideos.slice(10);
+        const idsToDelete = videosToDelete.map(v => v.id);
+        
+        // Delete old videos
+        await supabase
+          .from('video_generations')
+          .delete()
+          .in('id', idsToDelete);
+        
+        console.log(`Cleaned up ${idsToDelete.length} old video records`);
+      }
+    } catch (error) {
+      console.error('Error cleaning up old videos:', error);
     }
   };
 
   const handleRefresh = () => {
     setRefreshing(true);
+    setShowMore(false);
     fetchVideos();
+  };
+
+  const handleLoadMore = () => {
+    setLoadingMore(true);
+    setShowMore(true);
+    fetchVideos(true);
   };
 
   const handleDownload = async (videoUrl: string, caption: string) => {
@@ -173,62 +218,92 @@ export const VideoHistory = () => {
               <p className="text-muted-foreground">No videos generated yet</p>
             </div>
           ) : (
-            videos.map((video) => (
-              <div key={video.id} className="p-4 rounded-lg border border-border/30 bg-background/20 space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-2 min-w-0 flex-1">
-                    <Video className="h-4 w-4 text-accent flex-shrink-0" />
-                    <p className="font-medium text-foreground text-sm md:text-base line-clamp-2 leading-tight">
-                      {video.caption}
-                    </p>
-                  </div>
-                  <Badge variant={getStatusColor(video.status)} className="flex-shrink-0 text-xs">
-                    {video.status}
-                  </Badge>
-                </div>
-                
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
-                  <div className="flex flex-col xs:flex-row xs:items-center gap-1 xs:gap-4 text-xs text-muted-foreground">
-                    <div className="flex items-center gap-1">
-                      <Calendar className="h-3 w-3 flex-shrink-0" />
-                      <span className="truncate">Created: {formatDate(video.created_at)}</span>
+            <>
+              {videos.map((video) => (
+                <div key={video.id} className="p-4 rounded-lg border border-border/30 bg-background/20 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <Video className="h-4 w-4 text-accent flex-shrink-0" />
+                      <p className="font-medium text-foreground text-sm md:text-base line-clamp-2 leading-tight">
+                        {video.caption}
+                      </p>
                     </div>
-                    {video.status === 'completed' && video.updated_at && (
-                      <div className="flex items-center gap-1">
-                        <Calendar className="h-3 w-3 flex-shrink-0" />
-                        <span className="truncate">Completed: {formatDate(video.updated_at)}</span>
-                      </div>
-                    )}
+                    <Badge variant={getStatusColor(video.status)} className="flex-shrink-0 text-xs">
+                      {video.status}
+                    </Badge>
                   </div>
                   
-                  <div className="flex items-center justify-end gap-2">
-                    {video.status === 'completed' && video.video_url && (
-                      <Button
-                        variant="default"
-                        size="sm"
-                        onClick={() => handleDownload(video.video_url!, video.caption)}
-                        className="flex items-center gap-2 text-xs px-3 py-1.5 h-auto"
-                      >
-                        <Download className="h-3 w-3" />
-                        <span className="hidden xs:inline">Download</span>
-                      </Button>
-                    )}
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
+                    <div className="flex flex-col xs:flex-row xs:items-center gap-1 xs:gap-4 text-xs text-muted-foreground">
+                      <div className="flex items-center gap-1">
+                        <Calendar className="h-3 w-3 flex-shrink-0" />
+                        <span className="truncate">Created: {formatDate(video.created_at)}</span>
+                      </div>
+                      {video.status === 'completed' && video.updated_at && (
+                        <div className="flex items-center gap-1">
+                          <Calendar className="h-3 w-3 flex-shrink-0" />
+                          <span className="truncate">Completed: {formatDate(video.updated_at)}</span>
+                        </div>
+                      )}
+                    </div>
                     
-                    {(video.status === 'pending' || video.status === 'processing') && (
-                      <Badge variant="secondary" className="px-2 py-1 text-xs">
-                        Processing...
-                      </Badge>
-                    )}
-                    
-                    {video.status === 'failed' && (
-                      <Badge variant="destructive" className="px-2 py-1 text-xs">
-                        Failed
-                      </Badge>
-                    )}
+                    <div className="flex items-center justify-end gap-2">
+                      {video.status === 'completed' && video.video_url && (
+                        <Button
+                          variant="default"
+                          size="sm"
+                          onClick={() => handleDownload(video.video_url!, video.caption)}
+                          className="flex items-center gap-2 text-xs px-3 py-1.5 h-auto"
+                        >
+                          <Download className="h-3 w-3" />
+                          <span className="hidden xs:inline">Download</span>
+                        </Button>
+                      )}
+                      
+                      {(video.status === 'pending' || video.status === 'processing') && (
+                        <Badge variant="secondary" className="px-2 py-1 text-xs">
+                          Processing...
+                        </Badge>
+                      )}
+                      
+                      {video.status === 'failed' && (
+                        <Badge variant="destructive" className="px-2 py-1 text-xs">
+                          Failed
+                        </Badge>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))
+              ))}
+              
+              {/* Load More Button */}
+              {videos.length === 5 && !showMore && (
+                <div className="text-center pt-4">
+                  <Button
+                    variant="outline"
+                    onClick={handleLoadMore}
+                    disabled={loadingMore}
+                    className="flex items-center gap-2"
+                  >
+                    {loadingMore ? (
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary" />
+                    ) : null}
+                    {loadingMore ? 'Loading...' : 'Load More (5 more)'}
+                  </Button>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    Showing 5 recent videos • Max 10 videos are kept
+                  </p>
+                </div>
+              )}
+              
+              {videos.length === 10 && (
+                <div className="text-center pt-2">
+                  <p className="text-xs text-muted-foreground">
+                    Showing all 10 videos • Older videos are automatically cleaned up
+                  </p>
+                </div>
+              )}
+            </>
           )}
         </div>
       </CardContent>

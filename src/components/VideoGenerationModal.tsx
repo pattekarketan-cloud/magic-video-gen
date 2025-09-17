@@ -198,19 +198,34 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
     onFailed();
   };
 
-  const handleActualTimeout = () => {
+  const handleActualTimeout = async () => {
     console.log('Video generation timed out after', maxDuration, 'seconds');
     setStatus('failed');
     
     if (timerRef.current) clearInterval(timerRef.current);
     if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
     
-    // Don't call onFailed here - this is just our client timeout, not actual workflow failure
+    // Update database status to failed for timeout
+    if (generationId) {
+      try {
+        await supabase
+          .from('video_generations')
+          .update({ status: 'failed' })
+          .eq('id', generationId);
+        console.log('Updated generation status to failed due to timeout');
+      } catch (error) {
+        console.error('Error updating generation status to failed:', error);
+      }
+    }
+    
+    // Call onFailed to trigger credit refund for timeout
     toast({
-      title: "Generation Taking Longer Than Expected",
-      description: "Please check your video history in a few minutes. The video may still be processing.",
-      variant: "default",
+      title: "Video Generation Failed",
+      description: "The video generation took too long and has been cancelled. Your credits have been refunded.",
+      variant: "destructive",
     });
+    
+    onFailed();
   };
 
   const handleDownload = async () => {
