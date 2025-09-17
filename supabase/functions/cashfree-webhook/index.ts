@@ -20,9 +20,15 @@ serve(async (req) => {
     const body = await req.json();
     console.log('Cashfree webhook received:', body);
 
-    const { order_id, order_status, payment_id, order_amount } = body.data || body;
+    // Handle Cashfree webhook format - payment success comes in different structure
+    const order_id = body.data?.order?.order_id || body.order_id;
+    const payment_status = body.data?.payment?.payment_status || body.payment_status;
+    const payment_id = body.data?.payment?.cf_payment_id || body.payment_id;
+    const order_amount = body.data?.order?.order_amount || body.order_amount;
 
-    if (order_status === 'PAID') {
+    console.log('Extracted data:', { order_id, payment_status, payment_id, order_amount });
+
+    if (payment_status === 'SUCCESS') {
       // Get the transaction (changed from 'pending_purchase' to 'purchase')
       const { data: pendingTransaction, error: fetchError } = await supabaseClient
         .from('credit_transactions')
