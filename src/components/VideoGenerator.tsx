@@ -2,7 +2,8 @@ import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
-import { Upload, Image as ImageIcon, Loader2, Clock } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Upload, Image as ImageIcon, Loader2, Clock, Users, MessageCircle } from 'lucide-react';
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from "@/hooks/use-toast";
@@ -23,6 +24,8 @@ export const VideoGenerator: React.FC = () => {
   const [showModal, setShowModal] = useState(false);
   const [currentGenerationId, setCurrentGenerationId] = useState<string | null>(null);
   const [videoDuration, setVideoDuration] = useState<VideoDuration>('8sec');
+  const [hasBetaAccess, setHasBetaAccess] = useState<boolean>(false);
+  const [showBetaDialog, setShowBetaDialog] = useState(false);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -58,10 +61,41 @@ export const VideoGenerator: React.FC = () => {
     }
   };
 
-  // Fetch user credits on mount and when user changes
+  // Check if user has beta access for 32sec videos
+  const checkBetaAccess = async () => {
+    if (!user?.email) {
+      setHasBetaAccess(false);
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('beta_users_32sec')
+        .select('id')
+        .eq('email', user.email)
+        .single();
+
+      if (error && error.code !== 'PGRST116') { // PGRST116 is "not found" error
+        console.error('Error checking beta access:', error);
+        setHasBetaAccess(false);
+        return;
+      }
+
+      setHasBetaAccess(!!data);
+      console.log('Beta access check:', { email: user.email, hasBetaAccess: !!data });
+    } catch (error) {
+      console.error('Error in checkBetaAccess:', error);
+      setHasBetaAccess(false);
+    }
+  };
+
+  // Fetch user credits and check beta access on mount and when user changes
   useEffect(() => {
     if (user) {
       fetchUserCredits();
+      checkBetaAccess();
+    } else {
+      setHasBetaAccess(false);
     }
   }, [user]);
 
@@ -168,6 +202,24 @@ export const VideoGenerator: React.FC = () => {
           variant: "destructive",
         });
       }
+    }
+  };
+
+  // Handle 32sec button click with beta access check
+  const handle32secClick = () => {
+    if (!user) {
+      toast({
+        title: "Authentication Required",
+        description: "Please sign in to generate videos",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (hasBetaAccess) {
+      setVideoDuration('32sec');
+    } else {
+      setShowBetaDialog(true);
     }
   };
 
@@ -381,6 +433,38 @@ export const VideoGenerator: React.FC = () => {
 
   return (
     <div className="w-full space-y-6">
+      {/* Beta Access Dialog */}
+      <Dialog open={showBetaDialog} onOpenChange={setShowBetaDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Users className="h-5 w-5 text-primary" />
+              Beta Feature Access
+            </DialogTitle>
+            <DialogDescription className="space-y-3 pt-2">
+              <p className="text-base">
+                This model is currently available for beta users only.
+              </p>
+              <p className="text-sm">
+                Get beta user access from admin by contacting on WhatsApp support:
+              </p>
+              <div className="flex items-center gap-2 p-3 bg-primary/10 rounded-lg">
+                <MessageCircle className="h-4 w-4 text-primary" />
+                <span className="font-semibold text-primary">9561620042</span>
+              </div>
+              <p className="text-xs text-muted-foreground italic">
+                Access for all users will be enabled in few days.
+              </p>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2 pt-4">
+            <Button variant="outline" onClick={() => setShowBetaDialog(false)}>
+              Close
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Video Generation Modal */}
       <VideoGenerationModal
         isOpen={showModal}
@@ -522,7 +606,7 @@ export const VideoGenerator: React.FC = () => {
             
             <button
               type="button"
-              onClick={() => setVideoDuration('32sec')}
+              onClick={handle32secClick}
               className={`p-4 rounded-xl border-2 transition-all ${
                 videoDuration === '32sec'
                   ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
