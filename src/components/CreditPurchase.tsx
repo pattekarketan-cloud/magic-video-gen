@@ -287,6 +287,62 @@ export const CreditPurchase = () => {
           </div>
         </CardContent>
       </Card>
+      
+      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {packages.map((pkg) => {
+          const Icon = pkg.icon;
+          return (
+            <Card 
+              key={pkg.id} 
+              className={`relative border-border/20 backdrop-blur-sm ${
+                pkg.popular ? 'ring-2 ring-accent/50' : ''
+              }`}
+              style={{ background: 'var(--gradient-card)' }}
+            >
+              {pkg.popular && (
+                <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
+                  <span className="bg-accent text-accent-foreground text-xs font-bold px-3 py-1 rounded-full">
+                    POPULAR
+                  </span>
+                </div>
+              )}
+              
+              <CardHeader className="text-center pb-2">
+                <div className="flex justify-center mb-4">
+                  <div className="p-3 rounded-full bg-accent/10">
+                    <Icon className="h-8 w-8 text-accent" />
+                  </div>
+                </div>
+                <CardTitle className="text-foreground">{pkg.name}</CardTitle>
+                <CardDescription className="text-muted-foreground">
+                  {pkg.credits} Credits
+                </CardDescription>
+              </CardHeader>
+              
+              <CardContent className="text-center">
+                <div className="mb-6">
+                  <span className="text-3xl font-bold text-foreground">₹{pkg.price}</span>
+                </div>
+                
+                <Button 
+                  onClick={() => handlePurchase(pkg, undefined)}
+                  disabled={purchasing === pkg.id}
+                  className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
+                >
+                  {purchasing === pkg.id ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                      Processing...
+                    </>
+                  ) : (
+                    'Purchase Now'
+                  )}
+                </Button>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
 
       {/* Custom Credit Selection */}
       <Card className="border-border/20 backdrop-blur-sm" style={{ background: 'var(--gradient-card)' }}>
@@ -362,62 +418,6 @@ export const CreditPurchase = () => {
           </div>
         </CardContent>
       </Card>
-      
-      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {packages.map((pkg) => {
-          const Icon = pkg.icon;
-          return (
-            <Card 
-              key={pkg.id} 
-              className={`relative border-border/20 backdrop-blur-sm ${
-                pkg.popular ? 'ring-2 ring-accent/50' : ''
-              }`}
-              style={{ background: 'var(--gradient-card)' }}
-            >
-              {pkg.popular && (
-                <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-                  <span className="bg-accent text-accent-foreground text-xs font-bold px-3 py-1 rounded-full">
-                    POPULAR
-                  </span>
-                </div>
-              )}
-              
-              <CardHeader className="text-center pb-2">
-                <div className="flex justify-center mb-4">
-                  <div className="p-3 rounded-full bg-accent/10">
-                    <Icon className="h-8 w-8 text-accent" />
-                  </div>
-                </div>
-                <CardTitle className="text-foreground">{pkg.name}</CardTitle>
-                <CardDescription className="text-muted-foreground">
-                  {pkg.credits} Credits
-                </CardDescription>
-              </CardHeader>
-              
-              <CardContent className="text-center">
-                <div className="mb-6">
-                  <span className="text-3xl font-bold text-foreground">₹{pkg.price}</span>
-                </div>
-                
-                <Button 
-                  onClick={() => handlePurchase(pkg, undefined)}
-                  disabled={purchasing === pkg.id}
-                  className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
-                >
-                  {purchasing === pkg.id ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                      Processing...
-                    </>
-                  ) : (
-                    'Purchase Now'
-                  )}
-                </Button>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
     </div>
   );
 };
