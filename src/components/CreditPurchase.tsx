@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Slider } from "@/components/ui/slider";
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { Coins, Zap, Crown, Gift, Star } from 'lucide-react';
+import { Coins, Zap, Crown, Gift, Star, Settings } from 'lucide-react';
 
 interface CreditPackage {
   id: string;
@@ -53,8 +54,38 @@ export const CreditPurchase = () => {
   const [purchasing, setPurchasing] = useState<string | null>(null);
   const [couponCode, setCouponCode] = useState('');
   const [redeeming, setRedeeming] = useState(false);
+  const [customCredits, setCustomCredits] = useState(100);
+  const [customCreditInput, setCustomCreditInput] = useState('100');
 
-  const handlePurchase = async (pkg: CreditPackage) => {
+  // Function to round to nearest multiple of 10
+  const roundToNearestTen = (value: number): number => {
+    return Math.max(10, Math.round(value / 10) * 10);
+  };
+
+  // Handle custom credit input changes
+  const handleCustomCreditChange = (value: string) => {
+    setCustomCreditInput(value);
+    const numValue = parseInt(value) || 0;
+    if (numValue >= 10) {
+      const roundedValue = roundToNearestTen(numValue);
+      setCustomCredits(roundedValue);
+    }
+  };
+
+  // Handle slider changes
+  const handleSliderChange = (value: number[]) => {
+    const roundedValue = roundToNearestTen(value[0]);
+    setCustomCredits(roundedValue);
+    setCustomCreditInput(roundedValue.toString());
+  };
+
+  // Calculate price (10 rs per credit)
+  const calculatePrice = (credits: number): number => {
+    return credits * 10;
+  };
+
+  // Handle purchase for both regular packages and custom credits
+  const handlePurchase = async (pkg: CreditPackage | null, customAmount?: { credits: number; price: number }) => {
     if (!user) {
       toast({
         title: "Authentication Required",
@@ -64,17 +95,21 @@ export const CreditPurchase = () => {
       return;
     }
 
-    setPurchasing(pkg.id);
+    const packageData = customAmount || pkg;
+    const packageId = pkg ? pkg.id : 'custom';
+    const packageName = pkg ? pkg.name : `Custom ${packageData!.credits} Credits`;
+
+    setPurchasing(packageId);
 
     try {
       // Create payment order
       const { data, error } = await supabase.functions.invoke('cashfree-payment', {
         body: {
-          amount: pkg.price,
-          credits: pkg.credits,
+          amount: packageData!.price,
+          credits: packageData!.credits,
           userId: user.id,
-          packageType: pkg.id,
-          packageName: pkg.name
+          packageType: packageId,
+          packageName: packageName
         }
       });
 
@@ -107,7 +142,7 @@ export const CreditPurchase = () => {
             console.log('Payment successful:', result);
             toast({
               title: "Payment Successful!",
-              description: `${pkg.credits} credits have been added to your account.`,
+              description: `${packageData!.credits} credits have been added to your account.`,
             });
             // Refresh the page to update credits in header
             window.location.reload();
@@ -128,6 +163,12 @@ export const CreditPurchase = () => {
     }
   };
 
+  // Handle custom package purchase
+  const handleCustomPurchase = () => {
+    const credits = customCredits;
+    const price = calculatePrice(credits);
+    handlePurchase(null, { credits, price });
+  };
 
   const handleCouponRedeem = async () => {
     if (!user) {
@@ -246,6 +287,81 @@ export const CreditPurchase = () => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Custom Credit Selection */}
+      <Card className="border-border/20 backdrop-blur-sm" style={{ background: 'var(--gradient-card)' }}>
+        <CardHeader className="text-center pb-2">
+          <div className="flex justify-center mb-4">
+            <div className="p-3 rounded-full bg-accent/10">
+              <Settings className="h-8 w-8 text-accent" />
+            </div>
+          </div>
+          <CardTitle className="text-foreground">Custom Credits</CardTitle>
+          <CardDescription className="text-muted-foreground">
+            Choose your own credit amount (minimum 10, multiples of 10 only)
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground">Select Credits</label>
+              <Slider
+                value={[customCredits]}
+                onValueChange={handleSliderChange}
+                max={5000}
+                min={10}
+                step={10}
+                className="w-full"
+              />
+              <div className="flex justify-between text-xs text-muted-foreground">
+                <span>10</span>
+                <span>5000</span>
+              </div>
+            </div>
+            
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground">Or enter manually</label>
+              <Input
+                type="number"
+                value={customCreditInput}
+                onChange={(e) => handleCustomCreditChange(e.target.value)}
+                placeholder="Enter credit amount"
+                min="10"
+                step="10"
+              />
+              <p className="text-xs text-muted-foreground">
+                {customCredits !== parseInt(customCreditInput) && parseInt(customCreditInput) > 0 
+                  ? `Will be rounded to ${customCredits} credits` 
+                  : `Credits selected: ${customCredits}`}
+              </p>
+            </div>
+          </div>
+
+          <div className="text-center space-y-4">
+            <div>
+              <span className="text-3xl font-bold text-foreground">₹{calculatePrice(customCredits).toLocaleString()}</span>
+              <p className="text-sm text-muted-foreground mt-1">
+                {customCredits} Credits at ₹10 per credit
+              </p>
+            </div>
+            
+            <Button 
+              onClick={handleCustomPurchase}
+              disabled={purchasing === 'custom' || customCredits < 10}
+              className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
+            >
+              {purchasing === 'custom' ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                  Processing...
+                </>
+              ) : (
+                'Purchase Now'
+              )}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
       
       <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
         {packages.map((pkg) => {
@@ -284,7 +400,7 @@ export const CreditPurchase = () => {
                 </div>
                 
                 <Button 
-                  onClick={() => handlePurchase(pkg)}
+                  onClick={() => handlePurchase(pkg, undefined)}
                   disabled={purchasing === pkg.id}
                   className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
                 >
