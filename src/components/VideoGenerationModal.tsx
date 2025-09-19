@@ -15,7 +15,7 @@ interface VideoGenerationModalProps {
   onComplete: () => void;
   onFailed: () => void;
   maxDuration: number; // in seconds
-  videoDuration?: '8sec' | '12sec' | '32sec'; // Add video duration prop
+  videoDuration?: '8sec' | '32sec'; // Add video duration prop
 }
 
 export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
@@ -295,21 +295,6 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
         const remainingDuration = maxDuration - sevenMinutes;
         return Math.min(60 + (remainingTime / remainingDuration) * 40, 99); // Cap at 99% until completion
       }
-    } else if (videoDuration === '12sec') {
-      // 12sec video: 10 minutes total (600 seconds) - same as 8sec
-      // First 3 minutes (180 seconds) = 65% progress
-      // Remaining 7 minutes (420 seconds) = 35% progress
-      const threeMinutes = 180; // 3 minutes in seconds
-      
-      if (timeElapsed <= threeMinutes) {
-        // First 3 minutes: 0% to 65%
-        return Math.min((timeElapsed / threeMinutes) * 65, 65);
-      } else {
-        // Remaining 7 minutes: 65% to 100%
-        const remainingTime = timeElapsed - threeMinutes;
-        const remainingDuration = maxDuration - threeMinutes;
-        return Math.min(65 + (remainingTime / remainingDuration) * 35, 99); // Cap at 99% until completion
-      }
     } else {
       // 8sec video: original timing (5 minutes total)
       const twoMinutes = 120; // 2 minutes in seconds
@@ -388,7 +373,7 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
           
           {status === 'processing' && (
             <p className="text-xs text-muted-foreground text-center">
-              This may take up to {videoDuration === '32sec' ? '15' : videoDuration === '12sec' ? '10' : '10'} minutes. Please keep this window open.
+              This may take up to {videoDuration === '32sec' ? '15' : '10'} minutes. Please keep this window open.
             </p>
           )}
           
