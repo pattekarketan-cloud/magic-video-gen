@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      beta_users_1min: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       beta_users_32sec: {
         Row: {
           created_at: string

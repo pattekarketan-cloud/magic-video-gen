@@ -51,15 +51,15 @@ export const GenerationTimer = ({ isActive, onTimeout, onComplete, maxDuration =
   };
 
   const getProgressPercentage = (timeElapsed: number, maxDuration: number) => {
-    const twoMinutes = 120; // 2 minutes in seconds
+    const tenMinutes = 600; // 10 minutes in seconds
     
-    if (timeElapsed <= twoMinutes) {
-      // First 2 minutes: 0% to 70%
-      return (timeElapsed / twoMinutes) * 70;
+    if (timeElapsed <= tenMinutes) {
+      // First 10 minutes: 0% to 70%
+      return (timeElapsed / tenMinutes) * 70;
     } else {
-      // Remaining 3 minutes: 70% to 100%
-      const remainingTime = timeElapsed - twoMinutes;
-      const remainingDuration = maxDuration - twoMinutes;
+      // Remaining 10 minutes: 70% to 100%
+      const remainingTime = timeElapsed - tenMinutes;
+      const remainingDuration = maxDuration - tenMinutes;
       return 70 + (remainingTime / remainingDuration) * 30;
     }
   };
@@ -95,7 +95,7 @@ export const GenerationTimer = ({ isActive, onTimeout, onComplete, maxDuration =
         />
         
         <div className="text-xs text-muted-foreground text-center">
-          {status === 'running' && 'Please wait while we generate your video. This may take up to 5 minutes.'}
+          {status === 'running' && 'Please wait while we generate your video. This may take up to 20 minutes.'}
           {status === 'completed' && 'Your video has been generated successfully!'}
           {status === 'timeout' && 'Generation took longer than expected. Please try again.'}
         </div>
