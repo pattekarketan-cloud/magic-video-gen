@@ -52,8 +52,10 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
       timerRef.current = setInterval(() => {
         setTimeElapsed(prev => {
           const newTime = prev + 1;
-          // Only timeout after 10 minutes to allow for long processing
-          if (newTime >= maxDuration) {
+          // For 1min videos: timeout after 22 minutes (20 min + 2 min buffer)
+          // For others: timeout after maxDuration
+          const timeoutDuration = videoDuration === '1min' ? maxDuration + 120 : maxDuration;
+          if (newTime >= timeoutDuration) {
             handleActualTimeout();
           }
           return newTime;
@@ -199,7 +201,8 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
   };
 
   const handleActualTimeout = async () => {
-    console.log('Video generation timed out after', maxDuration, 'seconds');
+    const timeoutDuration = videoDuration === '1min' ? maxDuration + 120 : maxDuration;
+    console.log('Video generation timed out after', timeoutDuration, 'seconds');
     setStatus('failed');
     
     if (timerRef.current) clearInterval(timerRef.current);
@@ -280,7 +283,26 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
     if (status === 'completed') return 100;
     if (status === 'failed') return 0;
     
-    if (videoDuration === '32sec') {
+    if (videoDuration === '1min') {
+      // 1min video: 20 minutes total (1200 seconds)
+      // First 10 minutes (600 seconds) = 60% progress
+      // Next 10 minutes (600 seconds) = 40% progress
+      // After 20 minutes, keep showing 100% for 2 more minutes before timeout
+      const tenMinutes = 600; // 10 minutes in seconds
+      
+      if (timeElapsed <= tenMinutes) {
+        // First 10 minutes: 0% to 60%
+        return Math.min((timeElapsed / tenMinutes) * 60, 60);
+      } else if (timeElapsed <= maxDuration) {
+        // Next 10 minutes: 60% to 100%
+        const remainingTime = timeElapsed - tenMinutes;
+        const remainingDuration = maxDuration - tenMinutes;
+        return Math.min(60 + (remainingTime / remainingDuration) * 40, 100);
+      } else {
+        // After 20 minutes, keep showing 100% for 2 more minutes
+        return 100;
+      }
+    } else if (videoDuration === '32sec') {
       // 32sec video: 15 minutes total (900 seconds)
       // First 7 minutes (420 seconds) = 60% progress
       // Remaining 8 minutes (480 seconds) = 40% progress
@@ -386,7 +408,7 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
           
           {status === 'processing' && (
             <p className="text-xs text-muted-foreground text-center">
-              This may take up to {videoDuration === '32sec' ? '15' : (videoDuration === '12sec' ? '10' : '10')} minutes. Please keep this window open.
+              This may take up to {videoDuration === '1min' ? '20' : (videoDuration === '32sec' ? '15' : (videoDuration === '12sec' ? '10' : '10'))} minutes. Please keep this window open.
             </p>
           )}
           
