@@ -250,7 +250,7 @@ export const VideoGenerator: React.FC = () => {
       return;
     }
 
-    const requiredCredits = videoDuration === '32sec' ? 50 : (videoDuration === '12sec' ? 15 : 10);
+    const requiredCredits = videoDuration === '32sec' ? 30 : (videoDuration === '12sec' ? 15 : 10);
     
     if (userCredits < requiredCredits) {
       toast({
@@ -451,7 +451,7 @@ export const VideoGenerator: React.FC = () => {
 
   // Handle modal failure (only when workflow actually fails)
   const handleModalFailed = async () => {
-    const requiredCredits = videoDuration === '32sec' ? 50 : (videoDuration === '12sec' ? 15 : 10);
+    const requiredCredits = videoDuration === '32sec' ? 30 : (videoDuration === '12sec' ? 15 : 10);
     
     setShowModal(false);
     setIsGenerating(false);
@@ -691,7 +691,7 @@ export const VideoGenerator: React.FC = () => {
                   <Clock className="h-5 w-5 text-primary" />
                   <span className="font-semibold text-lg">32 Seconds</span>
                 </div>
-                <p className="text-sm text-muted-foreground">50 Credits</p>
+                <p className="text-sm text-muted-foreground">30 Credits</p>
                 <p className="text-xs text-muted-foreground mt-1">Detailed & Long</p>
               </div>
             </button>
@@ -703,7 +703,7 @@ export const VideoGenerator: React.FC = () => {
           <Button
             onClick={handleGenerate}
             disabled={!user || !selectedImage || !caption.trim() || 
-              userCredits < (videoDuration === '32sec' ? 50 : (videoDuration === '12sec' ? 15 : 10)) || 
+              userCredits < (videoDuration === '32sec' ? 30 : (videoDuration === '12sec' ? 15 : 10)) || 
               isGenerating}
             size="lg"
             className="px-12 py-6 text-lg font-semibold"
@@ -714,7 +714,7 @@ export const VideoGenerator: React.FC = () => {
                 Generating Video...
               </>
             ) : (
-              <>Generate Video ({videoDuration === '32sec' ? '50' : (videoDuration === '12sec' ? '15' : '10')} Credits)</>
+              <>Generate Video ({videoDuration === '32sec' ? '30' : (videoDuration === '12sec' ? '15' : '10')} Credits)</>
             )}
           </Button>
         </div>
@@ -727,10 +727,10 @@ export const VideoGenerator: React.FC = () => {
           </div>
         )}
 
-        {user && userCredits < (videoDuration === '32sec' ? 50 : (videoDuration === '12sec' ? 15 : 10)) && (
+        {user && userCredits < (videoDuration === '32sec' ? 30 : (videoDuration === '12sec' ? 15 : 10)) && (
           <div className="mt-4 text-center">
             <p className="text-sm text-muted-foreground">
-              You need at least {videoDuration === '32sec' ? 50 : (videoDuration === '12sec' ? 15 : 10)} credits to generate a {videoDuration} video
+              You need at least {videoDuration === '32sec' ? 30 : (videoDuration === '12sec' ? 15 : 10)} credits to generate a {videoDuration} video
             </p>
           </div>
         )}
