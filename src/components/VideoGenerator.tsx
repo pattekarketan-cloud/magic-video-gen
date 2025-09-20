@@ -8,13 +8,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from "@/hooks/use-toast";
 import { VideoGenerationModal } from './VideoGenerationModal';
+import { useWebhookLoadBalancer } from "@/hooks/useWebhookLoadBalancer";
+import { use12secWebhookLoadBalancer } from "@/hooks/use12secWebhookLoadBalancer";
 
 
 interface UserProfile {
   credits: number;
 }
 
-type VideoDuration = '8sec' | '32sec';
+type VideoDuration = '8sec' | '12sec' | '32sec';
 
 export const VideoGenerator: React.FC = () => {
   const { user } = useAuth();
@@ -27,6 +29,8 @@ export const VideoGenerator: React.FC = () => {
   const [videoDuration, setVideoDuration] = useState<VideoDuration>('8sec');
   const [hasBetaAccess, setHasBetaAccess] = useState<boolean>(false);
   const [showBetaDialog, setShowBetaDialog] = useState(false);
+  const { getAvailableWebhook, markWebhookActive, markWebhookInactive, isServerOverloaded } = useWebhookLoadBalancer();
+  const { getAvailableWebhook: get12secAvailableWebhook, releaseWebhook: release12secWebhook, getWebhookStats: get12secWebhookStats } = use12secWebhookLoadBalancer();
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   
@@ -246,7 +250,7 @@ export const VideoGenerator: React.FC = () => {
       return;
     }
 
-    const requiredCredits = videoDuration === '32sec' ? 50 : 10;
+    const requiredCredits = videoDuration === '32sec' ? 50 : (videoDuration === '12sec' ? 15 : 10);
     
     if (userCredits < requiredCredits) {
       toast({
@@ -264,6 +268,28 @@ export const VideoGenerator: React.FC = () => {
         toast({
           title: "Server Busy",
           description: "Server full with other your request please try again after 10 min",
+          variant: "destructive",
+        });
+        return;
+      }
+    } else if (videoDuration === '12sec') {
+      // Check server capacity and get webhook for 12sec
+      const stats = get12secWebhookStats();
+      
+      if (stats.isServerOverloaded) {
+        toast({
+          title: "Server Overloaded",
+          description: "All video generation slots are currently busy. Please try again in 5 minutes.",
+          variant: "destructive",
+        });
+        return;
+      }
+    } else if (videoDuration === '8sec') {
+      // Check server capacity for 8sec
+      if (isServerOverloaded()) {
+        toast({
+          title: "Server Overloaded",
+          description: "All video generation slots are currently busy. Please try again in 5 minutes.",
           variant: "destructive",
         });
         return;
@@ -326,8 +352,23 @@ export const VideoGenerator: React.FC = () => {
       let webhookUrl: string;
       if (videoDuration === '32sec') {
         webhookUrl = 'https://ai.kpstructures.com/webhook/2695086f-f30a-4bd5-92cb-155600f4e170';
+      } else if (videoDuration === '12sec') {
+        const availableWebhook = get12secAvailableWebhook();
+        if (!availableWebhook) {
+          throw new Error('No available webhook for 12sec generation');
+        }
+        webhookUrl = availableWebhook;
       } else {
-        webhookUrl = 'https://tfotndzuhrdwpgwtspma.supabase.co/functions/v1/video-webhook-proxy';
+        const availableWebhook = getAvailableWebhook();
+        if (!availableWebhook) {
+          throw new Error('No available webhook for 8sec generation');
+        }
+        webhookUrl = availableWebhook;
+      }
+
+      // Mark webhook as active for load balancing (for 8sec only, 12sec managed internally)
+      if (videoDuration === '8sec' && generationId) {
+        markWebhookActive(webhookUrl, generationId);
       }
 
       // Send to webhook
@@ -410,7 +451,7 @@ export const VideoGenerator: React.FC = () => {
 
   // Handle modal failure (only when workflow actually fails)
   const handleModalFailed = async () => {
-    const requiredCredits = videoDuration === '32sec' ? 50 : 10;
+    const requiredCredits = videoDuration === '32sec' ? 50 : (videoDuration === '12sec' ? 15 : 10);
     
     setShowModal(false);
     setIsGenerating(false);
@@ -493,7 +534,8 @@ export const VideoGenerator: React.FC = () => {
             </div>
             <p className="text-xs text-muted-foreground mt-1">
               {videoDuration === '8sec' ? 'Each 8-second video costs 10 credits' : 
-                'Each 32-second video costs 50 credits'}
+               videoDuration === '12sec' ? 'Each 12-second video costs 15 credits' :
+               'Each 32-second video costs 50 credits'}
             </p>
           </div>
         )}
@@ -591,7 +633,7 @@ export const VideoGenerator: React.FC = () => {
         {/* Video Duration Selection */}
         <div className="mt-6">
           <h3 className="text-lg font-semibold text-foreground mb-4">Video Duration</h3>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-3 gap-4">
             <button
               type="button"
               onClick={() => setVideoDuration('8sec')}
@@ -608,6 +650,25 @@ export const VideoGenerator: React.FC = () => {
                 </div>
                 <p className="text-sm text-muted-foreground">10 Credits</p>
                 <p className="text-xs text-muted-foreground mt-1">Quick & Fast</p>
+              </div>
+            </button>
+            
+            <button
+              type="button"
+              onClick={() => setVideoDuration('12sec')}
+              className={`p-4 rounded-xl border-2 transition-all ${
+                videoDuration === '12sec'
+                  ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
+                  : 'border-border hover:border-primary/50 bg-card'
+              }`}
+            >
+              <div className="text-center">
+                <div className="flex items-center justify-center gap-2 mb-2">
+                  <Clock className="h-5 w-5 text-primary" />
+                  <span className="font-semibold text-lg">12 Seconds</span>
+                </div>
+                <p className="text-sm text-muted-foreground">15 Credits</p>
+                <p className="text-xs text-muted-foreground mt-1">Medium Length</p>
               </div>
             </button>
             
@@ -637,7 +698,7 @@ export const VideoGenerator: React.FC = () => {
           <Button
             onClick={handleGenerate}
             disabled={!user || !selectedImage || !caption.trim() || 
-              userCredits < (videoDuration === '32sec' ? 50 : 10) || 
+              userCredits < (videoDuration === '32sec' ? 50 : (videoDuration === '12sec' ? 15 : 10)) || 
               isGenerating}
             size="lg"
             className="px-12 py-6 text-lg font-semibold"
@@ -648,7 +709,7 @@ export const VideoGenerator: React.FC = () => {
                 Generating Video...
               </>
             ) : (
-              <>Generate Video ({videoDuration === '32sec' ? '50' : '10'} Credits)</>
+              <>Generate Video ({videoDuration === '32sec' ? '50' : (videoDuration === '12sec' ? '15' : '10')} Credits)</>
             )}
           </Button>
         </div>
@@ -661,10 +722,10 @@ export const VideoGenerator: React.FC = () => {
           </div>
         )}
 
-        {user && userCredits < (videoDuration === '32sec' ? 50 : 10) && (
+        {user && userCredits < (videoDuration === '32sec' ? 50 : (videoDuration === '12sec' ? 15 : 10)) && (
           <div className="mt-4 text-center">
             <p className="text-sm text-muted-foreground">
-              You need at least {videoDuration === '32sec' ? 50 : 10} credits to generate a {videoDuration} video
+              You need at least {videoDuration === '32sec' ? 50 : (videoDuration === '12sec' ? 15 : 10)} credits to generate a {videoDuration} video
             </p>
           </div>
         )}
