@@ -624,26 +624,26 @@ export const VideoGenerator: React.FC = () => {
         {/* Video Duration Selection - Moved to top */}
         <div className="mb-6">
           <h3 className="text-lg font-semibold text-foreground mb-4">Video Duration</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <button
               type="button"
               onClick={() => setVideoDuration('8sec')}
-              className={`relative p-4 rounded-xl border-2 transition-all ${
+              className={`relative p-3 rounded-xl border-2 transition-all ${
                 videoDuration === '8sec'
                   ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
                   : 'border-border hover:border-primary/50 bg-card'
               }`}
             >
-              <div className="absolute top-2 right-2 text-lg">
+              <div className="absolute top-1 right-1 text-sm">
                 ⚡
               </div>
               <div className="text-center">
-                <div className="flex items-center justify-center gap-2 mb-2">
-                  <Clock className="h-5 w-5 text-primary" />
-                  <span className="font-semibold text-lg">8 Seconds</span>
+                <div className="flex items-center justify-center gap-1 mb-1">
+                  <Clock className="h-4 w-4 text-primary" />
+                  <span className="font-semibold text-sm">8 Seconds</span>
                 </div>
-                <p className="text-sm text-muted-foreground">10 Credits</p>
-                <p className="text-xs text-muted-foreground mt-1">Quick & Fast</p>
+                <p className="text-xs text-muted-foreground">10 Credits</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Quick & Fast</p>
                 <p className="text-xs text-muted-foreground">(recommended)</p>
               </div>
             </button>
@@ -651,19 +651,19 @@ export const VideoGenerator: React.FC = () => {
             <button
               type="button"
               onClick={() => setVideoDuration('12sec')}
-              className={`p-4 rounded-xl border-2 transition-all ${
+              className={`p-3 rounded-xl border-2 transition-all ${
                 videoDuration === '12sec'
                   ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
                   : 'border-border hover:border-primary/50 bg-card'
               }`}
             >
               <div className="text-center">
-                <div className="flex items-center justify-center gap-2 mb-2">
-                  <Clock className="h-5 w-5 text-primary" />
-                  <span className="font-semibold text-lg">12 Seconds</span>
+                <div className="flex items-center justify-center gap-1 mb-1">
+                  <Clock className="h-4 w-4 text-primary" />
+                  <span className="font-semibold text-sm">12 Seconds</span>
                 </div>
-                <p className="text-sm text-muted-foreground">15 Credits</p>
-                <p className="text-xs text-muted-foreground mt-1">Medium Length</p>
+                <p className="text-xs text-muted-foreground">15 Credits</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Medium Length</p>
                 <p className="text-xs text-muted-foreground">(no audio, only visuals)</p>
               </div>
             </button>
@@ -671,38 +671,38 @@ export const VideoGenerator: React.FC = () => {
             <button
               type="button"
               onClick={handle32secClick}
-              className={`p-4 rounded-xl border-2 transition-all ${
+              className={`p-3 rounded-xl border-2 transition-all ${
                 videoDuration === '32sec'
                   ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
                   : 'border-border hover:border-primary/50 bg-card'
               }`}
             >
               <div className="text-center">
-                <div className="flex items-center justify-center gap-2 mb-2">
-                  <Clock className="h-5 w-5 text-primary" />
-                  <span className="font-semibold text-lg">32 Seconds</span>
+                <div className="flex items-center justify-center gap-1 mb-1">
+                  <Clock className="h-4 w-4 text-primary" />
+                  <span className="font-semibold text-sm">32 Seconds</span>
                 </div>
-                <p className="text-sm text-muted-foreground">30 Credits</p>
-                <p className="text-xs text-muted-foreground mt-1">Detailed & Long</p>
+                <p className="text-xs text-muted-foreground">30 Credits</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Detailed & Long</p>
               </div>
             </button>
             
             <button
               type="button"
               onClick={handle1minClick}
-              className={`p-4 rounded-xl border-2 transition-all ${
+              className={`p-3 rounded-xl border-2 transition-all ${
                 videoDuration === '1min'
                   ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
                   : 'border-border hover:border-primary/50 bg-card'
               }`}
             >
               <div className="text-center">
-                <div className="flex items-center justify-center gap-2 mb-2">
-                  <Clock className="h-5 w-5 text-primary" />
-                  <span className="font-semibold text-lg">1 Minute</span>
+                <div className="flex items-center justify-center gap-1 mb-1">
+                  <Clock className="h-4 w-4 text-primary" />
+                  <span className="font-semibold text-sm">1 Minute</span>
                 </div>
-                <p className="text-sm text-muted-foreground">50 Credits</p>
-                <p className="text-xs text-muted-foreground mt-1">Premium & Extended</p>
+                <p className="text-xs text-muted-foreground">50 Credits</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Premium & Extended</p>
               </div>
             </button>
           </div>
