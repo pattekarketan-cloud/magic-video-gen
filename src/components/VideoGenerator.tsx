@@ -624,7 +624,7 @@ export const VideoGenerator: React.FC = () => {
         {/* Video Duration Selection - Moved to top */}
         <div className="mb-6">
           <h3 className="text-lg font-semibold text-foreground mb-4">Video Duration</h3>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
             <button
               type="button"
               onClick={() => setVideoDuration('8sec')}
