@@ -687,24 +687,27 @@ export const VideoGenerator: React.FC = () => {
               </div>
             </button>
             
-            <button
-              type="button"
-              onClick={handle1minClick}
-              className={`p-3 rounded-xl border-2 transition-all ${
-                videoDuration === '1min'
-                  ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
-                  : 'border-border hover:border-primary/50 bg-card'
-              }`}
-            >
-              <div className="text-center">
-                <div className="flex items-center justify-center gap-1 mb-1">
-                  <Clock className="h-4 w-4 text-primary" />
-                  <span className="font-semibold text-sm">1 Minute</span>
+            <div className="relative">
+              <button
+                type="button"
+                disabled
+                className="p-3 rounded-xl border-2 border-border/30 bg-muted/20 text-muted-foreground/50 cursor-not-allowed blur-[1px] shadow-lg transition-all w-full"
+              >
+                <div className="text-center">
+                  <div className="flex items-center justify-center gap-1 mb-1">
+                    <Clock className="h-4 w-4" />
+                    <span className="font-semibold text-sm">1 Minute</span>
+                  </div>
+                  <p className="text-xs opacity-70">50 Credits</p>
+                  <p className="text-xs opacity-70 mt-0.5">Premium & Extended</p>
                 </div>
-                <p className="text-xs text-muted-foreground">50 Credits</p>
-                <p className="text-xs text-muted-foreground mt-0.5">Premium & Extended</p>
+              </button>
+              <div className="absolute inset-0 flex items-center justify-center bg-background/80 rounded-xl backdrop-blur-sm shadow-lg">
+                <span className="text-xs font-medium text-primary px-3 py-1 bg-primary/10 rounded-lg border border-primary/20 shadow-sm">
+                  Coming Soon
+                </span>
               </div>
-            </button>
+            </div>
           </div>
         </div>
 
