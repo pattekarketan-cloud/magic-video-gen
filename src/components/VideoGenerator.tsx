@@ -369,6 +369,39 @@ export const VideoGenerator: React.FC = () => {
       }
     }
 
+    // Prevent duplicate generations - check if already generating
+    if (isGenerating) {
+      console.log('Generation already in progress, ignoring duplicate request');
+      return;
+    }
+
+    // Check if there's already a pending generation for this user
+    try {
+      const { data: existingGeneration, error: checkError } = await supabase
+        .from('video_generations')
+        .select('id, status')
+        .eq('user_id', user.id)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (checkError) {
+        console.error('Error checking existing generations:', checkError);
+      }
+
+      if (existingGeneration) {
+        toast({
+          title: "Generation In Progress",
+          description: "You already have a video generation in progress. Please wait for it to complete.",
+          variant: "destructive",
+        });
+        return;
+      }
+    } catch (error) {
+      console.error('Error checking for existing generation:', error);
+    }
+
     setIsGenerating(true);
 
     try {

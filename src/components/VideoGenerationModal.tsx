@@ -37,11 +37,15 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
+  const isInitializedRef = useRef(false);
+
   useEffect(() => {
-    console.log('VideoGenerationModal useEffect triggered:', { isOpen, generationId });
+    console.log('VideoGenerationModal useEffect triggered:', { isOpen, generationId, isInitialized: isInitializedRef.current });
     
-    if (isOpen && generationId) {
+    if (isOpen && generationId && !isInitializedRef.current) {
       console.log('Starting video generation tracking for ID:', generationId);
+      isInitializedRef.current = true;
+      
       setTimeElapsed(0);
       setStatus('processing');
       setVideoUrl(null);
@@ -67,7 +71,7 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
 
       // Set up real-time subscription
       const channel = supabase
-        .channel('video-generation-updates')
+        .channel(`video-generation-updates-${generationId}`)
         .on(
           'postgres_changes',
           {
@@ -88,12 +92,17 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
         .subscribe();
 
       return () => {
+        console.log('Cleaning up VideoGenerationModal for ID:', generationId);
         if (timerRef.current) clearInterval(timerRef.current);
         if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
         supabase.removeChannel(channel);
+        isInitializedRef.current = false;
       };
+    } else if (!isOpen) {
+      // Reset initialization flag when modal closes
+      isInitializedRef.current = false;
     }
-  }, [isOpen, generationId, maxDuration]);
+  }, [isOpen, generationId]);
 
   const startPolling = () => {
     if (!generationId) return;
