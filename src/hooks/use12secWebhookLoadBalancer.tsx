@@ -2,11 +2,11 @@ import { useState, useCallback } from 'react';
 
 // Define the webhook URLs for 12-second video generation
 const WEBHOOK_URLS = [
-  'https://ai.kpstructures.com/webhook/0de7b1c0-0136-4873-8ec5-74e1c3ae611d',
-  'https://ai.kpstructures.com/webhook/7a7736e1-2631-40ed-baa9-3222491ba340', 
-  'https://ai.kpstructures.com/webhook/63f1b4b1-1afb-4725-8bd8-2b81a166f409',
-  'https://ai.kpstructures.com/webhook/b0c49e7b-9389-40ff-8022-006366b29d4b',
-  'https://ai.kpstructures.com/webhook/5d3ed27d-299e-425e-8781-9f51b63c1ada'
+  'https://ai.kpstructures.com/webhook/154969ca-d588-4f3a-918d-314ecbb5242a',
+  'https://ai.kpstructures.com/webhook/f57ddc7a-5404-4ac1-8ef1-0d8b9aca9dc2', 
+  'https://ai.kpstructures.com/webhook/9694ac7c-368a-4190-820b-5da55cc575b0',
+  'https://ai.kpstructures.com/webhook/487b8641-0c23-4c28-9833-7fb3fd002ea7',
+  'https://ai.kpstructures.com/webhook/dd6511db-ab05-4a8e-934f-828877a96a57'
 ];
 
 interface WebhookState {
