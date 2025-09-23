@@ -36,6 +36,8 @@ export const VideoGenerator: React.FC = () => {
   const { getAvailableWebhook: get12secAvailableWebhook, releaseWebhook: release12secWebhook, getWebhookStats: get12secWebhookStats } = use12secWebhookLoadBalancer();
   
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const requestInProgressRef = useRef<boolean>(false);
+  const lastRequestTimeRef = useRef<number>(0);
   
 
   // Check 32sec server status only when needed
@@ -290,8 +292,27 @@ export const VideoGenerator: React.FC = () => {
     }
   };
 
-  const handleGenerate = async () => {
+  const handleGenerate = useCallback(async () => {
     console.log('Generate button clicked');
+
+    // Prevent duplicate requests with debouncing (minimum 2 seconds between clicks)
+    const now = Date.now();
+    if (now - lastRequestTimeRef.current < 2000) {
+      console.log('Request blocked due to debouncing (too fast)');
+      return;
+    }
+    lastRequestTimeRef.current = now;
+
+    // Double-check if request is already in progress
+    if (requestInProgressRef.current || isGenerating) {
+      console.log('Generation already in progress, blocking duplicate request');
+      toast({
+        title: "Generation In Progress",
+        description: "Please wait for the current generation to complete.",
+        variant: "destructive",
+      });
+      return;
+    }
 
     if (!user) {
       toast({
@@ -369,11 +390,9 @@ export const VideoGenerator: React.FC = () => {
       }
     }
 
-    // Prevent duplicate generations - check if already generating
-    if (isGenerating) {
-      console.log('Generation already in progress, ignoring duplicate request');
-      return;
-    }
+    // Mark request as in progress immediately
+    requestInProgressRef.current = true;
+    setIsGenerating(true);
 
     // Check if there's already a pending generation for this user
     try {
@@ -391,6 +410,8 @@ export const VideoGenerator: React.FC = () => {
       }
 
       if (existingGeneration) {
+        requestInProgressRef.current = false;
+        setIsGenerating(false);
         toast({
           title: "Generation In Progress",
           description: "You already have a video generation in progress. Please wait for it to complete.",
@@ -400,9 +421,10 @@ export const VideoGenerator: React.FC = () => {
       }
     } catch (error) {
       console.error('Error checking for existing generation:', error);
+      requestInProgressRef.current = false;
+      setIsGenerating(false);
+      return;
     }
-
-    setIsGenerating(true);
 
     try {
       // Deduct credits first
@@ -530,6 +552,7 @@ export const VideoGenerator: React.FC = () => {
 
 
       // Clean up on error
+      requestInProgressRef.current = false;
       setIsGenerating(false);
       setShowModal(false);
       setCurrentGenerationId(null);
@@ -540,10 +563,11 @@ export const VideoGenerator: React.FC = () => {
         variant: "destructive",
       });
     }
-  };
+  }, [user, videoDuration, selectedImage, caption, detailedDescription, userCredits, getAvailableWebhook, get12secAvailableWebhook, markWebhookActive, isServerOverloaded, get12secWebhookStats]);
 
   // Handle modal completion
   const handleModalComplete = () => {
+    requestInProgressRef.current = false;
     setShowModal(false);
     setIsGenerating(false);
     setCurrentGenerationId(null);
@@ -565,6 +589,7 @@ export const VideoGenerator: React.FC = () => {
   const handleModalFailed = async () => {
     const requiredCredits = videoDuration === '1min' ? 50 : (videoDuration === '32sec' ? 30 : (videoDuration === '12sec' ? 15 : 10));
     
+    requestInProgressRef.current = false;
     setShowModal(false);
     setIsGenerating(false);
     
