@@ -8,16 +8,7 @@ interface WebhookStatus {
 }
 
 const WEBHOOKS = [
-  'https://ai.kpstructures.com/webhook/53a55200-fb2d-4dec-88e3-58611d7ee1ed',
-  'https://ai.kpstructures.com/webhook/8411be6e-e53b-4f0c-94ff-b52f9a2c7140',
-  'https://ai.kpstructures.com/webhook/52e57bd2-9c30-4857-86ea-6973ed248a43',
-  'https://ai.kpstructures.com/webhook/46b3c6ba-0c05-43f2-af90-36501dee166e',
-  'https://ai.kpstructures.com/webhook/e7203059-15ce-48d5-ab05-df32c3bf8db3',
-  'https://ai.kpstructures.com/webhook/7cadd6a6-0dde-4783-bc93-1e0141b84d00',
-  'https://ai.kpstructures.com/webhook/5801fdbd-1945-4222-98bc-490e6e20a195',
-  'https://ai.kpstructures.com/webhook/c4c539b6-0f23-4fdb-8017-51ffa08a0107',
-  'https://ai.kpstructures.com/webhook/45d6312d-776d-4df5-9fdc-e95c0b7d022d',
-  'https://ai.kpstructures.com/webhook/a5617778-e1ef-4e1e-892f-05b8c79e23d3'
+  'https://ai.kpstructures.com/webhook/2695086f-f30a-4bd5-92cb-155600f4e170'
 ];
 
 export const useWebhookLoadBalancer = () => {
