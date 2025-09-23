@@ -11,6 +11,7 @@ import { toast } from "@/hooks/use-toast";
 import { VideoGenerationModal } from './VideoGenerationModal';
 import { useWebhookLoadBalancer } from "@/hooks/useWebhookLoadBalancer";
 import { use12secWebhookLoadBalancer } from "@/hooks/use12secWebhookLoadBalancer";
+import { use8secWebhookLoadBalancer } from "@/hooks/use8secWebhookLoadBalancer";
 
 
 interface UserProfile {
@@ -32,8 +33,9 @@ export const VideoGenerator: React.FC = () => {
   const [hasBetaAccess, setHasBetaAccess] = useState<boolean>(false);
   const [has1minBetaAccess, setHas1minBetaAccess] = useState<boolean>(false);
   const [showBetaDialog, setShowBetaDialog] = useState(false);
-  const { getAvailableWebhook, markWebhookActive, markWebhookInactive, isServerOverloaded } = useWebhookLoadBalancer();
+  const { getAvailableWebhook: get32secAvailableWebhook, markWebhookActive: mark32secWebhookActive, markWebhookInactive: mark32secWebhookInactive, isServerOverloaded: is32secServerOverloaded } = useWebhookLoadBalancer();
   const { getAvailableWebhook: get12secAvailableWebhook, releaseWebhook: release12secWebhook, getWebhookStats: get12secWebhookStats } = use12secWebhookLoadBalancer();
+  const { getAvailableWebhook: get8secAvailableWebhook, markWebhookActive: mark8secWebhookActive, releaseWebhook: release8secWebhook, getWebhookStats: get8secWebhookStats } = use8secWebhookLoadBalancer();
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const requestInProgressRef = useRef<boolean>(false);
@@ -380,7 +382,9 @@ export const VideoGenerator: React.FC = () => {
       }
     } else if (videoDuration === '8sec') {
       // Check server capacity for 8sec
-      if (isServerOverloaded()) {
+      const stats = get8secWebhookStats();
+      
+      if (stats.isServerOverloaded) {
         toast({
           title: "Server Overloaded",
           description: "All video generation slots are currently busy. Please try again in 5 minutes.",
@@ -492,16 +496,16 @@ export const VideoGenerator: React.FC = () => {
         }
         webhookUrl = availableWebhook;
       } else {
-        const availableWebhook = getAvailableWebhook();
+        const availableWebhook = get8secAvailableWebhook();
         if (!availableWebhook) {
           throw new Error('No available webhook for 8sec generation');
         }
         webhookUrl = availableWebhook;
       }
 
-      // Mark webhook as active for load balancing (for 8sec only, 12sec managed internally)
+      // Mark webhook as active for load balancing
       if (videoDuration === '8sec' && generationId) {
-        markWebhookActive(webhookUrl, generationId);
+        mark8secWebhookActive(webhookUrl, generationId);
       }
 
       // Send to webhook
@@ -563,7 +567,7 @@ export const VideoGenerator: React.FC = () => {
         variant: "destructive",
       });
     }
-  }, [user, videoDuration, selectedImage, caption, detailedDescription, userCredits, getAvailableWebhook, get12secAvailableWebhook, markWebhookActive, isServerOverloaded, get12secWebhookStats]);
+  }, [user, videoDuration, selectedImage, caption, detailedDescription, userCredits, get8secAvailableWebhook, get12secAvailableWebhook, mark8secWebhookActive, get8secWebhookStats]);
 
   // Handle modal completion
   const handleModalComplete = () => {
