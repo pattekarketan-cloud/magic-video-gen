@@ -8,7 +8,16 @@ const corsHeaders = {
 };
 
 const WEBHOOKS = [
-  'https://ai.kpstructures.com/webhook/2695086f-f30a-4bd5-92cb-155600f4e170'
+  'https://ai.kpstructures.com/webhook/279f7931-7eae-4098-a1ea-ff3c2a045122',
+  'https://ai.kpstructures.com/webhook/53a55200-fb2d-4dec-88e3-58611d7ee1ed',
+  'https://ai.kpstructures.com/webhook/c8354ef7-d6b5-4b7d-ad7f-8733ef7e956e',
+  'https://ai.kpstructures.com/webhook/5a0bc10c-17e8-4ea5-a38b-1c49d6ab00ec',
+  'https://ai.kpstructures.com/webhook/cfb50916-a26d-497d-b84f-e45fd2036511',
+  'https://ai.kpstructures.com/webhook/5dcf7abb-6681-4968-bf5f-517f9d4f41e9',
+  'https://ai.kpstructures.com/webhook/a5740d6c-dbaf-4878-9e65-68001b2e66dd',
+  'https://ai.kpstructures.com/webhook/d96e68d2-c10c-4061-a7bd-8db47b76f932',
+  'https://ai.kpstructures.com/webhook/9e9dcabc-47d1-426b-b2c7-5f4c090be1ef',
+  'https://ai.kpstructures.com/webhook/2efd74ba-45ef-481e-8917-75830c952b6c'
 ];
 
 // Initialize Supabase client

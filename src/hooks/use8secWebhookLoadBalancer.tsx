@@ -9,16 +9,16 @@ interface WebhookStatus {
 
 // 8-second video generation webhooks
 const WEBHOOKS = [
-  'https://ai.kpstructures.com/webhook/8411be6e-e53b-4f0c-94ff-b52f9a2c7140',
-  'https://ai.kpstructures.com/webhook/52e57bd2-9c30-4857-86ea-6973ed248a43',
-  'https://ai.kpstructures.com/webhook/46b3c6ba-0c05-43f2-af90-36501dee166e',
-  'https://ai.kpstructures.com/webhook/e7203059-15ce-48d5-ab05-df32c3bf8db3',
-  'https://ai.kpstructures.com/webhook/7cadd6a6-0dde-4783-bc93-1e0141b84d00',
-  'https://ai.kpstructures.com/webhook/5801fdbd-1945-4222-98bc-490e6e20a195',
-  'https://ai.kpstructures.com/webhook/c4c539b6-0f23-4fdb-8017-51ffa08a0107',
-  'https://ai.kpstructures.com/webhook/45d6312d-776d-4df5-9fdc-e95c0b7d022d',
-  'https://ai.kpstructures.com/webhook/a5617778-e1ef-4e1e-892f-05b8c79e23d3',
-  'https://ai.kpstructures.com/webhook/53a55200-fb2d-4dec-88e3-58611d7ee1ed'
+  'https://ai.kpstructures.com/webhook/279f7931-7eae-4098-a1ea-ff3c2a045122',
+  'https://ai.kpstructures.com/webhook/53a55200-fb2d-4dec-88e3-58611d7ee1ed',
+  'https://ai.kpstructures.com/webhook/c8354ef7-d6b5-4b7d-ad7f-8733ef7e956e',
+  'https://ai.kpstructures.com/webhook/5a0bc10c-17e8-4ea5-a38b-1c49d6ab00ec',
+  'https://ai.kpstructures.com/webhook/cfb50916-a26d-497d-b84f-e45fd2036511',
+  'https://ai.kpstructures.com/webhook/5dcf7abb-6681-4968-bf5f-517f9d4f41e9',
+  'https://ai.kpstructures.com/webhook/a5740d6c-dbaf-4878-9e65-68001b2e66dd',
+  'https://ai.kpstructures.com/webhook/d96e68d2-c10c-4061-a7bd-8db47b76f932',
+  'https://ai.kpstructures.com/webhook/9e9dcabc-47d1-426b-b2c7-5f4c090be1ef',
+  'https://ai.kpstructures.com/webhook/2efd74ba-45ef-481e-8917-75830c952b6c'
 ];
 
 export const use8secWebhookLoadBalancer = () => {
