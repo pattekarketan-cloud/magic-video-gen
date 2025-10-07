@@ -11,13 +11,14 @@ import { toast } from "@/hooks/use-toast";
 import { VideoGenerationModal } from './VideoGenerationModal';
 import { useWebhookLoadBalancer } from "@/hooks/useWebhookLoadBalancer";
 import { use8secWebhookLoadBalancer } from "@/hooks/use8secWebhookLoadBalancer";
+import { use10secWebhookLoadBalancer } from "@/hooks/use10secWebhookLoadBalancer";
 
 
 interface UserProfile {
   credits: number;
 }
 
-type VideoDuration = '8sec' | '32sec' | null;
+type VideoDuration = '8sec' | '10sec' | '30sec' | null;
 
 export const VideoGenerator: React.FC = () => {
   const { user } = useAuth();
@@ -29,42 +30,43 @@ export const VideoGenerator: React.FC = () => {
   const [showModal, setShowModal] = useState(false);
   const [currentGenerationId, setCurrentGenerationId] = useState<string | null>(null);
   const [videoDuration, setVideoDuration] = useState<VideoDuration>(null);
-  const { getAvailableWebhook: get32secAvailableWebhook, markWebhookActive: mark32secWebhookActive, markWebhookInactive: mark32secWebhookInactive, isServerOverloaded: is32secServerOverloaded } = useWebhookLoadBalancer();
+  const { getAvailableWebhook: get30secAvailableWebhook, markWebhookActive: mark30secWebhookActive, markWebhookInactive: mark30secWebhookInactive, isServerOverloaded: is30secServerOverloaded } = useWebhookLoadBalancer();
   const { getAvailableWebhook: get8secAvailableWebhook, markWebhookActive: mark8secWebhookActive, releaseWebhook: release8secWebhook, getWebhookStats: get8secWebhookStats } = use8secWebhookLoadBalancer();
+  const { getAvailableWebhook: get10secAvailableWebhook, markWebhookActive: mark10secWebhookActive, releaseWebhook: release10secWebhook, getWebhookStats: get10secWebhookStats } = use10secWebhookLoadBalancer();
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const requestInProgressRef = useRef<boolean>(false);
   const lastRequestTimeRef = useRef<number>(0);
   
 
-  // Check 32sec server status only when needed
-  const check32secServerAvailability = async () => {
+  // Check 30sec server status only when needed
+  const check30secServerAvailability = async () => {
     try {
-      // Check specifically for 32sec generations that are pending
+      // Check specifically for 30sec generations that are pending
       const { data: activeGenerations, error } = await supabase
         .from('video_generations')
         .select('id, created_at, image_url')
         .eq('status', 'pending')
-        .like('image_url', '32sec%') // Only check 32sec generations
+        .like('image_url', '30sec%') // Only check 30sec generations
         .gte('created_at', new Date(Date.now() - 15 * 60 * 1000).toISOString()) // Last 15 minutes
         .order('created_at', { ascending: false });
 
       if (error) {
-        console.error('Error checking 32sec server status:', error);
+        console.error('Error checking 30sec server status:', error);
         return true; // Allow generation if we can't check
       }
 
-      // Check if there are any 32sec pending generations in last 15 minutes
-      const has32secPending = activeGenerations && activeGenerations.length > 0;
+      // Check if there are any 30sec pending generations in last 15 minutes
+      const has30secPending = activeGenerations && activeGenerations.length > 0;
       
-      console.log('32sec server check:', {
-        pending32secCount: activeGenerations?.length || 0,
-        isAvailable: !has32secPending
+      console.log('30sec server check:', {
+        pending30secCount: activeGenerations?.length || 0,
+        isAvailable: !has30secPending
       });
 
-      return !has32secPending;
+      return !has30secPending;
     } catch (error) {
-      console.error('Error checking 32sec server availability:', error);
+      console.error('Error checking 30sec server availability:', error);
       return true; // Allow generation if we can't check
     }
   };
@@ -242,7 +244,7 @@ export const VideoGenerator: React.FC = () => {
       return;
     }
 
-    const requiredCredits = videoDuration === '32sec' ? 30 : 10;
+    const requiredCredits = videoDuration === '30sec' ? 30 : 10;
     
     if (userCredits < requiredCredits) {
       toast({
@@ -254,8 +256,8 @@ export const VideoGenerator: React.FC = () => {
     }
 
     // Check server availability if needed
-    if (videoDuration === '32sec') {
-      const isServerAvailable = await check32secServerAvailability();
+    if (videoDuration === '30sec') {
+      const isServerAvailable = await check30secServerAvailability();
       if (!isServerAvailable) {
         toast({
           title: "Server Busy",
@@ -267,6 +269,18 @@ export const VideoGenerator: React.FC = () => {
     } else if (videoDuration === '8sec') {
       // Check server capacity for 8sec
       const stats = get8secWebhookStats();
+      
+      if (stats.isServerOverloaded) {
+        toast({
+          title: "Server Overloaded",
+          description: "All video generation slots are currently busy. Please try again in 5 minutes.",
+          variant: "destructive",
+        });
+        return;
+      }
+    } else if (videoDuration === '10sec') {
+      // Check server capacity for 10sec
+      const stats = get10secWebhookStats();
       
       if (stats.isServerOverloaded) {
         toast({
@@ -369,8 +383,14 @@ export const VideoGenerator: React.FC = () => {
 
       // Choose webhook based on duration
       let webhookUrl: string;
-      if (videoDuration === '32sec') {
+      if (videoDuration === '30sec') {
         webhookUrl = 'https://ai.kpstructures.com/webhook/2695086f-f30a-4bd5-92cb-155600f4e170';
+      } else if (videoDuration === '10sec') {
+        const availableWebhook = get10secAvailableWebhook();
+        if (!availableWebhook) {
+          throw new Error('No available webhook for 10sec generation');
+        }
+        webhookUrl = availableWebhook;
       } else {
         const availableWebhook = get8secAvailableWebhook();
         if (!availableWebhook) {
@@ -382,6 +402,8 @@ export const VideoGenerator: React.FC = () => {
       // Mark webhook as active for load balancing
       if (videoDuration === '8sec' && generationId) {
         mark8secWebhookActive(webhookUrl, generationId);
+      } else if (videoDuration === '10sec' && generationId) {
+        mark10secWebhookActive(webhookUrl, generationId);
       }
 
       // Send to webhook
@@ -389,7 +411,7 @@ export const VideoGenerator: React.FC = () => {
       const webhookResponse = await fetch(webhookUrl, {
         method: 'POST',
         body: formData,
-        headers: videoDuration === '8sec' ? {
+        headers: (videoDuration === '8sec' || videoDuration === '10sec') ? {
           'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRmb3RuZHp1aHJkd3Bnd3RzcG1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc2OTA1MTIsImV4cCI6MjA3MzI2NjUxMn0.v0ufoWjHzmr6VQCoXxFm_6knzVNQUfb6h1k3HeJ6Evg`,
         } : undefined,
       });
@@ -443,7 +465,7 @@ export const VideoGenerator: React.FC = () => {
         variant: "destructive",
       });
     }
-  }, [user, videoDuration, selectedImage, caption, detailedDescription, userCredits, get8secAvailableWebhook, mark8secWebhookActive, get8secWebhookStats]);
+  }, [user, videoDuration, selectedImage, caption, detailedDescription, userCredits, get8secAvailableWebhook, mark8secWebhookActive, get8secWebhookStats, get10secAvailableWebhook, mark10secWebhookActive, get10secWebhookStats]);
 
   // Handle modal completion
   const handleModalComplete = () => {
@@ -467,7 +489,7 @@ export const VideoGenerator: React.FC = () => {
 
   // Handle modal failure (only when workflow actually fails)
   const handleModalFailed = async () => {
-    const requiredCredits = videoDuration === '32sec' ? 30 : 10;
+    const requiredCredits = videoDuration === '30sec' ? 30 : 10;
     
     requestInProgressRef.current = false;
     setShowModal(false);
@@ -505,7 +527,7 @@ export const VideoGenerator: React.FC = () => {
         userId={user?.id || ''}
         onComplete={handleModalComplete}
         onFailed={handleModalFailed}
-        maxDuration={videoDuration === '32sec' ? 900 : 600} // 15 minutes for 32sec, 10 minutes for 8sec
+        maxDuration={videoDuration === '30sec' ? 900 : 600} // 15 minutes for 30sec, 10 minutes for 8sec/10sec
         videoDuration={videoDuration}
       />
       
@@ -519,8 +541,9 @@ export const VideoGenerator: React.FC = () => {
             </div>
             <p className="text-xs text-muted-foreground mt-1">
               {!videoDuration ? 'Select a duration to see cost' :
-               videoDuration === '8sec' ? 'Each 8-second video costs 10 credits' : 
-               'Each 32-second video costs 30 credits'}
+               videoDuration === '8sec' ? 'Each 8-second video costs 10 credits' :
+               videoDuration === '10sec' ? 'Each 10-second video costs 10 credits' : 
+               'Each 30-second video costs 30 credits'}
             </p>
           </div>
         )}
@@ -528,7 +551,7 @@ export const VideoGenerator: React.FC = () => {
         {/* Video Duration Selection - Moved to top */}
         <div className="mb-6">
           <h3 className="text-lg font-semibold text-foreground mb-4">Video Duration</h3>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-3 gap-4">
             <button
               type="button"
               onClick={() => setVideoDuration('8sec')}
@@ -554,9 +577,9 @@ export const VideoGenerator: React.FC = () => {
             
             <button
               type="button"
-              onClick={() => setVideoDuration('32sec')}
+              onClick={() => setVideoDuration('10sec')}
               className={`p-4 rounded-xl border-2 transition-all ${
-                videoDuration === '32sec'
+                videoDuration === '10sec'
                   ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
                   : 'border-border hover:border-primary/50 bg-card'
               }`}
@@ -564,7 +587,26 @@ export const VideoGenerator: React.FC = () => {
               <div className="text-center">
                 <div className="flex items-center justify-center gap-1 mb-1">
                   <Clock className="h-5 w-5 text-primary" />
-                  <span className="font-semibold">32 Seconds</span>
+                  <span className="font-semibold">10 Seconds</span>
+                </div>
+                <p className="text-sm text-muted-foreground">10 Credits</p>
+                <p className="text-sm text-muted-foreground mt-1">Balanced</p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setVideoDuration('30sec')}
+              className={`p-4 rounded-xl border-2 transition-all ${
+                videoDuration === '30sec'
+                  ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
+                  : 'border-border hover:border-primary/50 bg-card'
+              }`}
+            >
+              <div className="text-center">
+                <div className="flex items-center justify-center gap-1 mb-1">
+                  <Clock className="h-5 w-5 text-primary" />
+                  <span className="font-semibold">30 Seconds</span>
                 </div>
                 <p className="text-sm text-muted-foreground">30 Credits</p>
                 <p className="text-sm text-muted-foreground mt-1">Detailed & Long</p>
@@ -650,7 +692,7 @@ export const VideoGenerator: React.FC = () => {
 
           {/* Caption and Detailed Description Section */}
           <div className="space-y-4">
-            {videoDuration === '32sec' ? (
+            {videoDuration === '30sec' ? (
               <Tabs defaultValue="caption" className="space-y-4">
                 <TabsList className="grid w-full grid-cols-2">
                   <TabsTrigger value="caption">Video Caption</TabsTrigger>
@@ -746,7 +788,7 @@ export const VideoGenerator: React.FC = () => {
           <Button
             onClick={handleGenerate}
             disabled={!user || !selectedImage || !caption.trim() || !videoDuration ||
-              userCredits < (videoDuration === '32sec' ? 30 : 10) || 
+              userCredits < (videoDuration === '30sec' ? 30 : 10) || 
               isGenerating}
             size="lg"
             className="px-12 py-6 text-lg font-semibold"
@@ -757,7 +799,7 @@ export const VideoGenerator: React.FC = () => {
                 Generating Video...
               </>
             ) : (
-              <>Generate Video {videoDuration ? `(${videoDuration === '32sec' ? '30' : '10'} Credits)` : ''}</>
+              <>Generate Video {videoDuration ? `(${videoDuration === '30sec' ? '30' : '10'} Credits)` : ''}</>
             )}
           </Button>
         </div>
@@ -770,10 +812,10 @@ export const VideoGenerator: React.FC = () => {
           </div>
         )}
 
-        {user && videoDuration && userCredits < (videoDuration === '32sec' ? 30 : 10) && (
+        {user && videoDuration && userCredits < (videoDuration === '30sec' ? 30 : 10) && (
           <div className="mt-4 text-center">
             <p className="text-sm text-muted-foreground">
-              You need at least {videoDuration === '32sec' ? 30 : 10} credits to generate a {videoDuration} video
+              You need at least {videoDuration === '30sec' ? 30 : 10} credits to generate a {videoDuration} video
             </p>
           </div>
         )}
