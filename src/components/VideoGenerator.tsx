@@ -4,13 +4,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Upload, Image as ImageIcon, Loader2, Clock, Users, MessageCircle } from 'lucide-react';
+import { Upload, Image as ImageIcon, Loader2, Clock } from 'lucide-react';
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from "@/hooks/use-toast";
 import { VideoGenerationModal } from './VideoGenerationModal';
 import { useWebhookLoadBalancer } from "@/hooks/useWebhookLoadBalancer";
-import { use12secWebhookLoadBalancer } from "@/hooks/use12secWebhookLoadBalancer";
 import { use8secWebhookLoadBalancer } from "@/hooks/use8secWebhookLoadBalancer";
 
 
@@ -18,7 +17,7 @@ interface UserProfile {
   credits: number;
 }
 
-type VideoDuration = '8sec' | '12sec' | '32sec' | '1min' | null;
+type VideoDuration = '8sec' | '32sec' | null;
 
 export const VideoGenerator: React.FC = () => {
   const { user } = useAuth();
@@ -30,11 +29,7 @@ export const VideoGenerator: React.FC = () => {
   const [showModal, setShowModal] = useState(false);
   const [currentGenerationId, setCurrentGenerationId] = useState<string | null>(null);
   const [videoDuration, setVideoDuration] = useState<VideoDuration>(null);
-  const [hasBetaAccess, setHasBetaAccess] = useState<boolean>(false);
-  const [has1minBetaAccess, setHas1minBetaAccess] = useState<boolean>(false);
-  const [showBetaDialog, setShowBetaDialog] = useState(false);
   const { getAvailableWebhook: get32secAvailableWebhook, markWebhookActive: mark32secWebhookActive, markWebhookInactive: mark32secWebhookInactive, isServerOverloaded: is32secServerOverloaded } = useWebhookLoadBalancer();
-  const { getAvailableWebhook: get12secAvailableWebhook, releaseWebhook: release12secWebhook, getWebhookStats: get12secWebhookStats } = use12secWebhookLoadBalancer();
   const { getAvailableWebhook: get8secAvailableWebhook, markWebhookActive: mark8secWebhookActive, releaseWebhook: release8secWebhook, getWebhookStats: get8secWebhookStats } = use8secWebhookLoadBalancer();
   
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -74,71 +69,10 @@ export const VideoGenerator: React.FC = () => {
     }
   };
 
-  // Check if user has beta access for 32sec videos
-  const checkBetaAccess = async () => {
-    if (!user?.email) {
-      setHasBetaAccess(false);
-      return;
-    }
-
-    try {
-      const { data, error } = await supabase
-        .from('beta_users_32sec')
-        .select('id')
-        .eq('email', user.email)
-        .single();
-
-      if (error && error.code !== 'PGRST116') { // PGRST116 is "not found" error
-        console.error('Error checking beta access:', error);
-        setHasBetaAccess(false);
-        return;
-      }
-
-      setHasBetaAccess(!!data);
-      console.log('Beta access check:', { email: user.email, hasBetaAccess: !!data });
-    } catch (error) {
-      console.error('Error in checkBetaAccess:', error);
-      setHasBetaAccess(false);
-    }
-  };
-
-  // Check if user has beta access for 1min videos
-  const check1minBetaAccess = async () => {
-    if (!user?.email) {
-      setHas1minBetaAccess(false);
-      return;
-    }
-
-    try {
-      const { data, error } = await supabase
-        .from('beta_users_1min')
-        .select('id')
-        .eq('email', user.email)
-        .single();
-
-      if (error && error.code !== 'PGRST116') { // PGRST116 is "not found" error
-        console.error('Error checking 1min beta access:', error);
-        setHas1minBetaAccess(false);
-        return;
-      }
-
-      setHas1minBetaAccess(!!data);
-      console.log('1min Beta access check:', { email: user.email, has1minBetaAccess: !!data });
-    } catch (error) {
-      console.error('Error in check1minBetaAccess:', error);
-      setHas1minBetaAccess(false);
-    }
-  };
-
-  // Fetch user credits and check beta access on mount and when user changes
+  // Fetch user credits on mount and when user changes
   useEffect(() => {
     if (user) {
       fetchUserCredits();
-      checkBetaAccess();
-      check1minBetaAccess();
-    } else {
-      setHasBetaAccess(false);
-      setHas1minBetaAccess(false);
     }
   }, [user]);
 
@@ -258,41 +192,6 @@ export const VideoGenerator: React.FC = () => {
     }
   };
 
-  // Handle 32sec button click with beta access check
-  const handle32secClick = () => {
-    if (!user) {
-      toast({
-        title: "Authentication Required",
-        description: "Please sign in to generate videos",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (hasBetaAccess) {
-      setVideoDuration('32sec');
-    } else {
-      setShowBetaDialog(true);
-    }
-  };
-
-  // Handle 1min button click with beta access check
-  const handle1minClick = () => {
-    if (!user) {
-      toast({
-        title: "Authentication Required",
-        description: "Please sign in to generate videos",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (has1minBetaAccess) {
-      setVideoDuration('1min');
-    } else {
-      setShowBetaDialog(true);
-    }
-  };
 
   const handleGenerate = useCallback(async () => {
     console.log('Generate button clicked');
@@ -343,7 +242,7 @@ export const VideoGenerator: React.FC = () => {
       return;
     }
 
-    const requiredCredits = videoDuration === '1min' ? 50 : (videoDuration === '32sec' ? 30 : (videoDuration === '12sec' ? 15 : 10));
+    const requiredCredits = videoDuration === '32sec' ? 30 : 10;
     
     if (userCredits < requiredCredits) {
       toast({
@@ -361,21 +260,6 @@ export const VideoGenerator: React.FC = () => {
         toast({
           title: "Server Busy",
           description: "Server full with other your request please try again after 10 min",
-          variant: "destructive",
-        });
-        return;
-      }
-    } else if (videoDuration === '1min') {
-      // For 1min videos, we use a dedicated webhook so no server overload check needed
-      // but you could add specific checks here if needed in the future
-    } else if (videoDuration === '12sec') {
-      // Check server capacity and get webhook for 12sec
-      const stats = get12secWebhookStats();
-      
-      if (stats.isServerOverloaded) {
-        toast({
-          title: "Server Overloaded",
-          description: "All video generation slots are currently busy. Please try again in 5 minutes.",
           variant: "destructive",
         });
         return;
@@ -485,16 +369,8 @@ export const VideoGenerator: React.FC = () => {
 
       // Choose webhook based on duration
       let webhookUrl: string;
-      if (videoDuration === '1min') {
-        webhookUrl = 'https://ai.kpstructures.com/webhook/53a55200-fb2d-4dec-88e3-58611d7ee1ed';
-      } else if (videoDuration === '32sec') {
+      if (videoDuration === '32sec') {
         webhookUrl = 'https://ai.kpstructures.com/webhook/2695086f-f30a-4bd5-92cb-155600f4e170';
-      } else if (videoDuration === '12sec') {
-        const availableWebhook = get12secAvailableWebhook();
-        if (!availableWebhook) {
-          throw new Error('No available webhook for 12sec generation');
-        }
-        webhookUrl = availableWebhook;
       } else {
         const availableWebhook = get8secAvailableWebhook();
         if (!availableWebhook) {
@@ -567,7 +443,7 @@ export const VideoGenerator: React.FC = () => {
         variant: "destructive",
       });
     }
-  }, [user, videoDuration, selectedImage, caption, detailedDescription, userCredits, get8secAvailableWebhook, get12secAvailableWebhook, mark8secWebhookActive, get8secWebhookStats]);
+  }, [user, videoDuration, selectedImage, caption, detailedDescription, userCredits, get8secAvailableWebhook, mark8secWebhookActive, get8secWebhookStats]);
 
   // Handle modal completion
   const handleModalComplete = () => {
@@ -591,7 +467,7 @@ export const VideoGenerator: React.FC = () => {
 
   // Handle modal failure (only when workflow actually fails)
   const handleModalFailed = async () => {
-    const requiredCredits = videoDuration === '1min' ? 50 : (videoDuration === '32sec' ? 30 : (videoDuration === '12sec' ? 15 : 10));
+    const requiredCredits = videoDuration === '32sec' ? 30 : 10;
     
     requestInProgressRef.current = false;
     setShowModal(false);
@@ -621,38 +497,6 @@ export const VideoGenerator: React.FC = () => {
 
   return (
     <div className="w-full space-y-6">
-      {/* Beta Access Dialog */}
-      <Dialog open={showBetaDialog} onOpenChange={setShowBetaDialog}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Users className="h-5 w-5 text-primary" />
-              Beta Feature Access
-            </DialogTitle>
-            <DialogDescription className="space-y-3 pt-2">
-              <p className="text-base">
-                This model is currently available for beta users only.
-              </p>
-              <p className="text-sm">
-                Get beta user access from admin by contacting on WhatsApp support:
-              </p>
-              <div className="flex items-center gap-2 p-3 bg-primary/10 rounded-lg">
-                <MessageCircle className="h-4 w-4 text-primary" />
-                <span className="font-semibold text-primary">9561620042</span>
-              </div>
-              <p className="text-xs text-muted-foreground italic">
-                Access for all users will be enabled in few days.
-              </p>
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex justify-end gap-2 pt-4">
-            <Button variant="outline" onClick={() => setShowBetaDialog(false)}>
-              Close
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
       {/* Video Generation Modal */}
       <VideoGenerationModal
         isOpen={showModal}
@@ -661,7 +505,7 @@ export const VideoGenerator: React.FC = () => {
         userId={user?.id || ''}
         onComplete={handleModalComplete}
         onFailed={handleModalFailed}
-        maxDuration={videoDuration === '1min' ? 1200 : (videoDuration === '32sec' ? 900 : 600)} // 20 minutes for 1min, 15 minutes for 32sec, 10 minutes for 8sec
+        maxDuration={videoDuration === '32sec' ? 900 : 600} // 15 minutes for 32sec, 10 minutes for 8sec
         videoDuration={videoDuration}
       />
       
@@ -676,9 +520,7 @@ export const VideoGenerator: React.FC = () => {
             <p className="text-xs text-muted-foreground mt-1">
               {!videoDuration ? 'Select a duration to see cost' :
                videoDuration === '8sec' ? 'Each 8-second video costs 10 credits' : 
-               videoDuration === '12sec' ? 'Each 12-second video costs 15 credits' :
-               videoDuration === '32sec' ? 'Each 32-second video costs 30 credits' :
-               'Each 1-minute video costs 50 credits'}
+               'Each 32-second video costs 30 credits'}
             </p>
           </div>
         )}
@@ -686,54 +528,34 @@ export const VideoGenerator: React.FC = () => {
         {/* Video Duration Selection - Moved to top */}
         <div className="mb-6">
           <h3 className="text-lg font-semibold text-foreground mb-4">Video Duration</h3>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 gap-4">
             <button
               type="button"
               onClick={() => setVideoDuration('8sec')}
-              className={`relative p-3 rounded-xl border-2 transition-all ${
+              className={`relative p-4 rounded-xl border-2 transition-all ${
                 videoDuration === '8sec'
                   ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
                   : 'border-border hover:border-primary/50 bg-card'
               }`}
             >
-              <div className="absolute top-1 right-1 text-sm">
+              <div className="absolute top-2 right-2 text-lg">
                 ⚡
               </div>
               <div className="text-center">
                 <div className="flex items-center justify-center gap-1 mb-1">
-                  <Clock className="h-4 w-4 text-primary" />
-                  <span className="font-semibold text-sm">8 Seconds</span>
+                  <Clock className="h-5 w-5 text-primary" />
+                  <span className="font-semibold">8 Seconds</span>
                 </div>
-                <p className="text-xs text-muted-foreground">10 Credits</p>
-                <p className="text-xs text-muted-foreground mt-0.5">Quick & Fast</p>
-                <p className="text-xs text-muted-foreground">(recommended)</p>
+                <p className="text-sm text-muted-foreground">10 Credits</p>
+                <p className="text-sm text-muted-foreground mt-1">Quick & Fast</p>
+                <p className="text-sm text-muted-foreground font-medium">(recommended)</p>
               </div>
             </button>
             
             <button
               type="button"
-              onClick={() => setVideoDuration('12sec')}
-              className={`p-3 rounded-xl border-2 transition-all ${
-                videoDuration === '12sec'
-                  ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
-                  : 'border-border hover:border-primary/50 bg-card'
-              }`}
-            >
-              <div className="text-center">
-                <div className="flex items-center justify-center gap-1 mb-1">
-                  <Clock className="h-4 w-4 text-primary" />
-                  <span className="font-semibold text-sm">12 Seconds</span>
-                </div>
-                <p className="text-xs text-muted-foreground">15 Credits</p>
-                <p className="text-xs text-muted-foreground mt-0.5">Medium Length</p>
-                <p className="text-xs text-muted-foreground">(no audio, only visuals)</p>
-              </div>
-            </button>
-            
-            <button
-              type="button"
-              onClick={handle32secClick}
-              className={`p-3 rounded-xl border-2 transition-all ${
+              onClick={() => setVideoDuration('32sec')}
+              className={`p-4 rounded-xl border-2 transition-all ${
                 videoDuration === '32sec'
                   ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
                   : 'border-border hover:border-primary/50 bg-card'
@@ -741,35 +563,13 @@ export const VideoGenerator: React.FC = () => {
             >
               <div className="text-center">
                 <div className="flex items-center justify-center gap-1 mb-1">
-                  <Clock className="h-4 w-4 text-primary" />
-                  <span className="font-semibold text-sm">32 Seconds</span>
+                  <Clock className="h-5 w-5 text-primary" />
+                  <span className="font-semibold">32 Seconds</span>
                 </div>
-                <p className="text-xs text-muted-foreground">30 Credits</p>
-                <p className="text-xs text-muted-foreground mt-0.5">Detailed & Long</p>
+                <p className="text-sm text-muted-foreground">30 Credits</p>
+                <p className="text-sm text-muted-foreground mt-1">Detailed & Long</p>
               </div>
             </button>
-            
-            <div className="relative">
-              <button
-                type="button"
-                disabled
-                className="p-3 rounded-xl border-2 border-border/50 bg-muted/30 text-muted-foreground cursor-not-allowed transition-all w-full opacity-60"
-              >
-                <div className="text-center">
-                  <div className="flex items-center justify-center gap-1 mb-1">
-                    <Clock className="h-4 w-4" />
-                    <span className="font-semibold text-sm">1 Minute</span>
-                  </div>
-                  <p className="text-xs opacity-80">50 Credits</p>
-                  <p className="text-xs opacity-80 mt-0.5">Premium & Extended</p>
-                </div>
-              </button>
-              <div className="absolute inset-0 flex items-center justify-center rounded-xl">
-                <span className="text-xs font-semibold text-primary px-3 py-1 bg-primary/20 rounded-lg border border-primary/30 shadow-sm backdrop-blur-sm">
-                  Coming Soon
-                </span>
-              </div>
-            </div>
           </div>
         </div>
 
@@ -850,7 +650,7 @@ export const VideoGenerator: React.FC = () => {
 
           {/* Caption and Detailed Description Section */}
           <div className="space-y-4">
-            {videoDuration === '32sec' || videoDuration === '1min' ? (
+            {videoDuration === '32sec' ? (
               <Tabs defaultValue="caption" className="space-y-4">
                 <TabsList className="grid w-full grid-cols-2">
                   <TabsTrigger value="caption">Video Caption</TabsTrigger>
@@ -946,7 +746,7 @@ export const VideoGenerator: React.FC = () => {
           <Button
             onClick={handleGenerate}
             disabled={!user || !selectedImage || !caption.trim() || !videoDuration ||
-              userCredits < (videoDuration === '1min' ? 50 : (videoDuration === '32sec' ? 30 : (videoDuration === '12sec' ? 15 : 10))) || 
+              userCredits < (videoDuration === '32sec' ? 30 : 10) || 
               isGenerating}
             size="lg"
             className="px-12 py-6 text-lg font-semibold"
@@ -957,7 +757,7 @@ export const VideoGenerator: React.FC = () => {
                 Generating Video...
               </>
             ) : (
-              <>Generate Video {videoDuration ? `(${videoDuration === '1min' ? '50' : (videoDuration === '32sec' ? '30' : (videoDuration === '12sec' ? '15' : '10'))} Credits)` : ''}</>
+              <>Generate Video {videoDuration ? `(${videoDuration === '32sec' ? '30' : '10'} Credits)` : ''}</>
             )}
           </Button>
         </div>
@@ -970,10 +770,10 @@ export const VideoGenerator: React.FC = () => {
           </div>
         )}
 
-        {user && videoDuration && userCredits < (videoDuration === '1min' ? 50 : (videoDuration === '32sec' ? 30 : (videoDuration === '12sec' ? 15 : 10))) && (
+        {user && videoDuration && userCredits < (videoDuration === '32sec' ? 30 : 10) && (
           <div className="mt-4 text-center">
             <p className="text-sm text-muted-foreground">
-              You need at least {videoDuration === '1min' ? 50 : (videoDuration === '32sec' ? 30 : (videoDuration === '12sec' ? 15 : 10))} credits to generate a {videoDuration} video
+              You need at least {videoDuration === '32sec' ? 30 : 10} credits to generate a {videoDuration} video
             </p>
           </div>
         )}
