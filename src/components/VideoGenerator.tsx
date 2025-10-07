@@ -30,6 +30,7 @@ export const VideoGenerator: React.FC = () => {
   const [showModal, setShowModal] = useState(false);
   const [currentGenerationId, setCurrentGenerationId] = useState<string | null>(null);
   const [videoDuration, setVideoDuration] = useState<VideoDuration>(null);
+  const [mode, setMode] = useState<'text' | 'image'>('text');
   const { getAvailableWebhook: get30secAvailableWebhook, markWebhookActive: mark30secWebhookActive, markWebhookInactive: mark30secWebhookInactive, isServerOverloaded: is30secServerOverloaded } = useWebhookLoadBalancer();
   const { getAvailableWebhook: get8secAvailableWebhook, markWebhookActive: mark8secWebhookActive, releaseWebhook: release8secWebhook, getWebhookStats: get8secWebhookStats } = use8secWebhookLoadBalancer();
   const { getAvailableWebhook: get10secAvailableWebhook, markWebhookActive: mark10secWebhookActive, releaseWebhook: release10secWebhook, getWebhookStats: get10secWebhookStats } = use10secWebhookLoadBalancer();
@@ -235,16 +236,28 @@ export const VideoGenerator: React.FC = () => {
       return;
     }
 
-    if (!selectedImage || !caption.trim()) {
-      toast({
-        title: "Missing Information",
-        description: "Please upload an image and enter a caption",
-        variant: "destructive",
-      });
-      return;
+    // Validate inputs based on mode
+    if (mode === 'image') {
+      if (!selectedImage || !caption.trim()) {
+        toast({
+          title: "Missing Information",
+          description: "Please upload an image and enter a caption",
+          variant: "destructive",
+        });
+        return;
+      }
+    } else {
+      if (!caption.trim()) {
+        toast({
+          title: "Missing Information",
+          description: "Please enter a caption",
+          variant: "destructive",
+        });
+        return;
+      }
     }
 
-    const requiredCredits = videoDuration === '30sec' ? 30 : 10;
+    const requiredCredits = videoDuration === '30sec' ? 30 : (videoDuration === '10sec' ? 2 : 10);
     
     if (userCredits < requiredCredits) {
       toast({
@@ -542,7 +555,7 @@ export const VideoGenerator: React.FC = () => {
             <p className="text-xs text-muted-foreground mt-1">
               {!videoDuration ? 'Select a duration to see cost' :
                videoDuration === '8sec' ? 'Each 8-second video costs 10 credits' :
-               videoDuration === '10sec' ? 'Each 10-second video costs 10 credits' : 
+               videoDuration === '10sec' ? 'Each 10-second video costs 2 credits' : 
                'Each 30-second video costs 30 credits'}
             </p>
           </div>
@@ -550,13 +563,63 @@ export const VideoGenerator: React.FC = () => {
 
         {/* Video Duration Selection - Moved to top */}
         <div className="mb-6">
-          <h3 className="text-lg font-semibold text-foreground mb-4">Video Duration</h3>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-foreground">Video Duration</h3>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant={mode === 'text' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => {
+                  setMode('text');
+                  setVideoDuration('10sec');
+                  setSelectedImage(null);
+                }}
+              >
+                Text to Video
+              </Button>
+              <Button
+                type="button"
+                variant={mode === 'image' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => {
+                  setMode('image');
+                  if (videoDuration === '10sec') {
+                    setVideoDuration('8sec');
+                  }
+                }}
+              >
+                Image to Video
+              </Button>
+            </div>
+          </div>
+          <div className={`grid ${mode === 'text' ? 'grid-cols-1 max-w-md mx-auto' : 'grid-cols-3'} gap-4`}>
+            {mode === 'image' && (
+              <button
+                type="button"
+                onClick={() => setVideoDuration('8sec')}
+                className={`p-4 rounded-xl border-2 transition-all ${
+                  videoDuration === '8sec'
+                    ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
+                    : 'border-border hover:border-primary/50 bg-card'
+                }`}
+              >
+                <div className="text-center">
+                  <div className="flex items-center justify-center gap-1 mb-1">
+                    <Clock className="h-5 w-5 text-primary" />
+                    <span className="font-semibold">8 Seconds</span>
+                  </div>
+                  <p className="text-sm text-muted-foreground">10 Credits</p>
+                  <p className="text-sm text-muted-foreground mt-1">Quick & Fast</p>
+                </div>
+              </button>
+            )}
+            
             <button
               type="button"
-              onClick={() => setVideoDuration('8sec')}
+              onClick={() => setVideoDuration('10sec')}
               className={`relative p-4 rounded-xl border-2 transition-all ${
-                videoDuration === '8sec'
+                videoDuration === '10sec'
                   ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
                   : 'border-border hover:border-primary/50 bg-card'
               }`}
@@ -567,58 +630,44 @@ export const VideoGenerator: React.FC = () => {
               <div className="text-center">
                 <div className="flex items-center justify-center gap-1 mb-1">
                   <Clock className="h-5 w-5 text-primary" />
-                  <span className="font-semibold">8 Seconds</span>
-                </div>
-                <p className="text-sm text-muted-foreground">10 Credits</p>
-                <p className="text-sm text-muted-foreground mt-1">Quick & Fast</p>
-                <p className="text-sm text-muted-foreground font-medium">(recommended)</p>
-              </div>
-            </button>
-            
-            <button
-              type="button"
-              onClick={() => setVideoDuration('10sec')}
-              className={`p-4 rounded-xl border-2 transition-all ${
-                videoDuration === '10sec'
-                  ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
-                  : 'border-border hover:border-primary/50 bg-card'
-              }`}
-            >
-              <div className="text-center">
-                <div className="flex items-center justify-center gap-1 mb-1">
-                  <Clock className="h-5 w-5 text-primary" />
                   <span className="font-semibold">10 Seconds</span>
                 </div>
-                <p className="text-sm text-muted-foreground">10 Credits</p>
+                <p className="text-sm text-muted-foreground">2 Credits</p>
                 <p className="text-sm text-muted-foreground mt-1">Balanced</p>
+                {mode === 'text' && (
+                  <p className="text-sm text-muted-foreground font-medium">(recommended)</p>
+                )}
               </div>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setVideoDuration('30sec')}
-              className={`p-4 rounded-xl border-2 transition-all ${
-                videoDuration === '30sec'
-                  ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
-                  : 'border-border hover:border-primary/50 bg-card'
-              }`}
-            >
-              <div className="text-center">
-                <div className="flex items-center justify-center gap-1 mb-1">
-                  <Clock className="h-5 w-5 text-primary" />
-                  <span className="font-semibold">30 Seconds</span>
+            {mode === 'image' && (
+              <button
+                type="button"
+                onClick={() => setVideoDuration('30sec')}
+                className={`p-4 rounded-xl border-2 transition-all ${
+                  videoDuration === '30sec'
+                    ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
+                    : 'border-border hover:border-primary/50 bg-card'
+                }`}
+              >
+                <div className="text-center">
+                  <div className="flex items-center justify-center gap-1 mb-1">
+                    <Clock className="h-5 w-5 text-primary" />
+                    <span className="font-semibold">30 Seconds</span>
+                  </div>
+                  <p className="text-sm text-muted-foreground">30 Credits</p>
+                  <p className="text-sm text-muted-foreground mt-1">Detailed & Long</p>
                 </div>
-                <p className="text-sm text-muted-foreground">30 Credits</p>
-                <p className="text-sm text-muted-foreground mt-1">Detailed & Long</p>
-              </div>
-            </button>
+              </button>
+            )}
           </div>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
-          {/* Image Upload Section */}
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-foreground">Upload Image</h3>
+        <div className={`grid gap-6 ${mode === 'text' ? 'md:grid-cols-1' : 'md:grid-cols-2'}`}>
+          {/* Image Upload Section - Only for Image to Video mode */}
+          {mode === 'image' && (
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold text-foreground">Upload Image</h3>
             
             <div 
               className="relative border-2 border-dashed border-border rounded-xl p-8 text-center hover:border-primary/50 transition-colors cursor-pointer group"
@@ -688,7 +737,8 @@ export const VideoGenerator: React.FC = () => {
                 </div>
               )}
             </div>
-          </div>
+            </div>
+          )}
 
           {/* Caption and Detailed Description Section */}
           <div className="space-y-4">
@@ -706,11 +756,11 @@ export const VideoGenerator: React.FC = () => {
                       onChange={(e) => setCaption(e.target.value)}
                       placeholder="Describe what you want to see in your video. Be creative and specific!"
                       className="min-h-[120px] resize-none"
-                      maxLength={500}
+                      maxLength={mode === 'image' ? 500 : 1000}
                     />
                     <div className="flex justify-between items-center text-xs text-muted-foreground">
                       <span>Tip: Be descriptive for better results</span>
-                      <span>{caption.length}/500</span>
+                      <span>{caption.length}/{mode === 'image' ? 500 : 1000}</span>
                     </div>
                   </div>
 
@@ -760,11 +810,11 @@ export const VideoGenerator: React.FC = () => {
                     onChange={(e) => setCaption(e.target.value)}
                     placeholder="Describe what you want to see in your video. Be creative and specific!"
                     className="min-h-[120px] resize-none"
-                    maxLength={500}
+                    maxLength={mode === 'image' ? 500 : 1000}
                   />
                   <div className="flex justify-between items-center text-xs text-muted-foreground">
                     <span>Tip: Be descriptive for better results</span>
-                    <span>{caption.length}/500</span>
+                    <span>{caption.length}/{mode === 'image' ? 500 : 1000}</span>
                   </div>
                 </div>
 
@@ -787,8 +837,8 @@ export const VideoGenerator: React.FC = () => {
         <div className="mt-8 flex justify-center">
           <Button
             onClick={handleGenerate}
-            disabled={!user || !selectedImage || !caption.trim() || !videoDuration ||
-              userCredits < (videoDuration === '30sec' ? 30 : 10) || 
+            disabled={!user || (mode === 'image' && !selectedImage) || !caption.trim() || !videoDuration ||
+              userCredits < (videoDuration === '30sec' ? 30 : (videoDuration === '10sec' ? 2 : 10)) || 
               isGenerating}
             size="lg"
             className="px-12 py-6 text-lg font-semibold"
@@ -799,7 +849,7 @@ export const VideoGenerator: React.FC = () => {
                 Generating Video...
               </>
             ) : (
-              <>Generate Video {videoDuration ? `(${videoDuration === '30sec' ? '30' : '10'} Credits)` : ''}</>
+              <>Generate Video {videoDuration ? `(${videoDuration === '30sec' ? '30' : (videoDuration === '10sec' ? '2' : '10')} Credits)` : ''}</>
             )}
           </Button>
         </div>
@@ -812,10 +862,10 @@ export const VideoGenerator: React.FC = () => {
           </div>
         )}
 
-        {user && videoDuration && userCredits < (videoDuration === '30sec' ? 30 : 10) && (
+        {user && videoDuration && userCredits < (videoDuration === '30sec' ? 30 : (videoDuration === '10sec' ? 2 : 10)) && (
           <div className="mt-4 text-center">
             <p className="text-sm text-muted-foreground">
-              You need at least {videoDuration === '30sec' ? 30 : 10} credits to generate a {videoDuration} video
+              You need at least {videoDuration === '30sec' ? 30 : (videoDuration === '10sec' ? 2 : 10)} credits to generate a {videoDuration} video
             </p>
           </div>
         )}
