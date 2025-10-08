@@ -31,6 +31,7 @@ export const VideoGenerator: React.FC = () => {
   const [currentGenerationId, setCurrentGenerationId] = useState<string | null>(null);
   const [videoDuration, setVideoDuration] = useState<VideoDuration>(null);
   const [mode, setMode] = useState<'text' | 'image'>('text');
+  const [aspectRatio, setAspectRatio] = useState<'9:16' | '16:9'>('9:16');
   const { getAvailableWebhook: get30secAvailableWebhook, markWebhookActive: mark30secWebhookActive, markWebhookInactive: mark30secWebhookInactive, isServerOverloaded: is30secServerOverloaded } = useWebhookLoadBalancer();
   const { getAvailableWebhook: get8secAvailableWebhook, markWebhookActive: mark8secWebhookActive, releaseWebhook: release8secWebhook, getWebhookStats: get8secWebhookStats } = use8secWebhookLoadBalancer();
   const { getAvailableWebhook: get10secAvailableWebhook, markWebhookActive: mark10secWebhookActive, releaseWebhook: release10secWebhook, getWebhookStats: get10secWebhookStats } = use10secWebhookLoadBalancer();
@@ -292,17 +293,9 @@ export const VideoGenerator: React.FC = () => {
         return;
       }
     } else if (videoDuration === '10sec') {
-      // Check server capacity for 10sec
-      const stats = get10secWebhookStats();
-      
-      if (stats.isServerOverloaded) {
-        toast({
-          title: "Server Overloaded",
-          description: "All video generation slots are currently busy. Please try again in 5 minutes.",
-          variant: "destructive",
-        });
-        return;
-      }
+      // For 10sec, use kie.ai - no server capacity check needed
+      await handleKieAiGeneration(requiredCredits);
+      return;
     }
 
     // Mark request as in progress immediately
@@ -398,13 +391,8 @@ export const VideoGenerator: React.FC = () => {
       let webhookUrl: string;
       if (videoDuration === '30sec') {
         webhookUrl = 'https://ai.kpstructures.com/webhook/2695086f-f30a-4bd5-92cb-155600f4e170';
-      } else if (videoDuration === '10sec') {
-        const availableWebhook = get10secAvailableWebhook();
-        if (!availableWebhook) {
-          throw new Error('No available webhook for 10sec generation');
-        }
-        webhookUrl = availableWebhook;
       } else {
+        // 8sec webhooks only
         const availableWebhook = get8secAvailableWebhook();
         if (!availableWebhook) {
           throw new Error('No available webhook for 8sec generation');
@@ -412,11 +400,9 @@ export const VideoGenerator: React.FC = () => {
         webhookUrl = availableWebhook;
       }
 
-      // Mark webhook as active for load balancing
+      // Mark webhook as active for load balancing (8sec only)
       if (videoDuration === '8sec' && generationId) {
         mark8secWebhookActive(webhookUrl, generationId);
-      } else if (videoDuration === '10sec' && generationId) {
-        mark10secWebhookActive(webhookUrl, generationId);
       }
 
       // Send to webhook
@@ -424,7 +410,7 @@ export const VideoGenerator: React.FC = () => {
       const webhookResponse = await fetch(webhookUrl, {
         method: 'POST',
         body: formData,
-        headers: (videoDuration === '8sec' || videoDuration === '10sec') ? {
+        headers: videoDuration === '8sec' ? {
           'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRmb3RuZHp1aHJkd3Bnd3RzcG1hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc2OTA1MTIsImV4cCI6MjA3MzI2NjUxMn0.v0ufoWjHzmr6VQCoXxFm_6knzVNQUfb6h1k3HeJ6Evg`,
         } : undefined,
       });
@@ -500,9 +486,114 @@ export const VideoGenerator: React.FC = () => {
     fetchUserCredits();
   };
 
+  // Handle kie.ai video generation (10sec only)
+  const handleKieAiGeneration = async (requiredCredits: number) => {
+    requestInProgressRef.current = true;
+    setIsGenerating(true);
+
+    try {
+      let imageUrl = '';
+      
+      // Upload image if in image-to-video mode
+      if (mode === 'image') {
+        if (!selectedImage) {
+          toast({
+            title: "Image Required",
+            description: "Please upload an image for image-to-video generation.",
+            variant: "destructive",
+          });
+          requestInProgressRef.current = false;
+          setIsGenerating(false);
+          return;
+        }
+
+        // Upload image to storage
+        const fileExt = selectedImage.name.split('.').pop();
+        const fileName = `${user!.id}-${Date.now()}.${fileExt}`;
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from('ugc-video-inputs')
+          .upload(fileName, selectedImage);
+
+        if (uploadError) throw uploadError;
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('ugc-video-inputs')
+          .getPublicUrl(fileName);
+        
+        imageUrl = publicUrl;
+      }
+
+      // Deduct credits
+      const { error: updateError } = await supabase.rpc('update_user_credits', {
+        p_user_id: user!.id,
+        p_amount: requiredCredits,
+        p_type: 'deduction',
+        p_description: `Video generation (10 sec - ${mode === 'text' ? 'text-to-video' : 'image-to-video'})`
+      });
+
+      if (updateError) throw updateError;
+
+      // Update local credits
+      setUserCredits(prev => prev - requiredCredits);
+
+      // Create video generation record
+      const { data: generationData, error: generationError } = await supabase
+        .from('video_generations')
+        .insert({
+          user_id: user!.id,
+          caption,
+          image_url: imageUrl || '10sec-text-to-video',
+          status: 'pending'
+        })
+        .select()
+        .single();
+
+      if (generationError) throw generationError;
+
+      setCurrentGenerationId(generationData.id);
+      setShowModal(true);
+
+      // Call kie.ai edge function
+      const { error: kieError } = await supabase.functions.invoke('kie-ai-video-generation', {
+        body: {
+          generationId: generationData.id,
+          mode: mode === 'text' ? 'text-to-video' : 'image-to-video',
+          prompt: caption,
+          imageUrl: imageUrl || undefined,
+          aspectRatio: aspectRatio,
+          userId: user!.id
+        }
+      });
+
+      if (kieError) throw kieError;
+
+      toast({
+        title: "Video Generation Started",
+        description: "Your video is being generated. This may take a few minutes.",
+      });
+
+      // Reset form
+      setSelectedImage(null);
+      setCaption('');
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+
+    } catch (error: any) {
+      console.error('Error starting kie.ai generation:', error);
+      toast({
+        title: "Generation Failed",
+        description: error.message || "Failed to start video generation.",
+        variant: "destructive",
+      });
+      requestInProgressRef.current = false;
+      setIsGenerating(false);
+    }
+  };
+
   // Handle modal failure (only when workflow actually fails)
   const handleModalFailed = async () => {
-    const requiredCredits = videoDuration === '30sec' ? 30 : 10;
+    const requiredCredits = videoDuration === '30sec' ? 30 : (videoDuration === '10sec' ? 2 : 10);
     
     requestInProgressRef.current = false;
     setShowModal(false);
@@ -661,6 +752,29 @@ export const VideoGenerator: React.FC = () => {
               </button>
             )}
           </div>
+
+          {/* Aspect Ratio Selection for 10sec videos */}
+          {videoDuration === '10sec' && (
+            <div className="mt-4 flex items-center justify-center gap-2">
+              <span className="text-sm font-medium">Aspect Ratio:</span>
+              <Button
+                type="button"
+                variant={aspectRatio === '9:16' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setAspectRatio('9:16')}
+              >
+                9:16 (Portrait)
+              </Button>
+              <Button
+                type="button"
+                variant={aspectRatio === '16:9' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setAspectRatio('16:9')}
+              >
+                16:9 (Landscape)
+              </Button>
+            </div>
+          )}
         </div>
 
         <div className={`grid gap-6 ${mode === 'text' ? 'md:grid-cols-1' : 'md:grid-cols-2'}`}>
