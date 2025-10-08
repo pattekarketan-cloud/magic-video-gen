@@ -18,7 +18,7 @@ interface UserProfile {
   credits: number;
 }
 
-type VideoDuration = '8sec' | '10sec' | '30sec' | null;
+type VideoDuration = '8sec' | '10sec' | '30sec' | '1min' | null;
 
 export const VideoGenerator: React.FC = () => {
   const { user } = useAuth();
@@ -258,7 +258,7 @@ export const VideoGenerator: React.FC = () => {
       }
     }
 
-    const requiredCredits = videoDuration === '30sec' ? 30 : (videoDuration === '10sec' ? 2 : 10);
+    const requiredCredits = videoDuration === '1min' ? 12 : videoDuration === '30sec' ? 6 : (videoDuration === '10sec' ? 2 : 10);
     
     if (userCredits < requiredCredits) {
       toast({
@@ -270,7 +270,7 @@ export const VideoGenerator: React.FC = () => {
     }
 
     // Check server availability if needed
-    if (videoDuration === '30sec') {
+    if (videoDuration === '30sec' || videoDuration === '1min') {
       const isServerAvailable = await check30secServerAvailability();
       if (!isServerAvailable) {
         toast({
@@ -389,7 +389,7 @@ export const VideoGenerator: React.FC = () => {
 
       // Choose webhook based on duration
       let webhookUrl: string;
-      if (videoDuration === '30sec') {
+      if (videoDuration === '30sec' || videoDuration === '1min') {
         webhookUrl = 'https://ai.kpstructures.com/webhook/2695086f-f30a-4bd5-92cb-155600f4e170';
       } else {
         // 8sec webhooks only
@@ -593,7 +593,7 @@ export const VideoGenerator: React.FC = () => {
 
   // Handle modal failure (only when workflow actually fails)
   const handleModalFailed = async () => {
-    const requiredCredits = videoDuration === '30sec' ? 30 : (videoDuration === '10sec' ? 2 : 10);
+    const requiredCredits = videoDuration === '1min' ? 12 : videoDuration === '30sec' ? 6 : (videoDuration === '10sec' ? 2 : 10);
     
     requestInProgressRef.current = false;
     setShowModal(false);
@@ -631,7 +631,7 @@ export const VideoGenerator: React.FC = () => {
         userId={user?.id || ''}
         onComplete={handleModalComplete}
         onFailed={handleModalFailed}
-        maxDuration={videoDuration === '30sec' ? 900 : 600} // 15 minutes for 30sec, 10 minutes for 8sec/10sec
+        maxDuration={videoDuration === '1min' ? 1500 : videoDuration === '30sec' ? 900 : 600} // 25 minutes for 1min, 15 minutes for 30sec, 10 minutes for 8sec/10sec
         videoDuration={videoDuration}
       />
       
@@ -647,7 +647,8 @@ export const VideoGenerator: React.FC = () => {
               {!videoDuration ? 'Select a duration to see cost' :
                videoDuration === '8sec' ? 'Each 8-second video costs 10 credits' :
                videoDuration === '10sec' ? 'Each 10-second video costs 2 credits' : 
-               'Each 30-second video costs 30 credits'}
+               videoDuration === '30sec' ? 'Each 30-second video costs 6 credits' :
+               'Each 1-minute video costs 12 credits'}
             </p>
           </div>
         )}
@@ -684,70 +685,111 @@ export const VideoGenerator: React.FC = () => {
               </Button>
             </div>
           </div>
-          <div className={`grid ${mode === 'text' ? 'grid-cols-1 max-w-md mx-auto' : 'grid-cols-3'} gap-4`}>
+          <div className={`${mode === 'text' ? 'grid grid-cols-1 max-w-md mx-auto' : 'grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4'}`}>
             {mode === 'image' && (
-              <button
-                type="button"
-                onClick={() => setVideoDuration('8sec')}
-                className={`p-4 rounded-xl border-2 transition-all ${
-                  videoDuration === '8sec'
-                    ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
-                    : 'border-border hover:border-primary/50 bg-card'
-                }`}
-              >
-                <div className="text-center">
-                  <div className="flex items-center justify-center gap-1 mb-1">
-                    <Clock className="h-5 w-5 text-primary" />
-                    <span className="font-semibold">8 Seconds</span>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setVideoDuration('8sec')}
+                  className={`p-4 rounded-xl border-2 transition-all ${
+                    videoDuration === '8sec'
+                      ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
+                      : 'border-border hover:border-primary/50 bg-card'
+                  }`}
+                >
+                  <div className="text-center">
+                    <div className="flex items-center justify-center gap-1 mb-1">
+                      <Clock className="h-5 w-5 text-primary" />
+                      <span className="font-semibold">8 Seconds</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground">10 Credits</p>
+                    <p className="text-sm text-muted-foreground mt-1">Quick & Fast</p>
                   </div>
-                  <p className="text-sm text-muted-foreground">10 Credits</p>
-                  <p className="text-sm text-muted-foreground mt-1">Quick & Fast</p>
-                </div>
-              </button>
+                </button>
+                
+                <button
+                  type="button"
+                  onClick={() => setVideoDuration('10sec')}
+                  className={`relative p-4 rounded-xl border-2 transition-all ${
+                    videoDuration === '10sec'
+                      ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
+                      : 'border-border hover:border-primary/50 bg-card'
+                  }`}
+                >
+                  <div className="absolute top-2 right-2 text-lg">
+                    ⚡
+                  </div>
+                  <div className="text-center">
+                    <div className="flex items-center justify-center gap-1 mb-1">
+                      <Clock className="h-5 w-5 text-primary" />
+                      <span className="font-semibold">10 Seconds</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground">2 Credits</p>
+                    <p className="text-sm text-muted-foreground mt-1">Balanced</p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setVideoDuration('30sec')}
+                  className={`p-4 rounded-xl border-2 transition-all ${
+                    videoDuration === '30sec'
+                      ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
+                      : 'border-border hover:border-primary/50 bg-card'
+                  }`}
+                >
+                  <div className="text-center">
+                    <div className="flex items-center justify-center gap-1 mb-1">
+                      <Clock className="h-5 w-5 text-primary" />
+                      <span className="font-semibold">30 Seconds</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground">6 Credits</p>
+                    <p className="text-sm text-muted-foreground mt-1">Detailed</p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setVideoDuration('1min')}
+                  className={`p-4 rounded-xl border-2 transition-all ${
+                    videoDuration === '1min'
+                      ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
+                      : 'border-border hover:border-primary/50 bg-card'
+                  }`}
+                >
+                  <div className="text-center">
+                    <div className="flex items-center justify-center gap-1 mb-1">
+                      <Clock className="h-5 w-5 text-primary" />
+                      <span className="font-semibold">1 Minute</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground">12 Credits</p>
+                    <p className="text-sm text-muted-foreground mt-1">Extended</p>
+                  </div>
+                </button>
+              </>
             )}
             
-            <button
-              type="button"
-              onClick={() => setVideoDuration('10sec')}
-              className={`relative p-4 rounded-xl border-2 transition-all ${
-                videoDuration === '10sec'
-                  ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
-                  : 'border-border hover:border-primary/50 bg-card'
-              }`}
-            >
-              <div className="absolute top-2 right-2 text-lg">
-                ⚡
-              </div>
-              <div className="text-center">
-                <div className="flex items-center justify-center gap-1 mb-1">
-                  <Clock className="h-5 w-5 text-primary" />
-                  <span className="font-semibold">10 Seconds</span>
-                </div>
-                <p className="text-sm text-muted-foreground">2 Credits</p>
-                <p className="text-sm text-muted-foreground mt-1">Balanced</p>
-                {mode === 'text' && (
-                  <p className="text-sm text-muted-foreground font-medium">(recommended)</p>
-                )}
-              </div>
-            </button>
-
-            {mode === 'image' && (
+            {mode === 'text' && (
               <button
                 type="button"
-                onClick={() => setVideoDuration('30sec')}
-                className={`p-4 rounded-xl border-2 transition-all ${
-                  videoDuration === '30sec'
+                onClick={() => setVideoDuration('10sec')}
+                className={`relative p-4 rounded-xl border-2 transition-all ${
+                  videoDuration === '10sec'
                     ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
                     : 'border-border hover:border-primary/50 bg-card'
                 }`}
               >
+                <div className="absolute top-2 right-2 text-lg">
+                  ⚡
+                </div>
                 <div className="text-center">
                   <div className="flex items-center justify-center gap-1 mb-1">
                     <Clock className="h-5 w-5 text-primary" />
-                    <span className="font-semibold">30 Seconds</span>
+                    <span className="font-semibold">10 Seconds</span>
                   </div>
-                  <p className="text-sm text-muted-foreground">30 Credits</p>
-                  <p className="text-sm text-muted-foreground mt-1">Detailed & Long</p>
+                  <p className="text-sm text-muted-foreground">2 Credits</p>
+                  <p className="text-sm text-muted-foreground mt-1">Balanced</p>
+                  <p className="text-sm text-muted-foreground font-medium">(recommended)</p>
                 </div>
               </button>
             )}
@@ -856,7 +898,7 @@ export const VideoGenerator: React.FC = () => {
 
           {/* Caption and Detailed Description Section */}
           <div className="space-y-4">
-            {videoDuration === '30sec' ? (
+            {(videoDuration === '30sec' || videoDuration === '1min') ? (
               <Tabs defaultValue="caption" className="space-y-4">
                 <TabsList className="grid w-full grid-cols-2">
                   <TabsTrigger value="caption">Video Caption</TabsTrigger>

@@ -15,7 +15,7 @@ interface VideoGenerationModalProps {
   onComplete: () => void;
   onFailed: () => void;
   maxDuration: number; // in seconds
-  videoDuration?: '8sec' | '10sec' | '30sec'; // Add video duration prop
+  videoDuration?: '8sec' | '10sec' | '30sec' | '1min'; // Add video duration prop
 }
 
 export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
@@ -289,7 +289,22 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
     if (status === 'completed') return 100;
     if (status === 'failed') return 0;
     
-    if (videoDuration === '30sec') {
+    if (videoDuration === '1min') {
+      // 1min video: 25 minutes total (1500 seconds)
+      // First 10 minutes (600 seconds) = 60% progress
+      // Remaining 15 minutes (900 seconds) = 40% progress
+      const tenMinutes = 600; // 10 minutes in seconds
+      
+      if (timeElapsed <= tenMinutes) {
+        // First 10 minutes: 0% to 60%
+        return Math.min((timeElapsed / tenMinutes) * 60, 60);
+      } else {
+        // Remaining 15 minutes: 60% to 100%
+        const remainingTime = timeElapsed - tenMinutes;
+        const remainingDuration = maxDuration - tenMinutes;
+        return Math.min(60 + (remainingTime / remainingDuration) * 40, 99); // Cap at 99% until completion
+      }
+    } else if (videoDuration === '30sec') {
       // 30sec video: 15 minutes total (900 seconds)
       // First 7 minutes (420 seconds) = 60% progress
       // Remaining 8 minutes (480 seconds) = 40% progress
@@ -382,7 +397,7 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
           
           {status === 'processing' && (
             <p className="text-xs text-muted-foreground text-center">
-              This may take up to {videoDuration === '30sec' ? '15' : '10'} minutes. Please keep this window open.
+              This may take up to {videoDuration === '1min' ? '25' : videoDuration === '30sec' ? '15' : '10'} minutes. Please keep this window open.
             </p>
           )}
           
