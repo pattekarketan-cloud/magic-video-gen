@@ -509,7 +509,7 @@ export const VideoGenerator: React.FC = () => {
 
         // Upload image to storage
         const fileExt = selectedImage.name.split('.').pop();
-        const fileName = `${user!.id}-${Date.now()}.${fileExt}`;
+        const fileName = `${user!.id}/${Date.now()}.${fileExt}`;
         const { data: uploadData, error: uploadError } = await supabase.storage
           .from('ugc-video-inputs')
           .upload(fileName, selectedImage);
