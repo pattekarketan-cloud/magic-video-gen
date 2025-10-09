@@ -79,51 +79,48 @@ serve(async (req) => {
       );
 
     } else if (mode === 'image-to-video') {
-      // Two-step process: image edit -> video generation
-      console.log('🖼️ Starting image-to-video generation (step 1: image edit)');
-
-      // Step 1: Edit image with nano-banana
-      const imageEditResponse = await fetch(`${KIE_API_BASE}/createTask`, {
+      // Direct image-to-video generation using user's uploaded image
+      console.log('🖼️ Starting image-to-video generation with user image');
+      
+      const response = await fetch(`${KIE_API_BASE}/createTask`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${KIE_API_KEY}`
         },
         body: JSON.stringify({
-          model: "google/nano-banana-edit",
+          model: "sora-2-image-to-video",
           callBackUrl,
           input: {
             prompt,
             image_urls: [imageUrl],
-            output_format: "png",
-            image_size: "1:1"
+            aspect_ratio: aspectRatio
           }
         })
       });
 
-      const imageEditResult = await imageEditResponse.json();
-      console.log('✅ Kie AI image edit response:', imageEditResult);
+      const result = await response.json();
+      console.log('✅ Kie AI image-to-video response:', result);
 
-      if (!imageEditResult.jobId) {
-        throw new Error('Failed to create image edit task');
+      if (!result.jobId) {
+        throw new Error('Failed to create kie.ai image-to-video task');
       }
 
-      // Store job ID in database for tracking
+      // Store job ID in database
       await supabaseClient
         .from('video_generations')
         .update({ 
           webhook_response: { 
-            kieJobId: imageEditResult.jobId,
+            kieJobId: result.jobId,
             mode: 'image-to-video',
-            step: 'image-edit',
             aspectRatio,
-            originalPrompt: prompt
+            imageUrl
           } 
         })
         .eq('id', generationId);
 
       return new Response(
-        JSON.stringify({ success: true, jobId: imageEditResult.jobId, step: 'image-edit' }),
+        JSON.stringify({ success: true, jobId: result.jobId }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }

@@ -58,21 +58,14 @@ serve(async (req) => {
         .update({ status: 'failed' })
         .eq('id', generation.id);
 
-      // Refund credits
+      // Refund credits using update_user_credits RPC
       const creditAmount = 2; // 10sec video costs 2 credits
-      await supabaseClient.rpc('increment_credits', {
-        user_id: generation.user_id,
-        amount: creditAmount
+      await supabaseClient.rpc('update_user_credits', {
+        p_user_id: generation.user_id,
+        p_amount: creditAmount,
+        p_type: 'purchase',
+        p_description: 'Refund for failed 10-second video generation'
       });
-
-      await supabaseClient
-        .from('credit_transactions')
-        .insert({
-          user_id: generation.user_id,
-          type: 'refund',
-          amount: creditAmount,
-          description: 'Refund for failed video generation (10 sec)'
-        });
 
       return new Response(
         JSON.stringify({ success: true, message: 'Credits refunded' }),
@@ -81,77 +74,18 @@ serve(async (req) => {
     }
 
     if (status === 'completed') {
-      if (webhookData.mode === 'text-to-video') {
-        // Direct text-to-video completed
-        console.log('✅ Text-to-video generation completed');
-        
-        const videoUrl = result?.output?.video_url || result?.video_url;
-        
-        await supabaseClient
-          .from('video_generations')
-          .update({ 
-            status: 'completed',
-            video_url: videoUrl
-          })
-          .eq('id', generation.id);
-
-      } else if (webhookData.mode === 'image-to-video') {
-        if (webhookData.step === 'image-edit') {
-          // Step 1 completed: image edited, now start video generation
-          console.log('✅ Image edit completed, starting video generation');
-          
-          const editedImageUrl = result?.output?.image_url || result?.image_url;
-          
-          // Start video generation with edited image
-          const videoResponse = await fetch(`${KIE_API_BASE}/createTask`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${KIE_API_KEY}`
-            },
-            body: JSON.stringify({
-              model: "sora-2-image-to-video",
-              callBackUrl: `https://tfotndzuhrdwpgwtspma.supabase.co/functions/v1/kie-ai-callback`,
-              input: {
-                prompt: webhookData.originalPrompt,
-                image_urls: [editedImageUrl],
-                aspect_ratio: webhookData.aspectRatio
-              }
-            })
-          });
-
-          const videoResult = await videoResponse.json();
-          console.log('✅ Video generation started:', videoResult);
-
-          // Update with new job ID and edited image URL
-          await supabaseClient
-            .from('video_generations')
-            .update({ 
-              webhook_response: { 
-                ...webhookData,
-                kieJobId: videoResult.jobId,
-                step: 'video-generation',
-                editedImageUrl
-              },
-              generated_image_url: editedImageUrl
-            })
-            .eq('id', generation.id);
-
-        } else if (webhookData.step === 'video-generation') {
-          // Step 2 completed: video generated
-          console.log('✅ Video generation completed');
-          
-          const videoUrl = result?.output?.video_url || result?.video_url;
-          
-          await supabaseClient
-            .from('video_generations')
-            .update({ 
-              status: 'completed',
-              video_url: videoUrl
-            })
-            .eq('id', generation.id);
-        }
-      }
+      // Both text-to-video and image-to-video complete in single step
+      console.log('✅ Video generation completed for mode:', webhookData.mode);
+      
+      const videoUrl = result?.output?.video_url || result?.video_url;
+      
+      await supabaseClient
+        .from('video_generations')
+        .update({ 
+          status: 'completed',
+          video_url: videoUrl
+        })
+        .eq('id', generation.id);
     }
 
     return new Response(
