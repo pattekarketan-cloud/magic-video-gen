@@ -69,8 +69,9 @@ serve(async (req) => {
       const result = await response.json();
       console.log('✅ Kie AI text-to-video response:', result);
 
-      if (!result.jobId) {
-        throw new Error('Failed to create kie.ai task');
+      const taskId = result.data?.taskId;
+      if (!taskId) {
+        throw new Error(`Failed to create kie.ai task: ${result.msg || 'Unknown error'}`);
       }
 
       // Store job ID in database
@@ -78,7 +79,7 @@ serve(async (req) => {
         .from('video_generations')
         .update({ 
           webhook_response: { 
-            kieJobId: result.jobId,
+            kieJobId: taskId,
             mode: 'text-to-video',
             aspectRatio 
           } 
@@ -86,7 +87,7 @@ serve(async (req) => {
         .eq('id', generationId);
 
       return new Response(
-        JSON.stringify({ success: true, jobId: result.jobId }),
+        JSON.stringify({ success: true, jobId: taskId }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
 
@@ -114,8 +115,9 @@ serve(async (req) => {
       const result = await response.json();
       console.log('✅ Kie AI image-to-video response:', result);
 
-      if (!result.jobId) {
-        throw new Error('Failed to create kie.ai image-to-video task');
+      const taskId = result.data?.taskId;
+      if (!taskId) {
+        throw new Error(`Failed to create kie.ai image-to-video task: ${result.msg || 'Unknown error'}`);
       }
 
       // Store job ID in database
@@ -123,7 +125,7 @@ serve(async (req) => {
         .from('video_generations')
         .update({ 
           webhook_response: { 
-            kieJobId: result.jobId,
+            kieJobId: taskId,
             mode: 'image-to-video',
             aspectRatio,
             imageUrl
@@ -132,7 +134,7 @@ serve(async (req) => {
         .eq('id', generationId);
 
       return new Response(
-        JSON.stringify({ success: true, jobId: result.jobId }),
+        JSON.stringify({ success: true, jobId: taskId }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
