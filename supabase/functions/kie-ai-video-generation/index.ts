@@ -31,6 +31,18 @@ serve(async (req) => {
 
     console.log('🎬 Kie AI video generation request:', { generationId, mode, aspectRatio });
 
+    // Convert aspect ratio format from "9:16" to "portrait", "16:9" to "landscape", "1:1" to "square"
+    let kieAspectRatio = 'portrait'; // default
+    if (aspectRatio === '16:9') {
+      kieAspectRatio = 'landscape';
+    } else if (aspectRatio === '9:16') {
+      kieAspectRatio = 'portrait';
+    } else if (aspectRatio === '1:1') {
+      kieAspectRatio = 'square';
+    }
+
+    console.log('🔄 Converted aspect ratio:', { from: aspectRatio, to: kieAspectRatio });
+
     // Get callback URL
     const callBackUrl = `https://tfotndzuhrdwpgwtspma.supabase.co/functions/v1/kie-ai-callback`;
 
@@ -49,7 +61,7 @@ serve(async (req) => {
           callBackUrl,
           input: {
             prompt,
-            aspect_ratio: aspectRatio
+            aspect_ratio: kieAspectRatio
           }
         })
       });
@@ -94,7 +106,7 @@ serve(async (req) => {
           input: {
             prompt,
             image_urls: [imageUrl],
-            aspect_ratio: aspectRatio
+            aspect_ratio: kieAspectRatio
           }
         })
       });
