@@ -69,7 +69,7 @@ serve(async (req) => {
         .eq('id', generation.id);
 
       // Refund credits using update_user_credits RPC
-      const creditAmount = 2; // 10sec video costs 2 credits
+      const creditAmount = 3; // 10sec video costs 3 credits
       await supabaseClient.rpc('update_user_credits', {
         p_user_id: generation.user_id,
         p_amount: creditAmount,
@@ -108,7 +108,7 @@ serve(async (req) => {
         // Refund credits
         await supabaseClient.rpc('update_user_credits', {
           p_user_id: generation.user_id,
-          p_amount: 2,
+          p_amount: 3,
           p_type: 'purchase',
           p_description: 'Refund for failed 10-second video generation'
         });

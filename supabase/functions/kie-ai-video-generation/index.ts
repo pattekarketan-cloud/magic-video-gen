@@ -17,7 +17,7 @@ serve(async (req) => {
   try {
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_ANON_KEY') ?? ''
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
     const { 
@@ -95,20 +95,38 @@ serve(async (req) => {
       // Direct image-to-video generation using user's uploaded image
       console.log('🖼️ Starting image-to-video generation with user image');
       
-      // Fetch the image from Supabase and convert to base64
-      console.log('📥 Fetching image from Supabase:', imageUrl);
-      const imageResponse = await fetch(imageUrl);
-      if (!imageResponse.ok) {
-        throw new Error('Failed to fetch image from Supabase storage');
+      // Extract bucket and path from imageUrl
+      console.log('📥 Downloading image from Supabase storage:', imageUrl);
+      const urlParts = imageUrl.split('/storage/v1/object/public/');
+      if (urlParts.length !== 2) {
+        throw new Error('Invalid Supabase storage URL format');
       }
       
-      const imageBlob = await imageResponse.blob();
-      const imageBuffer = await imageBlob.arrayBuffer();
+      const [bucketAndPath] = urlParts[1].split('/');
+      const pathParts = urlParts[1].split('/');
+      const bucket = pathParts[0];
+      const filePath = pathParts.slice(1).join('/');
+      
+      console.log('🪣 Bucket:', bucket, 'Path:', filePath);
+      
+      // Download from private storage using service role
+      const { data: fileData, error: downloadError } = await supabaseClient
+        .storage
+        .from(bucket)
+        .download(filePath);
+      
+      if (downloadError || !fileData) {
+        console.error('❌ Failed to download image:', downloadError);
+        throw new Error(`Failed to download image: ${downloadError?.message || 'Unknown error'}`);
+      }
+      
+      // Convert blob to base64
+      const imageBuffer = await fileData.arrayBuffer();
       const base64Image = btoa(String.fromCharCode(...new Uint8Array(imageBuffer)));
-      const mimeType = imageBlob.type || 'image/jpeg';
+      const mimeType = fileData.type || 'image/jpeg';
       const base64DataUrl = `data:${mimeType};base64,${base64Image}`;
       
-      console.log('✅ Image converted to base64, size:', base64Image.length);
+      console.log('✅ Image converted to base64, size:', base64Image.length, 'bytes');
       
       const response = await fetch(`${KIE_API_BASE}/createTask`, {
         method: 'POST',
