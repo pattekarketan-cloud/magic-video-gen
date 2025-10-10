@@ -95,6 +95,21 @@ serve(async (req) => {
       // Direct image-to-video generation using user's uploaded image
       console.log('🖼️ Starting image-to-video generation with user image');
       
+      // Fetch the image from Supabase and convert to base64
+      console.log('📥 Fetching image from Supabase:', imageUrl);
+      const imageResponse = await fetch(imageUrl);
+      if (!imageResponse.ok) {
+        throw new Error('Failed to fetch image from Supabase storage');
+      }
+      
+      const imageBlob = await imageResponse.blob();
+      const imageBuffer = await imageBlob.arrayBuffer();
+      const base64Image = btoa(String.fromCharCode(...new Uint8Array(imageBuffer)));
+      const mimeType = imageBlob.type || 'image/jpeg';
+      const base64DataUrl = `data:${mimeType};base64,${base64Image}`;
+      
+      console.log('✅ Image converted to base64, size:', base64Image.length);
+      
       const response = await fetch(`${KIE_API_BASE}/createTask`, {
         method: 'POST',
         headers: {
@@ -106,7 +121,7 @@ serve(async (req) => {
           callBackUrl,
           input: {
             prompt,
-            image_urls: [imageUrl],
+            image_urls: [base64DataUrl],
             aspect_ratio: kieAspectRatio
           }
         })

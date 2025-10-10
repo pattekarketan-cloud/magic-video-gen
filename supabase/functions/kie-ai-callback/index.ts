@@ -23,16 +23,26 @@ serve(async (req) => {
     const payload = await req.json();
     console.log('🔔 Kie AI callback received:', payload);
 
-    const { jobId, status, result } = payload;
+    const { code, data, msg } = payload;
+    const taskId = data?.taskId;
+    const state = data?.state;
+
+    if (!taskId) {
+      console.error('❌ No taskId in callback payload');
+      return new Response(
+        JSON.stringify({ error: 'Invalid payload' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
     // Find the generation record by job ID
     const { data: generations, error: findError } = await supabaseClient
       .from('video_generations')
       .select('*')
-      .contains('webhook_response', { kieJobId: jobId });
+      .contains('webhook_response', { kieJobId: taskId });
 
     if (findError || !generations || generations.length === 0) {
-      console.error('❌ Generation not found for job:', jobId);
+      console.error('❌ Generation not found for taskId:', taskId);
       return new Response(
         JSON.stringify({ error: 'Generation not found' }),
         { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -44,14 +54,14 @@ serve(async (req) => {
 
     console.log('📊 Current generation state:', { 
       generationId: generation.id, 
-      mode: webhookData.mode, 
-      step: webhookData.step,
-      status 
+      mode: webhookData.mode,
+      state,
+      code
     });
 
-    if (status === 'failed') {
+    if (state === 'fail' || code === 501) {
       // Handle failure - refund credits
-      console.log('❌ Kie AI job failed:', jobId);
+      console.log('❌ Kie AI job failed:', taskId, 'Reason:', data?.failMsg);
       
       await supabaseClient
         .from('video_generations')
@@ -73,11 +83,43 @@ serve(async (req) => {
       );
     }
 
-    if (status === 'completed') {
+    if (state === 'success' && code === 200) {
       // Both text-to-video and image-to-video complete in single step
       console.log('✅ Video generation completed for mode:', webhookData.mode);
       
-      const videoUrl = result?.output?.video_url || result?.video_url;
+      // Parse resultJson to extract video URL
+      let videoUrl = null;
+      if (data?.resultJson) {
+        try {
+          const resultData = JSON.parse(data.resultJson);
+          videoUrl = resultData.resultUrls?.[0];
+        } catch (e) {
+          console.error('❌ Failed to parse resultJson:', e);
+        }
+      }
+
+      if (!videoUrl) {
+        console.error('❌ No video URL found in result');
+        await supabaseClient
+          .from('video_generations')
+          .update({ status: 'failed' })
+          .eq('id', generation.id);
+
+        // Refund credits
+        await supabaseClient.rpc('update_user_credits', {
+          p_user_id: generation.user_id,
+          p_amount: 2,
+          p_type: 'purchase',
+          p_description: 'Refund for failed 10-second video generation'
+        });
+
+        return new Response(
+          JSON.stringify({ success: false, error: 'No video URL in result' }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      
+      console.log('📹 Video URL extracted:', videoUrl);
       
       await supabaseClient
         .from('video_generations')
