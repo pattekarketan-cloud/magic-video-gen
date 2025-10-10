@@ -26,7 +26,8 @@ serve(async (req) => {
       prompt, 
       imageUrl, 
       aspectRatio,
-      userId
+      userId,
+      duration // Video duration for credit tracking
     } = await req.json();
 
     console.log('🎬 Kie AI video generation request:', { generationId, mode, aspectRatio });
@@ -81,7 +82,8 @@ serve(async (req) => {
           webhook_response: { 
             kieJobId: taskId,
             mode: 'text-to-video',
-            aspectRatio 
+            aspectRatio,
+            duration
           } 
         })
         .eq('id', generationId);
@@ -96,37 +98,42 @@ serve(async (req) => {
       console.log('🖼️ Starting image-to-video generation with user image');
       
       // Extract bucket and path from imageUrl
-      console.log('📥 Downloading image from Supabase storage:', imageUrl);
-      const urlParts = imageUrl.split('/storage/v1/object/public/');
-      if (urlParts.length !== 2) {
-        throw new Error('Invalid Supabase storage URL format');
+      console.log('📥 Processing image from Supabase storage:', imageUrl);
+      
+      // Parse the URL to get bucket and file path
+      let bucket: string;
+      let filePath: string;
+      
+      try {
+        const url = new URL(imageUrl);
+        const pathMatch = url.pathname.match(/\/storage\/v1\/object\/public\/([^\/]+)\/(.+)/);
+        
+        if (!pathMatch) {
+          throw new Error('Invalid Supabase storage URL format');
+        }
+        
+        bucket = pathMatch[1];
+        filePath = pathMatch[2];
+        
+        console.log('🪣 Bucket:', bucket, 'Path:', filePath);
+      } catch (error) {
+        console.error('❌ Failed to parse image URL:', error);
+        throw new Error(`Invalid image URL: ${error.message}`);
       }
       
-      const [bucketAndPath] = urlParts[1].split('/');
-      const pathParts = urlParts[1].split('/');
-      const bucket = pathParts[0];
-      const filePath = pathParts.slice(1).join('/');
-      
-      console.log('🪣 Bucket:', bucket, 'Path:', filePath);
-      
-      // Download from private storage using service role
-      const { data: fileData, error: downloadError } = await supabaseClient
+      // Create a signed URL that Kie.ai can access (valid for 1 hour)
+      const { data: signedUrlData, error: signedUrlError } = await supabaseClient
         .storage
         .from(bucket)
-        .download(filePath);
+        .createSignedUrl(filePath, 3600); // 1 hour expiry
       
-      if (downloadError || !fileData) {
-        console.error('❌ Failed to download image:', downloadError);
-        throw new Error(`Failed to download image: ${downloadError?.message || 'Unknown error'}`);
+      if (signedUrlError || !signedUrlData) {
+        console.error('❌ Failed to create signed URL:', signedUrlError);
+        throw new Error(`Failed to create signed URL: ${signedUrlError?.message || 'Unknown error'}`);
       }
       
-      // Convert blob to base64
-      const imageBuffer = await fileData.arrayBuffer();
-      const base64Image = btoa(String.fromCharCode(...new Uint8Array(imageBuffer)));
-      const mimeType = fileData.type || 'image/jpeg';
-      const base64DataUrl = `data:${mimeType};base64,${base64Image}`;
-      
-      console.log('✅ Image converted to base64, size:', base64Image.length, 'bytes');
+      const publicImageUrl = signedUrlData.signedUrl;
+      console.log('✅ Created signed URL for image access');
       
       const response = await fetch(`${KIE_API_BASE}/createTask`, {
         method: 'POST',
@@ -139,7 +146,7 @@ serve(async (req) => {
           callBackUrl,
           input: {
             prompt,
-            image_urls: [base64DataUrl],
+            image_urls: [publicImageUrl],
             aspect_ratio: kieAspectRatio
           }
         })
@@ -161,7 +168,8 @@ serve(async (req) => {
             kieJobId: taskId,
             mode: 'image-to-video',
             aspectRatio,
-            imageUrl
+            imageUrl,
+            duration
           } 
         })
         .eq('id', generationId);

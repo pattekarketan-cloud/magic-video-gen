@@ -68,13 +68,18 @@ serve(async (req) => {
         .update({ status: 'failed' })
         .eq('id', generation.id);
 
-      // Refund credits using update_user_credits RPC
-      const creditAmount = 3; // 10sec video costs 3 credits
+      // Refund credits based on video duration
+      // Determine credit amount from webhook_response or default to 3
+      const duration = webhookData.duration || '10sec';
+      const creditAmount = duration === '8sec' ? 2 :
+                          duration === '10sec' ? 3 :
+                          duration === '30sec' ? 9 : 15;
+      
       await supabaseClient.rpc('update_user_credits', {
         p_user_id: generation.user_id,
         p_amount: creditAmount,
         p_type: 'purchase',
-        p_description: 'Refund for failed 10-second video generation'
+        p_description: `Refund for failed ${duration} video generation`
       });
 
       return new Response(
@@ -105,12 +110,17 @@ serve(async (req) => {
           .update({ status: 'failed' })
           .eq('id', generation.id);
 
-        // Refund credits
+        // Refund credits based on video duration
+        const duration = webhookData.duration || '10sec';
+        const creditAmount = duration === '8sec' ? 2 :
+                            duration === '10sec' ? 3 :
+                            duration === '30sec' ? 9 : 15;
+        
         await supabaseClient.rpc('update_user_credits', {
           p_user_id: generation.user_id,
-          p_amount: 3,
+          p_amount: creditAmount,
           p_type: 'purchase',
-          p_description: 'Refund for failed 10-second video generation'
+          p_description: `Refund for failed ${duration} video generation`
         });
 
         return new Response(

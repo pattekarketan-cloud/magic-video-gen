@@ -258,7 +258,7 @@ export const VideoGenerator: React.FC = () => {
       }
     }
 
-    const requiredCredits = videoDuration === '1min' ? 15 : videoDuration === '30sec' ? 9 : (videoDuration === '10sec' ? 3 : 10);
+    const requiredCredits = videoDuration === '1min' ? 15 : videoDuration === '30sec' ? 9 : (videoDuration === '10sec' ? 3 : 2);
     
     if (userCredits < requiredCredits) {
       toast({
@@ -561,7 +561,8 @@ export const VideoGenerator: React.FC = () => {
           prompt: caption,
           imageUrl: imageUrl || undefined,
           aspectRatio: aspectRatio,
-          userId: user!.id
+          userId: user!.id,
+          duration: videoDuration // Add duration for proper credit refund tracking
         }
       });
 
@@ -645,7 +646,7 @@ export const VideoGenerator: React.FC = () => {
             </div>
             <p className="text-xs text-muted-foreground mt-1">
               {!videoDuration ? 'Select a duration to see cost' :
-               videoDuration === '8sec' ? 'Each 8-second video costs 10 credits' :
+               videoDuration === '8sec' ? 'Each 8-second video costs 2 credits' :
                videoDuration === '10sec' ? 'Each 10-second video costs 3 credits' : 
                videoDuration === '30sec' ? 'Each 30-second video costs 9 credits' :
                'Each 1-minute video costs 15 credits'}
@@ -702,7 +703,7 @@ export const VideoGenerator: React.FC = () => {
                       <Clock className="h-5 w-5 text-primary" />
                       <span className="font-semibold">8 Seconds</span>
                     </div>
-                    <p className="text-sm text-muted-foreground">10 Credits</p>
+                    <p className="text-sm text-muted-foreground">2 Credits</p>
                     <p className="text-sm text-muted-foreground mt-1">Quick & Fast</p>
                   </div>
                 </button>
