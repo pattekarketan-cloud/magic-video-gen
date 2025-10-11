@@ -258,12 +258,12 @@ export const VideoGenerator: React.FC = () => {
       }
     }
 
-    const requiredCredits = videoDuration === '1min' ? 15 : videoDuration === '30sec' ? 9 : (videoDuration === '10sec' ? 3 : 10);
+    const requiredRupees = videoDuration === '1min' ? 150 : videoDuration === '30sec' ? 90 : (videoDuration === '10sec' ? 30 : 100);
     
-    if (userCredits < requiredCredits) {
+    if (userCredits < requiredRupees) {
       toast({
-        title: "Insufficient Credits",
-        description: `You need at least ${requiredCredits} credits to generate a ${videoDuration} video. Please purchase credits first.`,
+        title: "Insufficient Balance",
+        description: `You need at least ₹${requiredRupees} to generate a ${videoDuration} video. Please recharge your wallet.`,
         variant: "destructive",
       });
       return;
@@ -294,7 +294,7 @@ export const VideoGenerator: React.FC = () => {
       }
     } else if (videoDuration === '10sec') {
       // For 10sec, use kie.ai - no server capacity check needed
-      await handleKieAiGeneration(requiredCredits);
+      await handleKieAiGeneration(requiredRupees);
       return;
     }
 
@@ -335,21 +335,21 @@ export const VideoGenerator: React.FC = () => {
     }
 
     try {
-      // Deduct credits first
-      const { error: creditError } = await supabase.rpc('update_user_credits', {
+      // Deduct rupees first
+      const { error: deductError } = await supabase.rpc('update_user_credits', {
         p_user_id: user.id,
-        p_amount: requiredCredits,
+        p_amount: requiredRupees,
         p_type: 'deduction',
         p_description: `Video generation (${videoDuration})`
       });
 
-      if (creditError) {
-        console.error('Credit deduction error:', creditError);
-        throw creditError;
+      if (deductError) {
+        console.error('Balance deduction error:', deductError);
+        throw deductError;
       }
 
-      // Update local credits
-      setUserCredits(prev => prev - requiredCredits);
+      // Update local balance
+      setUserCredits(prev => prev - requiredRupees);
 
       // Record video generation in database first to get ID
       const { data: videoData, error: videoError } = await supabase
@@ -438,17 +438,17 @@ export const VideoGenerator: React.FC = () => {
       
       const errorMessage = error.message || 'An unexpected error occurred during video generation';
       
-      // Refund credits on error
+      // Refund rupees on error
       try {
         await supabase.rpc('update_user_credits', {
           p_user_id: user.id,
-          p_amount: requiredCredits,
+          p_amount: requiredRupees,
           p_type: 'purchase',
           p_description: 'Refund for failed generation'
         });
-        setUserCredits(prev => prev + requiredCredits);
+        setUserCredits(prev => prev + requiredRupees);
       } catch (refundError) {
-        console.error('Error refunding credits:', refundError);
+        console.error('Error refunding balance:', refundError);
       }
 
 
@@ -487,7 +487,7 @@ export const VideoGenerator: React.FC = () => {
   };
 
   // Handle kie.ai video generation (10sec only)
-  const handleKieAiGeneration = async (requiredCredits: number) => {
+  const handleKieAiGeneration = async (requiredRupees: number) => {
     requestInProgressRef.current = true;
     setIsGenerating(true);
 
@@ -523,18 +523,18 @@ export const VideoGenerator: React.FC = () => {
         imageUrl = publicUrl;
       }
 
-      // Deduct credits
+      // Deduct rupees
       const { error: updateError } = await supabase.rpc('update_user_credits', {
         p_user_id: user!.id,
-        p_amount: requiredCredits,
+        p_amount: requiredRupees,
         p_type: 'deduction',
         p_description: `Video generation (10 sec - ${mode === 'text' ? 'text-to-video' : 'image-to-video'})`
       });
 
       if (updateError) throw updateError;
 
-      // Update local credits
-      setUserCredits(prev => prev - requiredCredits);
+      // Update local balance
+      setUserCredits(prev => prev - requiredRupees);
 
       // Create video generation record
       const { data: generationData, error: generationError } = await supabase
@@ -594,25 +594,25 @@ export const VideoGenerator: React.FC = () => {
 
   // Handle modal failure (only when workflow actually fails)
   const handleModalFailed = async () => {
-    const requiredCredits = videoDuration === '1min' ? 15 : videoDuration === '30sec' ? 9 : (videoDuration === '10sec' ? 3 : 10);
+    const requiredRupees = videoDuration === '1min' ? 150 : videoDuration === '30sec' ? 90 : (videoDuration === '10sec' ? 30 : 100);
     
     requestInProgressRef.current = false;
     setShowModal(false);
     setIsGenerating(false);
     
-    // Only refund credits if there's an actual failure from the workflow
+    // Only refund rupees if there's an actual failure from the workflow
     if (user && currentGenerationId) {
       try {
         await supabase.rpc('update_user_credits', {
           p_user_id: user.id,
-          p_amount: requiredCredits,
+          p_amount: requiredRupees,
           p_type: 'purchase',
           p_description: 'Refund for failed generation'
         });
-        setUserCredits(prev => prev + requiredCredits);
-        console.log('Credits refunded for failed generation');
+        setUserCredits(prev => prev + requiredRupees);
+        console.log('Balance refunded for failed generation');
       } catch (refundError) {
-        console.error('Error refunding credits for failed generation:', refundError);
+        console.error('Error refunding balance for failed generation:', refundError);
       }
     }
     
@@ -641,15 +641,15 @@ export const VideoGenerator: React.FC = () => {
         {user && (
           <div className="mb-6 p-4 bg-primary/10 rounded-lg border border-primary/20">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-primary">Available Credits</span>
-              <span className="text-2xl font-bold text-primary">{userCredits}</span>
+              <span className="text-sm font-medium text-primary">Available Balance</span>
+              <span className="text-2xl font-bold text-primary">₹{userCredits}</span>
             </div>
             <p className="text-xs text-muted-foreground mt-1">
               {!videoDuration ? 'Select a duration to see cost' :
-               videoDuration === '8sec' ? 'Each 8-second video costs 2 credits' :
-               videoDuration === '10sec' ? 'Each 10-second video costs 3 credits' : 
-               videoDuration === '30sec' ? 'Each 30-second video costs 9 credits' :
-               'Each 1-minute video costs 15 credits'}
+               videoDuration === '8sec' ? 'Each 8-second video costs ₹100' :
+               videoDuration === '10sec' ? 'Each 10-second video costs ₹30' : 
+               videoDuration === '30sec' ? 'Each 30-second video costs ₹90' :
+               'Each 1-minute video costs ₹150'}
             </p>
           </div>
         )}

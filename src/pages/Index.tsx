@@ -55,7 +55,7 @@ const Index = () => {
               onClick={() => setActiveTab('credits')}
               className="px-6 py-2"
             >
-              Buy Credits
+              Recharge Now
             </Button>
           </div>
         )}

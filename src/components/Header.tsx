@@ -80,9 +80,8 @@ export const Header = () => {
             </Button>
             {user ? (
               <>
-                <div className="flex items-center space-x-2 px-3 py-1 bg-background/20 rounded-lg border border-border/30">
-                  <Coins className="h-4 w-4 text-accent" />
-                  <span className="text-sm font-medium text-foreground">{userCredits}</span>
+                <div className="text-sm font-medium text-foreground px-3 py-1.5 rounded-lg bg-accent/10 border border-accent/20">
+                  Balance: ₹{userCredits}
                 </div>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>

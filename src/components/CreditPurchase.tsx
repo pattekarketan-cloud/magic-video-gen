@@ -244,8 +244,8 @@ export const CreditPurchase = () => {
   return (
     <div className="space-y-6">
       <div className="text-center">
-        <h2 className="text-2xl font-bold text-foreground mb-2">Purchase Credits</h2>
-        <p className="text-muted-foreground">Choose a credit package to generate amazing videos</p>
+        <h2 className="text-2xl font-bold text-foreground mb-2">Recharge Now</h2>
+        <p className="text-muted-foreground">Choose an amount to add to your wallet</p>
       </div>
       
       {/* Coupon Section */}
@@ -258,7 +258,7 @@ export const CreditPurchase = () => {
           </div>
           <CardTitle className="text-foreground">Have a Coupon?</CardTitle>
           <CardDescription className="text-muted-foreground">
-            Enter your coupon code to get free credits
+            Enter your coupon code to get free balance
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

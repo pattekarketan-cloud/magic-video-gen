@@ -138,11 +138,11 @@ export const UserDashboard = () => {
       <div className="grid md:grid-cols-4 gap-4">
         <Card className="border-border/20 backdrop-blur-sm" style={{ background: 'var(--gradient-card)' }}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Available Credits</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Available Balance</CardTitle>
             <Coins className="h-4 w-4 text-accent" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-foreground">{profile?.credits || 0}</div>
+            <div className="text-2xl font-bold text-foreground">₹{profile?.credits || 0}</div>
           </CardContent>
         </Card>
 
@@ -158,21 +158,21 @@ export const UserDashboard = () => {
 
         <Card className="border-border/20 backdrop-blur-sm" style={{ background: 'var(--gradient-card)' }}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Credits Purchased</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Total Recharged</CardTitle>
             <TrendingUp className="h-4 w-4 text-accent" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-foreground">{totalCreditsPurchased}</div>
+            <div className="text-2xl font-bold text-foreground">₹{totalCreditsPurchased}</div>
           </CardContent>
         </Card>
 
         <Card className="border-border/20 backdrop-blur-sm" style={{ background: 'var(--gradient-card)' }}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Credits Used</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Total Spent</CardTitle>
             <Calendar className="h-4 w-4 text-accent" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-foreground">{totalCreditsUsed}</div>
+            <div className="text-2xl font-bold text-foreground">₹{totalCreditsUsed}</div>
           </CardContent>
         </Card>
       </div>
@@ -186,7 +186,7 @@ export const UserDashboard = () => {
         <Card className="border-border/20 backdrop-blur-sm" style={{ background: 'var(--gradient-card)' }}>
           <CardHeader>
             <CardTitle className="text-foreground">Recent Transactions</CardTitle>
-            <CardDescription className="text-muted-foreground">Your latest credit activity</CardDescription>
+            <CardDescription className="text-muted-foreground">Your latest activity</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
@@ -207,7 +207,7 @@ export const UserDashboard = () => {
                       </div>
                     </div>
                     <Badge variant={transaction.type === 'purchase' ? 'default' : 'secondary'}>
-                      {transaction.type === 'purchase' ? '+' : '-'}{transaction.amount}
+                      {transaction.type === 'purchase' ? '+' : '-'}₹{transaction.amount}
                     </Badge>
                   </div>
                 ))
