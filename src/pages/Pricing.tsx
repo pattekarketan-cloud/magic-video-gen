@@ -17,28 +17,24 @@ const Pricing = () => {
     {
       name: "Starter Pack",
       price: "₹100",
-      period: "10 Credits",
       description: "Perfect for trying out our AI video generation",
       popular: false
     },
     {
       name: "Medium Pack",
       price: "₹500",
-      period: "50 Credits",
       description: "Great for small content creators",
       popular: false
     },
     {
       name: "Pro Pack",
       price: "₹1000",
-      period: "100 Credits", 
       description: "Best value for regular content creators",
       popular: true
     },
     {
       name: "Enterprise Pack",
       price: "₹5000",
-      period: "500 Credits",
       description: "Ideal for agencies and businesses",
       popular: false
     }
@@ -85,7 +81,6 @@ const Pricing = () => {
                 <CardDescription className="text-sm">{plan.description}</CardDescription>
                 <div className="mt-4">
                   <span className="text-4xl font-bold text-foreground">{plan.price}</span>
-                  <span className="text-muted-foreground ml-2">/ {plan.period}</span>
                 </div>
               </CardHeader>
               

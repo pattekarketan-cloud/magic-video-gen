@@ -258,7 +258,7 @@ export const VideoGenerator: React.FC = () => {
       }
     }
 
-    const requiredCredits = videoDuration === '1min' ? 15 : videoDuration === '30sec' ? 9 : (videoDuration === '10sec' ? 3 : 2);
+    const requiredCredits = videoDuration === '1min' ? 15 : videoDuration === '30sec' ? 9 : (videoDuration === '10sec' ? 3 : 10);
     
     if (userCredits < requiredCredits) {
       toast({

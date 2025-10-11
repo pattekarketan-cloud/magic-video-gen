@@ -71,7 +71,7 @@ serve(async (req) => {
       // Refund credits based on video duration
       // Determine credit amount from webhook_response or default to 3
       const duration = webhookData.duration || '10sec';
-      const creditAmount = duration === '8sec' ? 2 :
+      const creditAmount = duration === '8sec' ? 10 :
                           duration === '10sec' ? 3 :
                           duration === '30sec' ? 9 : 15;
       
@@ -112,7 +112,7 @@ serve(async (req) => {
 
         // Refund credits based on video duration
         const duration = webhookData.duration || '10sec';
-        const creditAmount = duration === '8sec' ? 2 :
+        const creditAmount = duration === '8sec' ? 10 :
                             duration === '10sec' ? 3 :
                             duration === '30sec' ? 9 : 15;
         
