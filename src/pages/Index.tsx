@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { Header } from '@/components/Header';
 import { VideoGenerator } from '@/components/VideoGenerator';
+import { ImageGenerator } from '@/components/ImageGenerator';
 import { UserDashboard } from '@/components/UserDashboard';
 import { CreditPurchase } from '@/components/CreditPurchase';
 import { PasswordResetForm } from '@/components/PasswordResetForm';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/useAuth';
 import { Link } from 'react-router-dom';
+import { Video, Image } from 'lucide-react';
 
 
 const Index = () => {
@@ -61,15 +64,51 @@ const Index = () => {
         )}
         
         {/* Content */}
-        <div className="w-full max-w-4xl">
+        <div className="w-full max-w-7xl">
           {user ? (
             <>
-              {activeTab === 'generator' && <VideoGenerator />}
+              {activeTab === 'generator' && (
+                <Tabs defaultValue="video" className="w-full">
+                  <TabsList className="grid w-full grid-cols-2 mb-8">
+                    <TabsTrigger value="video" className="flex items-center gap-2">
+                      <Video className="h-4 w-4" />
+                      Video Generation
+                    </TabsTrigger>
+                    <TabsTrigger value="image" className="flex items-center gap-2">
+                      <Image className="h-4 w-4" />
+                      Image Generation
+                    </TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="video" className="w-full">
+                    <VideoGenerator />
+                  </TabsContent>
+                  <TabsContent value="image" className="w-full">
+                    <ImageGenerator />
+                  </TabsContent>
+                </Tabs>
+              )}
               {activeTab === 'dashboard' && <UserDashboard />}
               {activeTab === 'credits' && <CreditPurchase />}
             </>
           ) : (
-            <VideoGenerator />
+            <Tabs defaultValue="video" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-8">
+                <TabsTrigger value="video" className="flex items-center gap-2">
+                  <Video className="h-4 w-4" />
+                  Video Generation
+                </TabsTrigger>
+                <TabsTrigger value="image" className="flex items-center gap-2">
+                  <Image className="h-4 w-4" />
+                  Image Generation
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="video" className="w-full">
+                <VideoGenerator />
+              </TabsContent>
+              <TabsContent value="image" className="w-full">
+                <ImageGenerator />
+              </TabsContent>
+            </Tabs>
           )}
         </div>
       </section>
