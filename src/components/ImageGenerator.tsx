@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
@@ -6,6 +6,7 @@ import { Image, Upload, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { ImageGenerationModal } from "./ImageGenerationModal";
 
 type Mode = "text-to-image" | "image-to-image";
 type Section = "image-generation" | "youtube-thumbnail";
@@ -22,6 +23,8 @@ export const ImageGenerator = () => {
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>("1:1");
   const [isGenerating, setIsGenerating] = useState(false);
   const [userBalance, setUserBalance] = useState(0);
+  const [showModal, setShowModal] = useState(false);
+  const [currentGenerationId, setCurrentGenerationId] = useState<string | null>(null);
 
   const COST_PER_IMAGE = 5; // ₹5 per image generation
 
@@ -42,9 +45,9 @@ export const ImageGenerator = () => {
     setUserBalance(data?.credits || 0);
   };
 
-  useState(() => {
+  useEffect(() => {
     fetchUserBalance();
-  });
+  }, [user]);
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -108,25 +111,122 @@ export const ImageGenerator = () => {
 
       if (deductError) throw deductError;
 
-      // TODO: Implement actual image generation API call here
-      toast({
-        title: "Image Generation Started",
-        description: "Your image is being generated...",
-      });
+      // Upload image if in image-to-image mode
+      let uploadedImageUrl = null;
+      if (mode === "image-to-image" && selectedImage) {
+        const fileExt = selectedImage.name.split('.').pop();
+        const fileName = `${user.id}-${Date.now()}.${fileExt}`;
+        
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from('ugc-video-inputs')
+          .upload(fileName, selectedImage);
 
-      fetchUserBalance();
+        if (uploadError) throw uploadError;
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('ugc-video-inputs')
+          .getPublicUrl(uploadData.path);
+        
+        uploadedImageUrl = publicUrl;
+      }
+
+      // Create image generation record
+      const { data: generation, error: generationError } = await supabase
+        .from('image_generations')
+        .insert({
+          user_id: user.id,
+          prompt,
+          mode,
+          generation_type: activeSection === "youtube-thumbnail" ? "thumbnail" : "image",
+          aspect_ratio: aspectRatio,
+          input_image_url: uploadedImageUrl,
+          status: 'pending'
+        })
+        .select()
+        .single();
+
+      if (generationError) throw generationError;
+
+      console.log('✅ Image generation record created:', generation.id);
+
+      // Call edge function to start generation
+      const { data: functionData, error: functionError } = await supabase.functions.invoke(
+        'kie-ai-image-generation',
+        {
+          body: {
+            generationId: generation.id,
+            mode,
+            generationType: activeSection === "youtube-thumbnail" ? "thumbnail" : "image",
+            prompt,
+            imageUrl: uploadedImageUrl,
+            aspectRatio,
+            userId: user.id
+          }
+        }
+      );
+
+      if (functionError) throw functionError;
+
+      console.log('✅ Image generation started:', functionData);
+
+      // Show modal
+      setCurrentGenerationId(generation.id);
+      setShowModal(true);
+
+      // Clear form
       setPrompt("");
       setSelectedImage(null);
       setImagePreview("");
     } catch (error) {
       console.error("Error generating image:", error);
+      
+      // Refund on error
+      await supabase.rpc("update_user_credits", {
+        p_user_id: user.id,
+        p_amount: COST_PER_IMAGE,
+        p_type: "purchase",
+        p_description: "Refund for failed image generation",
+      });
+      
       toast({
         title: "Generation Failed",
-        description: "Failed to generate image. Please try again.",
+        description: "Failed to generate image. Your balance has been refunded.",
         variant: "destructive",
       });
+      
+      fetchUserBalance();
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleModalClose = () => {
+    setShowModal(false);
+    setCurrentGenerationId(null);
+    fetchUserBalance();
+  };
+
+  const handleGenerationComplete = () => {
+    console.log('✅ Image generation completed');
+    fetchUserBalance();
+  };
+
+  const handleGenerationFailed = async () => {
+    console.log('❌ Image generation failed, refunding balance');
+    
+    if (!user) return;
+    
+    try {
+      await supabase.rpc("update_user_credits", {
+        p_user_id: user.id,
+        p_amount: COST_PER_IMAGE,
+        p_type: "purchase",
+        p_description: "Refund for failed image generation",
+      });
+      
+      fetchUserBalance();
+    } catch (error) {
+      console.error('Error refunding balance:', error);
     }
   };
 
@@ -244,40 +344,51 @@ export const ImageGenerator = () => {
   );
 
   return (
-    <div className="space-y-6">
-      <div className="flex gap-4 mb-6">
-        <Button
-          variant={activeSection === "image-generation" ? "default" : "outline"}
-          onClick={() => {
-            setActiveSection("image-generation");
-            setAspectRatio("1:1");
-          }}
-          className="flex-1"
-        >
-          <Image className="mr-2 h-4 w-4" />
-          Image Generation
-        </Button>
-        <Button
-          variant={activeSection === "youtube-thumbnail" ? "default" : "outline"}
-          onClick={() => {
-            setActiveSection("youtube-thumbnail");
-            setAspectRatio("16:9");
-          }}
-          className="flex-1"
-        >
-          <Sparkles className="mr-2 h-4 w-4" />
-          Generate YouTube Thumbnail
-        </Button>
+    <>
+      <div className="space-y-6">
+        <div className="flex gap-4 mb-6">
+          <Button
+            variant={activeSection === "image-generation" ? "default" : "outline"}
+            onClick={() => {
+              setActiveSection("image-generation");
+              setAspectRatio("1:1");
+            }}
+            className="flex-1"
+          >
+            <Image className="mr-2 h-4 w-4" />
+            Image Generation
+          </Button>
+          <Button
+            variant={activeSection === "youtube-thumbnail" ? "default" : "outline"}
+            onClick={() => {
+              setActiveSection("youtube-thumbnail");
+              setAspectRatio("16:9");
+            }}
+            className="flex-1"
+          >
+            <Sparkles className="mr-2 h-4 w-4" />
+            Generate YouTube Thumbnail
+          </Button>
+        </div>
+
+        <Card className="p-6">
+          <h3 className="text-xl font-semibold mb-4">
+            {activeSection === "youtube-thumbnail"
+              ? "YouTube Thumbnail Generation (16:9)"
+              : "Image Generation"}
+          </h3>
+          {renderGenerationForm()}
+        </Card>
       </div>
 
-      <Card className="p-6">
-        <h3 className="text-xl font-semibold mb-4">
-          {activeSection === "youtube-thumbnail"
-            ? "YouTube Thumbnail Generation (16:9)"
-            : "Image Generation"}
-        </h3>
-        {renderGenerationForm()}
-      </Card>
-    </div>
+      <ImageGenerationModal
+        isOpen={showModal}
+        onClose={handleModalClose}
+        generationId={currentGenerationId}
+        userId={user?.id || ''}
+        onComplete={handleGenerationComplete}
+        onFailed={handleGenerationFailed}
+      />
+    </>
   );
 };
