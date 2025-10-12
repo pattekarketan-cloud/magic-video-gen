@@ -703,7 +703,7 @@ export const VideoGenerator: React.FC = () => {
                       <Clock className="h-5 w-5 text-primary" />
                       <span className="font-semibold">8 Seconds</span>
                     </div>
-                    <p className="text-sm text-muted-foreground">2 Credits</p>
+                    <p className="text-sm text-muted-foreground">₹100</p>
                     <p className="text-sm text-muted-foreground mt-1">Quick & Fast</p>
                   </div>
                 </button>
@@ -725,7 +725,7 @@ export const VideoGenerator: React.FC = () => {
                       <Clock className="h-5 w-5 text-primary" />
                       <span className="font-semibold">10 Seconds</span>
                     </div>
-                    <p className="text-sm text-muted-foreground">3 Credits</p>
+                    <p className="text-sm text-muted-foreground">₹30</p>
                     <p className="text-sm text-muted-foreground mt-1">Balanced</p>
                   </div>
                 </button>
@@ -744,7 +744,7 @@ export const VideoGenerator: React.FC = () => {
                       <Clock className="h-5 w-5 text-primary" />
                       <span className="font-semibold">30 Seconds</span>
                     </div>
-                    <p className="text-sm text-muted-foreground">9 Credits</p>
+                    <p className="text-sm text-muted-foreground">₹90</p>
                     <p className="text-sm text-muted-foreground mt-1">Detailed</p>
                   </div>
                 </button>
@@ -763,7 +763,7 @@ export const VideoGenerator: React.FC = () => {
                       <Clock className="h-5 w-5 text-primary" />
                       <span className="font-semibold">1 Minute</span>
                     </div>
-                    <p className="text-sm text-muted-foreground">15 Credits</p>
+                    <p className="text-sm text-muted-foreground">₹150</p>
                     <p className="text-sm text-muted-foreground mt-1">Extended</p>
                   </div>
                 </button>
@@ -788,7 +788,7 @@ export const VideoGenerator: React.FC = () => {
                     <Clock className="h-5 w-5 text-primary" />
                     <span className="font-semibold">10 Seconds</span>
                   </div>
-                  <p className="text-sm text-muted-foreground">2 Credits</p>
+                  <p className="text-sm text-muted-foreground">₹30</p>
                   <p className="text-sm text-muted-foreground mt-1">Balanced</p>
                   <p className="text-sm text-muted-foreground font-medium">(recommended)</p>
                 </div>
@@ -995,7 +995,7 @@ export const VideoGenerator: React.FC = () => {
           <Button
             onClick={handleGenerate}
             disabled={!user || (mode === 'image' && !selectedImage) || !caption.trim() || !videoDuration ||
-              userCredits < (videoDuration === '30sec' ? 30 : (videoDuration === '10sec' ? 2 : 10)) || 
+              userCredits < (videoDuration === '1min' ? 150 : videoDuration === '30sec' ? 90 : videoDuration === '10sec' ? 30 : 100) || 
               isGenerating}
             size="lg"
             className="px-12 py-6 text-lg font-semibold"
@@ -1006,7 +1006,7 @@ export const VideoGenerator: React.FC = () => {
                 Generating Video...
               </>
             ) : (
-              <>Generate Video {videoDuration ? `(${videoDuration === '1min' ? '15' : videoDuration === '30sec' ? '9' : videoDuration === '10sec' ? '3' : '10'} Credits)` : ''}</>
+              <>Generate Video {videoDuration ? `(₹${videoDuration === '1min' ? '150' : videoDuration === '30sec' ? '90' : videoDuration === '10sec' ? '30' : '100'})` : ''}</>
             )}
           </Button>
         </div>
@@ -1019,10 +1019,10 @@ export const VideoGenerator: React.FC = () => {
           </div>
         )}
 
-        {user && videoDuration && userCredits < (videoDuration === '1min' ? 15 : videoDuration === '30sec' ? 9 : videoDuration === '10sec' ? 3 : 10) && (
+        {user && videoDuration && userCredits < (videoDuration === '1min' ? 150 : videoDuration === '30sec' ? 90 : videoDuration === '10sec' ? 30 : 100) && (
           <div className="mt-4 text-center">
             <p className="text-sm text-muted-foreground">
-              You need at least {videoDuration === '1min' ? 15 : videoDuration === '30sec' ? 9 : videoDuration === '10sec' ? 3 : 10} credits to generate a {videoDuration} video
+              You need at least ₹{videoDuration === '1min' ? 150 : videoDuration === '30sec' ? 90 : videoDuration === '10sec' ? 30 : 100} to generate a {videoDuration} video
             </p>
           </div>
         )}
