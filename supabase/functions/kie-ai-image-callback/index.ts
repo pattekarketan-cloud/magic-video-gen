@@ -30,12 +30,15 @@ serve(async (req) => {
       );
     }
 
-    // Find the generation record by taskId
-    const { data: generation, error: fetchError } = await supabaseClient
+    // Find the generation record by taskId using JSONB query
+    const { data: generations, error: fetchError } = await supabaseClient
       .from('image_generations')
       .select('*')
-      .contains('webhook_response', { kieJobId: taskId })
-      .single();
+      .or(`webhook_response->taskId.eq.${taskId},webhook_response->kieJobId.eq.${taskId}`)
+      .order('created_at', { ascending: false })
+      .limit(1);
+    
+    const generation = generations?.[0];
 
     if (fetchError || !generation) {
       console.error('❌ Generation not found for taskId:', taskId, fetchError);

@@ -89,12 +89,13 @@ serve(async (req) => {
         throw new Error(`Failed to create kie.ai task: ${result.msg || 'Unknown error'}`);
       }
 
-      // Store job ID in database
+      // Store job ID in database - use taskId as key for easier querying
       await supabaseClient
         .from('image_generations')
         .update({ 
           status: 'processing',
           webhook_response: { 
+            taskId: taskId,
             kieJobId: taskId,
             mode: 'text-to-image',
             generationType,
@@ -179,12 +180,13 @@ serve(async (req) => {
         throw new Error(`Failed to create kie.ai image-to-image task: ${result.msg || 'Unknown error'}`);
       }
 
-      // Store job ID in database
+      // Store job ID in database - use taskId as key for easier querying
       await supabaseClient
         .from('image_generations')
         .update({ 
           status: 'processing',
           webhook_response: { 
+            taskId: taskId,
             kieJobId: taskId,
             mode: 'image-to-image',
             generationType,
