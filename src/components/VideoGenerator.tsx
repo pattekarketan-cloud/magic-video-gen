@@ -732,39 +732,43 @@ export const VideoGenerator: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => setVideoDuration('30sec')}
-                  className={`p-4 rounded-xl border-2 transition-all ${
-                    videoDuration === '30sec'
-                      ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
-                      : 'border-border hover:border-primary/50 bg-card'
-                  }`}
+                  onClick={() => {
+                    toast({
+                      title: "Coming Soon",
+                      description: "30-second video generation is currently under testing and will likely be available from this month end.",
+                    });
+                  }}
+                  className="p-4 rounded-xl border-2 border-border/50 bg-card/50 opacity-60 cursor-not-allowed"
+                  disabled
                 >
                   <div className="text-center">
                     <div className="flex items-center justify-center gap-1 mb-1">
-                      <Clock className="h-5 w-5 text-primary" />
-                      <span className="font-semibold">30 Seconds</span>
+                      <Clock className="h-5 w-5 text-muted-foreground" />
+                      <span className="font-semibold text-muted-foreground">30 Seconds</span>
                     </div>
                     <p className="text-sm text-muted-foreground">₹90</p>
-                    <p className="text-sm text-muted-foreground mt-1">Detailed</p>
+                    <p className="text-xs text-muted-foreground mt-1 font-medium">Under Testing</p>
                   </div>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => setVideoDuration('1min')}
-                  className={`p-4 rounded-xl border-2 transition-all ${
-                    videoDuration === '1min'
-                      ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
-                      : 'border-border hover:border-primary/50 bg-card'
-                  }`}
+                  onClick={() => {
+                    toast({
+                      title: "Coming Soon",
+                      description: "1-minute video generation is currently under testing and will likely be available from this month end.",
+                    });
+                  }}
+                  className="p-4 rounded-xl border-2 border-border/50 bg-card/50 opacity-60 cursor-not-allowed"
+                  disabled
                 >
                   <div className="text-center">
                     <div className="flex items-center justify-center gap-1 mb-1">
-                      <Clock className="h-5 w-5 text-primary" />
-                      <span className="font-semibold">1 Minute</span>
+                      <Clock className="h-5 w-5 text-muted-foreground" />
+                      <span className="font-semibold text-muted-foreground">1 Minute</span>
                     </div>
                     <p className="text-sm text-muted-foreground">₹150</p>
-                    <p className="text-sm text-muted-foreground mt-1">Extended</p>
+                    <p className="text-xs text-muted-foreground mt-1 font-medium">Under Testing</p>
                   </div>
                 </button>
               </>
