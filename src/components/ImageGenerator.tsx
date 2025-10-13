@@ -231,22 +231,22 @@ export const ImageGenerator = () => {
   };
 
   const renderModeButtons = () => (
-    <div className="flex gap-4 mb-6">
+    <div className="flex flex-col sm:flex-row gap-3 mb-6">
       <Button
         variant={mode === "text-to-image" ? "default" : "outline"}
         onClick={() => setMode("text-to-image")}
-        className="flex-1"
+        className="flex-1 justify-start sm:justify-center"
       >
-        <Sparkles className="mr-2 h-4 w-4" />
-        Text to Image (₹5)
+        <Sparkles className="mr-2 h-4 w-4 shrink-0" />
+        <span className="truncate">Text to Image (₹5)</span>
       </Button>
       <Button
         variant={mode === "image-to-image" ? "default" : "outline"}
         onClick={() => setMode("image-to-image")}
-        className="flex-1"
+        className="flex-1 justify-start sm:justify-center"
       >
-        <Image className="mr-2 h-4 w-4" />
-        Image to Image (₹5)
+        <Image className="mr-2 h-4 w-4 shrink-0" />
+        <span className="truncate">Image to Image (₹5)</span>
       </Button>
     </div>
   );
@@ -259,13 +259,14 @@ export const ImageGenerator = () => {
     return (
       <div className="mb-6">
         <label className="block text-sm font-medium mb-2">Aspect Ratio</label>
-        <div className="flex gap-2 flex-wrap">
+        <div className="grid grid-cols-5 gap-2">
           {ratios.map((ratio) => (
             <Button
               key={ratio}
               variant={aspectRatio === ratio ? "default" : "outline"}
               onClick={() => setAspectRatio(ratio)}
               size="sm"
+              className="w-full"
             >
               {ratio}
             </Button>
@@ -322,7 +323,7 @@ export const ImageGenerator = () => {
         />
       </div>
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           Available Balance: ₹{userBalance}
         </p>
@@ -330,6 +331,7 @@ export const ImageGenerator = () => {
           onClick={handleGenerate}
           disabled={isGenerating || userBalance < COST_PER_IMAGE}
           size="lg"
+          className="w-full sm:w-auto"
         >
           {isGenerating ? "Generating..." : `Generate (₹${COST_PER_IMAGE})`}
         </Button>
@@ -346,17 +348,17 @@ export const ImageGenerator = () => {
   return (
     <>
       <div className="space-y-6">
-        <div className="flex gap-4 mb-6">
+        <div className="flex flex-col sm:flex-row gap-3 mb-6">
           <Button
             variant={activeSection === "image-generation" ? "default" : "outline"}
             onClick={() => {
               setActiveSection("image-generation");
               setAspectRatio("1:1");
             }}
-            className="flex-1"
+            className="flex-1 justify-start sm:justify-center"
           >
-            <Image className="mr-2 h-4 w-4" />
-            Image Generation
+            <Image className="mr-2 h-4 w-4 shrink-0" />
+            <span className="truncate">Image Generation</span>
           </Button>
           <Button
             variant={activeSection === "youtube-thumbnail" ? "default" : "outline"}
@@ -364,15 +366,15 @@ export const ImageGenerator = () => {
               setActiveSection("youtube-thumbnail");
               setAspectRatio("16:9");
             }}
-            className="flex-1"
+            className="flex-1 justify-start sm:justify-center"
           >
-            <Sparkles className="mr-2 h-4 w-4" />
-            Generate YouTube Thumbnail
+            <Sparkles className="mr-2 h-4 w-4 shrink-0" />
+            <span className="truncate">Generate YouTube Thumbnail</span>
           </Button>
         </div>
 
-        <Card className="p-6">
-          <h3 className="text-xl font-semibold mb-4">
+        <Card className="p-4 sm:p-6">
+          <h3 className="text-lg sm:text-xl font-semibold mb-4">
             {activeSection === "youtube-thumbnail"
               ? "YouTube Thumbnail Generation (16:9)"
               : "Image Generation"}
