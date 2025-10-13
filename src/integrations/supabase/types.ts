@@ -116,6 +116,51 @@ export type Database = {
         }
         Relationships: []
       }
+      image_generations: {
+        Row: {
+          aspect_ratio: string
+          created_at: string | null
+          generation_type: string
+          id: string
+          image_url: string | null
+          input_image_url: string | null
+          mode: string
+          prompt: string
+          status: string
+          updated_at: string | null
+          user_id: string
+          webhook_response: Json | null
+        }
+        Insert: {
+          aspect_ratio: string
+          created_at?: string | null
+          generation_type: string
+          id?: string
+          image_url?: string | null
+          input_image_url?: string | null
+          mode: string
+          prompt: string
+          status?: string
+          updated_at?: string | null
+          user_id: string
+          webhook_response?: Json | null
+        }
+        Update: {
+          aspect_ratio?: string
+          created_at?: string | null
+          generation_type?: string
+          id?: string
+          image_url?: string | null
+          input_image_url?: string | null
+          mode?: string
+          prompt?: string
+          status?: string
+          updated_at?: string | null
+          user_id?: string
+          webhook_response?: Json | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
