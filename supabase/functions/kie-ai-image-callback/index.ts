@@ -127,7 +127,7 @@ serve(async (req) => {
       
       // Extract image URL from resultJson or result
       let imageUrl = null;
-      const dataToCheck = resultJson || result;
+      let dataToCheck = resultJson || result;
       
       try {
         if (dataToCheck) {
