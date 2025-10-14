@@ -66,11 +66,23 @@ serve(async (req) => {
       
       console.log(`📐 Using dimensions: ${width}x${height} for aspect ratio ${aspectRatio}`);
       
+      // Add aspect ratio description to prompt to force correct orientation
+      const aspectRatioDesc = {
+        '1:1': 'square 1:1 aspect ratio',
+        '16:9': 'landscape 16:9 aspect ratio (wide horizontal image)',
+        '9:16': 'portrait 9:16 aspect ratio (tall vertical image)',
+        '3:4': 'portrait 3:4 aspect ratio (tall vertical image)',
+        '4:3': 'landscape 4:3 aspect ratio (wide horizontal image)'
+      }[aspectRatio] || aspectRatio;
+      
+      const enhancedPrompt = `[${aspectRatioDesc}] ${prompt}`;
+      console.log('📝 Enhanced prompt with aspect ratio:', enhancedPrompt.substring(0, 100) + '...');
+      
       const requestPayload = {
         model: "bytedance/seedream-v4-text-to-image",
         callBackUrl,
         input: {
-          prompt,
+          prompt: enhancedPrompt,
           width,
           height
         }
@@ -88,7 +100,7 @@ serve(async (req) => {
           model: "bytedance/seedream-v4-text-to-image",
           callBackUrl,
           input: {
-            prompt,
+            prompt: enhancedPrompt,
             width,
             height
           }
