@@ -39,16 +39,16 @@ serve(async (req) => {
       console.log('📝 Starting text-to-image generation');
       console.log('📤 Request details:', { aspectRatio, prompt: prompt.substring(0, 50) + '...' });
       
-      // Map aspect ratios to Kie.ai image_size parameter values
+      // Map aspect ratios to Kie.ai image_size parameter values (lowercase with underscores)
       const imageSizeMap = {
-        '1:1': 'Square HD',
-        '16:9': 'Landscape 16:9',
-        '9:16': 'Portrait 9:16',
-        '3:4': 'Portrait 3:4',
-        '4:3': 'Landscape 4:3'
+        '1:1': 'square_hd',
+        '16:9': 'landscape_16_9',
+        '9:16': 'portrait_9_16',
+        '3:4': 'portrait_3_4',
+        '4:3': 'landscape_4_3'
       };
       
-      const imageSize = imageSizeMap[aspectRatio as keyof typeof imageSizeMap] || 'Square HD';
+      const imageSize = imageSizeMap[aspectRatio as keyof typeof imageSizeMap] || 'square_hd';
       
       console.log(`📐 Using image_size: "${imageSize}" for aspect ratio ${aspectRatio}`);
       
