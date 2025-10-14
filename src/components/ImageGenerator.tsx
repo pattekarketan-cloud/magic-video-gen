@@ -115,19 +115,23 @@ export const ImageGenerator = () => {
       let uploadedImageUrl = null;
       if (mode === "image-to-image" && selectedImage) {
         const fileExt = selectedImage.name.split('.').pop();
-        const fileName = `${user.id}-${Date.now()}.${fileExt}`;
+        const fileName = `${user.id}/${user.id}-${Date.now()}.${fileExt}`;
         
         const { data: uploadData, error: uploadError } = await supabase.storage
           .from('ugc-video-inputs')
           .upload(fileName, selectedImage);
 
-        if (uploadError) throw uploadError;
+        if (uploadError) {
+          console.error('Upload error:', uploadError);
+          throw uploadError;
+        }
 
         const { data: { publicUrl } } = supabase.storage
           .from('ugc-video-inputs')
           .getPublicUrl(uploadData.path);
         
         uploadedImageUrl = publicUrl;
+        console.log('✅ Image uploaded:', uploadedImageUrl);
       }
 
       // Create image generation record

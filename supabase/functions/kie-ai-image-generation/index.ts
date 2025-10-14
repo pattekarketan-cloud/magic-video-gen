@@ -36,8 +36,8 @@ serve(async (req) => {
     const callBackUrl = `https://tfotndzuhrdwpgwtspma.supabase.co/functions/v1/kie-ai-image-callback`;
 
     if (mode === 'text-to-image') {
-      // Text-to-image generation using bytedance/seedream-v4-text-to-image
       console.log('📝 Starting text-to-image generation');
+      console.log('📤 Request details:', { aspectRatio, prompt: prompt.substring(0, 50) + '...' });
       
       // Convert aspect ratio to width and height
       let width = 1024, height = 1024;
@@ -64,6 +64,20 @@ serve(async (req) => {
           height = 1024;
       }
       
+      console.log(`📐 Using dimensions: ${width}x${height} for aspect ratio ${aspectRatio}`);
+      
+      const requestPayload = {
+        model: "bytedance/seedream-v4-text-to-image",
+        callBackUrl,
+        input: {
+          prompt,
+          width,
+          height
+        }
+      };
+      
+      console.log('📤 Sending to Kie.ai:', JSON.stringify(requestPayload, null, 2));
+      
       const response = await fetch(`${KIE_API_BASE}/createTask`, {
         method: 'POST',
         headers: {
@@ -82,7 +96,12 @@ serve(async (req) => {
       });
 
       const result = await response.json();
-      console.log('✅ Kie AI text-to-image response:', result);
+      console.log('✅ Kie AI text-to-image response:', JSON.stringify(result, null, 2));
+
+      if (!response.ok) {
+        console.error('❌ Kie.ai API error:', result);
+        throw new Error(`Kie.ai API error: ${result.msg || result.message || 'Unknown error'}`);
+      }
 
       const taskId = result.data?.taskId;
       if (!taskId) {
@@ -168,11 +187,26 @@ serve(async (req) => {
       const publicImageUrl = signedUrlData.signedUrl;
       console.log('✅ Created signed URL for image access');
       
-      // For thumbnail generation, add special instruction to analyze and place the image intelligently
+      // Build prompt with aspect ratio information
       let enhancedPrompt = prompt;
+      
+      // Add aspect ratio to prompt for proper image generation
+      const aspectRatioDesc = {
+        '1:1': 'square (1:1)',
+        '16:9': 'landscape 16:9',
+        '9:16': 'portrait 9:16',
+        '3:4': 'portrait 3:4',
+        '4:3': 'landscape 4:3'
+      }[aspectRatio] || aspectRatio;
+      
       if (generationType === 'thumbnail') {
         enhancedPrompt = `Create a YouTube thumbnail in 16:9 aspect ratio. Analyze the provided image and intelligently decide whether to use it as: an author/person image (if it contains a face/person), a background element (if it's a scenic/background image), or incorporate it as a section within the thumbnail design (if it's an object/element). ${prompt}`;
+      } else {
+        // For regular image-to-image, specify aspect ratio in prompt
+        enhancedPrompt = `Generate an image in ${aspectRatioDesc} aspect ratio. ${prompt}`;
       }
+      
+      console.log('📝 Enhanced prompt:', enhancedPrompt.substring(0, 100) + '...');
       
       const apiPayload = {
         model: "google/nano-banana-edit",

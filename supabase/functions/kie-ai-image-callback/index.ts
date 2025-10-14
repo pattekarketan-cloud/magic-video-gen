@@ -32,44 +32,50 @@ serve(async (req) => {
 
     console.log('🔍 Searching for generation with taskId:', taskId);
 
-    // Find the generation record by taskId using multiple query strategies
+    // Find the generation record by taskId - try multiple strategies
     let generation = null;
     let fetchError = null;
     
-    // Try strategy 1: JSONB path query
-    const { data: generations1, error: error1 } = await supabaseClient
+    // Strategy 1: Get all recent processing/pending generations and search manually
+    // This is more reliable than JSONB queries which can be tricky
+    const { data: recentGens, error: fetchErr } = await supabaseClient
       .from('image_generations')
       .select('*')
-      .or(`webhook_response->taskId.eq.${taskId},webhook_response->kieJobId.eq.${taskId}`)
+      .in('status', ['processing', 'pending'])
       .order('created_at', { ascending: false })
-      .limit(1);
+      .limit(20);
     
-    if (generations1 && generations1.length > 0) {
-      generation = generations1[0];
-      console.log('✅ Found generation via JSONB query:', generation.id);
-    } else {
-      console.log('⚠️ JSONB query failed, trying raw search...');
-      
-      // Try strategy 2: Get recent generations and search manually
-      const { data: recentGens, error: error2 } = await supabaseClient
-        .from('image_generations')
-        .select('*')
-        .eq('status', 'processing')
-        .order('created_at', { ascending: false })
-        .limit(10);
-      
-      if (recentGens) {
-        generation = recentGens.find(gen => {
-          const response = gen.webhook_response;
-          return response?.taskId === taskId || response?.kieJobId === taskId;
-        });
+    console.log(`📊 Found ${recentGens?.length || 0} recent generations to search`);
+    
+    if (recentGens && recentGens.length > 0) {
+      // Search through all recent generations
+      generation = recentGens.find(gen => {
+        const response = gen.webhook_response;
+        const matchesTaskId = response?.taskId === taskId;
+        const matchesKieJobId = response?.kieJobId === taskId;
         
-        if (generation) {
-          console.log('✅ Found generation via manual search:', generation.id);
+        if (matchesTaskId || matchesKieJobId) {
+          console.log(`✅ Found matching generation: ${gen.id}`, {
+            taskId: response?.taskId,
+            kieJobId: response?.kieJobId,
+            status: gen.status
+          });
+          return true;
         }
-      }
+        return false;
+      });
       
-      fetchError = error1 || error2;
+      if (!generation) {
+        console.log('⚠️ No matching generation found in recent records');
+        console.log('Recent generation taskIds:', recentGens.map(g => ({
+          id: g.id,
+          taskId: g.webhook_response?.taskId,
+          kieJobId: g.webhook_response?.kieJobId
+        })));
+      }
+    } else {
+      console.error('❌ Failed to fetch recent generations:', fetchErr);
+      fetchError = fetchErr;
     }
 
     if (!generation) {
@@ -119,29 +125,45 @@ serve(async (req) => {
       
       try {
         if (dataToCheck) {
-          console.log('🔍 Checking result data:', JSON.stringify(dataToCheck, null, 2));
+          console.log('🔍 Checking result data for image URL');
+          console.log('📦 Data structure:', JSON.stringify(dataToCheck, null, 2));
           
-          // Try to find the image URL in outputs (for text-to-image)
+          // Try multiple extraction strategies
+          // Strategy 1: Check outputs array (common format)
           if (dataToCheck.outputs) {
             if (Array.isArray(dataToCheck.outputs) && dataToCheck.outputs.length > 0) {
               imageUrl = dataToCheck.outputs[0];
+              console.log('✅ Found URL in outputs array:', imageUrl);
             } else if (typeof dataToCheck.outputs === 'object') {
               imageUrl = dataToCheck.outputs.image_url || dataToCheck.outputs.url || dataToCheck.outputs[0];
+              console.log('✅ Found URL in outputs object:', imageUrl);
             }
           }
           
-          // Check top-level fields (common in both models)
+          // Strategy 2: Check top-level fields
           if (!imageUrl) {
             imageUrl = dataToCheck.image_url || dataToCheck.url || dataToCheck.output || dataToCheck.image;
+            if (imageUrl) console.log('✅ Found URL in top-level fields:', imageUrl);
           }
           
-          // For nano-banana-edit, check if there's a direct URL in result
-          if (!imageUrl && Array.isArray(dataToCheck)) {
+          // Strategy 3: Check if result is array with direct URL
+          if (!imageUrl && Array.isArray(dataToCheck) && dataToCheck.length > 0) {
             imageUrl = dataToCheck[0];
+            if (imageUrl) console.log('✅ Found URL in array:', imageUrl);
+          }
+          
+          // Strategy 4: Check data.outputs (some APIs wrap in data object)
+          if (!imageUrl && dataToCheck.data?.outputs) {
+            if (Array.isArray(dataToCheck.data.outputs) && dataToCheck.data.outputs.length > 0) {
+              imageUrl = dataToCheck.data.outputs[0];
+              if (imageUrl) console.log('✅ Found URL in data.outputs:', imageUrl);
+            }
           }
         }
         
-        console.log('🔍 Extracted image URL:', imageUrl);
+        if (!imageUrl) {
+          console.error('❌ No image URL found in result data');
+        }
       } catch (error) {
         console.error('❌ Error extracting image URL:', error);
       }
