@@ -377,6 +377,22 @@ export const ImageGenerator = () => {
           </Button>
         </div>
 
+        {/* Scrolling Disclaimer */}
+        <div className="bg-destructive/10 border border-destructive/20 rounded-lg overflow-hidden mb-4">
+          <div className="animate-marquee whitespace-nowrap py-2">
+            <span className="text-destructive font-medium text-sm mx-4">
+              ⚠️ Generation of adult and sexual images is strictly prohibited. 
+              If any user generates such content, the owner is not responsible. 
+              All responsibility lies with the user who creates such content. ⚠️
+            </span>
+            <span className="text-destructive font-medium text-sm mx-4">
+              ⚠️ Generation of adult and sexual images is strictly prohibited. 
+              If any user generates such content, the owner is not responsible. 
+              All responsibility lies with the user who creates such content. ⚠️
+            </span>
+          </div>
+        </div>
+
         <Card className="p-4 sm:p-6">
           <h3 className="text-lg sm:text-xl font-semibold mb-4">
             {activeSection === "youtube-thumbnail"
