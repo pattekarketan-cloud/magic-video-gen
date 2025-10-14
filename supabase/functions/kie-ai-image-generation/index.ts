@@ -39,52 +39,25 @@ serve(async (req) => {
       console.log('📝 Starting text-to-image generation');
       console.log('📤 Request details:', { aspectRatio, prompt: prompt.substring(0, 50) + '...' });
       
-      // Convert aspect ratio to width and height
-      let width = 1024, height = 1024;
-      switch(aspectRatio) {
-        case '16:9':
-          width = 1024;
-          height = 576;
-          break;
-        case '9:16':
-          width = 576;
-          height = 1024;
-          break;
-        case '3:4':
-          width = 768;
-          height = 1024;
-          break;
-        case '4:3':
-          width = 1024;
-          height = 768;
-          break;
-        case '1:1':
-        default:
-          width = 1024;
-          height = 1024;
-      }
+      // Map aspect ratios to Kie.ai image_size parameter values
+      const imageSizeMap = {
+        '1:1': 'Square HD',
+        '16:9': 'Landscape 16:9',
+        '9:16': 'Portrait 9:16',
+        '3:4': 'Portrait 3:4',
+        '4:3': 'Landscape 4:3'
+      };
       
-      console.log(`📐 Using dimensions: ${width}x${height} for aspect ratio ${aspectRatio}`);
+      const imageSize = imageSizeMap[aspectRatio as keyof typeof imageSizeMap] || 'Square HD';
       
-      // Add aspect ratio description to prompt to force correct orientation
-      const aspectRatioDesc = {
-        '1:1': 'square 1:1 aspect ratio',
-        '16:9': 'landscape 16:9 aspect ratio (wide horizontal image)',
-        '9:16': 'portrait 9:16 aspect ratio (tall vertical image)',
-        '3:4': 'portrait 3:4 aspect ratio (tall vertical image)',
-        '4:3': 'landscape 4:3 aspect ratio (wide horizontal image)'
-      }[aspectRatio] || aspectRatio;
-      
-      const enhancedPrompt = `[${aspectRatioDesc}] ${prompt}`;
-      console.log('📝 Enhanced prompt with aspect ratio:', enhancedPrompt.substring(0, 100) + '...');
+      console.log(`📐 Using image_size: "${imageSize}" for aspect ratio ${aspectRatio}`);
       
       const requestPayload = {
         model: "bytedance/seedream-v4-text-to-image",
         callBackUrl,
         input: {
-          prompt: enhancedPrompt,
-          width,
-          height
+          prompt,
+          image_size: imageSize
         }
       };
       
@@ -100,9 +73,8 @@ serve(async (req) => {
           model: "bytedance/seedream-v4-text-to-image",
           callBackUrl,
           input: {
-            prompt: enhancedPrompt,
-            width,
-            height
+            prompt,
+            image_size: imageSize
           }
         })
       });
@@ -131,8 +103,7 @@ serve(async (req) => {
             mode: 'text-to-image',
             generationType,
             aspectRatio,
-            width,
-            height
+            imageSize
           } 
         })
         .eq('id', generationId);
