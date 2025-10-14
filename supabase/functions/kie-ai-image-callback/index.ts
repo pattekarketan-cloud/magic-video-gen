@@ -20,7 +20,7 @@ serve(async (req) => {
     const payload = await req.json();
     console.log('📥 Kie AI image callback received:', JSON.stringify(payload, null, 2));
 
-    const { taskId, state, code, resultJson } = payload;
+    const { taskId, state, code, resultJson, result } = payload;
 
     if (!taskId) {
       console.error('❌ No taskId in callback payload');
@@ -30,25 +30,58 @@ serve(async (req) => {
       );
     }
 
-    // Find the generation record by taskId using JSONB query
-    const { data: generations, error: fetchError } = await supabaseClient
+    console.log('🔍 Searching for generation with taskId:', taskId);
+
+    // Find the generation record by taskId using multiple query strategies
+    let generation = null;
+    let fetchError = null;
+    
+    // Try strategy 1: JSONB path query
+    const { data: generations1, error: error1 } = await supabaseClient
       .from('image_generations')
       .select('*')
       .or(`webhook_response->taskId.eq.${taskId},webhook_response->kieJobId.eq.${taskId}`)
       .order('created_at', { ascending: false })
       .limit(1);
     
-    const generation = generations?.[0];
+    if (generations1 && generations1.length > 0) {
+      generation = generations1[0];
+      console.log('✅ Found generation via JSONB query:', generation.id);
+    } else {
+      console.log('⚠️ JSONB query failed, trying raw search...');
+      
+      // Try strategy 2: Get recent generations and search manually
+      const { data: recentGens, error: error2 } = await supabaseClient
+        .from('image_generations')
+        .select('*')
+        .eq('status', 'processing')
+        .order('created_at', { ascending: false })
+        .limit(10);
+      
+      if (recentGens) {
+        generation = recentGens.find(gen => {
+          const response = gen.webhook_response;
+          return response?.taskId === taskId || response?.kieJobId === taskId;
+        });
+        
+        if (generation) {
+          console.log('✅ Found generation via manual search:', generation.id);
+        }
+      }
+      
+      fetchError = error1 || error2;
+    }
 
-    if (fetchError || !generation) {
-      console.error('❌ Generation not found for taskId:', taskId, fetchError);
+    if (!generation) {
+      console.error('❌ Generation not found for taskId:', taskId);
+      console.error('Fetch errors:', { error1, fetchError });
       return new Response(
-        JSON.stringify({ error: 'Generation not found' }),
+        JSON.stringify({ error: 'Generation not found', taskId }),
         { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    console.log('✅ Found generation:', generation.id);
+    console.log('✅ Found generation:', generation.id, 'Mode:', generation.mode);
 
     // Check if job failed
     if (state === 'fail' || code === 501) {
@@ -80,22 +113,32 @@ serve(async (req) => {
     if (state === 'success' && code === 200) {
       console.log('✅ Job succeeded, extracting image URL');
       
-      // Extract image URL from resultJson
+      // Extract image URL from resultJson or result
       let imageUrl = null;
+      const dataToCheck = resultJson || result;
       
       try {
-        if (resultJson && resultJson.outputs) {
-          // Try to find the image URL in outputs
-          if (Array.isArray(resultJson.outputs) && resultJson.outputs.length > 0) {
-            imageUrl = resultJson.outputs[0];
-          } else if (typeof resultJson.outputs === 'object') {
-            imageUrl = resultJson.outputs.image_url || resultJson.outputs.url || resultJson.outputs[0];
+        if (dataToCheck) {
+          console.log('🔍 Checking result data:', JSON.stringify(dataToCheck, null, 2));
+          
+          // Try to find the image URL in outputs (for text-to-image)
+          if (dataToCheck.outputs) {
+            if (Array.isArray(dataToCheck.outputs) && dataToCheck.outputs.length > 0) {
+              imageUrl = dataToCheck.outputs[0];
+            } else if (typeof dataToCheck.outputs === 'object') {
+              imageUrl = dataToCheck.outputs.image_url || dataToCheck.outputs.url || dataToCheck.outputs[0];
+            }
           }
-        }
-        
-        // Also check top-level fields
-        if (!imageUrl && resultJson) {
-          imageUrl = resultJson.image_url || resultJson.url || resultJson.output;
+          
+          // Check top-level fields (common in both models)
+          if (!imageUrl) {
+            imageUrl = dataToCheck.image_url || dataToCheck.url || dataToCheck.output || dataToCheck.image;
+          }
+          
+          // For nano-banana-edit, check if there's a direct URL in result
+          if (!imageUrl && Array.isArray(dataToCheck)) {
+            imageUrl = dataToCheck[0];
+          }
         }
         
         console.log('🔍 Extracted image URL:', imageUrl);

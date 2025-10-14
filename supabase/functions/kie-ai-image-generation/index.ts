@@ -115,6 +115,10 @@ serve(async (req) => {
       // Image-to-image generation using google/nano-banana-edit
       console.log('🖼️ Starting image-to-image generation');
       
+      if (!imageUrl) {
+        throw new Error('Image URL is required for image-to-image generation');
+      }
+      
       // Get the image from storage and create signed URL
       let bucket: string;
       let filePath: string;
@@ -133,6 +137,13 @@ serve(async (req) => {
         console.log('🪣 Bucket:', bucket, 'Path:', filePath);
       } catch (error) {
         console.error('❌ Failed to parse image URL:', error);
+        
+        // Update status to failed immediately
+        await supabaseClient
+          .from('image_generations')
+          .update({ status: 'failed' })
+          .eq('id', generationId);
+          
         throw new Error(`Invalid image URL: ${error.message}`);
       }
       
@@ -144,6 +155,13 @@ serve(async (req) => {
       
       if (signedUrlError || !signedUrlData) {
         console.error('❌ Failed to create signed URL:', signedUrlError);
+        
+        // Update status to failed immediately
+        await supabaseClient
+          .from('image_generations')
+          .update({ status: 'failed' })
+          .eq('id', generationId);
+          
         throw new Error(`Failed to create signed URL: ${signedUrlError?.message || 'Unknown error'}`);
       }
       
@@ -153,8 +171,19 @@ serve(async (req) => {
       // For thumbnail generation, add special instruction to analyze and place the image intelligently
       let enhancedPrompt = prompt;
       if (generationType === 'thumbnail') {
-        enhancedPrompt = `Create a YouTube thumbnail. Analyze the provided image and intelligently decide whether to use it as: an author/person image (if it contains a face/person), a background element (if it's a scenic/background image), or incorporate it as a section within the thumbnail design (if it's an object/element). ${prompt}`;
+        enhancedPrompt = `Create a YouTube thumbnail in 16:9 aspect ratio. Analyze the provided image and intelligently decide whether to use it as: an author/person image (if it contains a face/person), a background element (if it's a scenic/background image), or incorporate it as a section within the thumbnail design (if it's an object/element). ${prompt}`;
       }
+      
+      const apiPayload = {
+        model: "google/nano-banana-edit",
+        callBackUrl,
+        input: {
+          prompt: enhancedPrompt,
+          image_url: publicImageUrl
+        }
+      };
+      
+      console.log('📤 Sending to Kie.ai:', JSON.stringify(apiPayload, null, 2));
       
       const response = await fetch(`${KIE_API_BASE}/createTask`, {
         method: 'POST',
@@ -162,26 +191,29 @@ serve(async (req) => {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${KIE_API_KEY}`
         },
-        body: JSON.stringify({
-          model: "google/nano-banana-edit",
-          callBackUrl,
-          input: {
-            prompt: enhancedPrompt,
-            image_url: publicImageUrl
-          }
-        })
+        body: JSON.stringify(apiPayload)
       });
 
       const result = await response.json();
-      console.log('✅ Kie AI image-to-image response:', result);
+      console.log('✅ Kie AI image-to-image response:', JSON.stringify(result, null, 2));
 
       const taskId = result.data?.taskId;
       if (!taskId) {
-        throw new Error(`Failed to create kie.ai image-to-image task: ${result.msg || 'Unknown error'}`);
+        console.error('❌ No taskId in Kie.ai response:', result);
+        
+        // Update status to failed
+        await supabaseClient
+          .from('image_generations')
+          .update({ status: 'failed' })
+          .eq('id', generationId);
+          
+        throw new Error(`Failed to create kie.ai image-to-image task: ${result.msg || result.message || 'Unknown error'}`);
       }
 
+      console.log(`✅ Got taskId: ${taskId}, updating database...`);
+
       // Store job ID in database - use taskId as key for easier querying
-      await supabaseClient
+      const { error: updateError } = await supabaseClient
         .from('image_generations')
         .update({ 
           status: 'processing',
@@ -195,6 +227,13 @@ serve(async (req) => {
           } 
         })
         .eq('id', generationId);
+        
+      if (updateError) {
+        console.error('❌ Failed to update database:', updateError);
+        throw updateError;
+      }
+      
+      console.log('✅ Database updated successfully');
 
       return new Response(
         JSON.stringify({ success: true, jobId: taskId }),
