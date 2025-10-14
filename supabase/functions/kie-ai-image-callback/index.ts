@@ -20,10 +20,16 @@ serve(async (req) => {
     const payload = await req.json();
     console.log('📥 Kie AI image callback received:', JSON.stringify(payload, null, 2));
 
-    const { taskId, state, code, resultJson, result } = payload;
+    // Extract from payload.data since Kie.ai wraps response in data object
+    const taskId = payload.data?.taskId || payload.taskId;
+    const state = payload.data?.state || payload.state;
+    const code = payload.code;
+    const resultJson = payload.data?.resultJson || payload.resultJson;
+    const result = payload.data?.result || payload.result;
 
     if (!taskId) {
       console.error('❌ No taskId in callback payload');
+      console.error('Payload structure:', JSON.stringify(payload, null, 2));
       return new Response(
         JSON.stringify({ error: 'taskId is required' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -128,9 +134,24 @@ serve(async (req) => {
           console.log('🔍 Checking result data for image URL');
           console.log('📦 Data structure:', JSON.stringify(dataToCheck, null, 2));
           
-          // Try multiple extraction strategies
-          // Strategy 1: Check outputs array (common format)
-          if (dataToCheck.outputs) {
+          // Strategy 0: Check if resultJson is a string and parse it
+          if (typeof dataToCheck === 'string') {
+            try {
+              dataToCheck = JSON.parse(dataToCheck);
+              console.log('✅ Parsed resultJson string:', JSON.stringify(dataToCheck, null, 2));
+            } catch (e) {
+              console.error('❌ Failed to parse resultJson string:', e);
+            }
+          }
+          
+          // Strategy 1: Check resultUrls array (Kie.ai format)
+          if (dataToCheck.resultUrls && Array.isArray(dataToCheck.resultUrls) && dataToCheck.resultUrls.length > 0) {
+            imageUrl = dataToCheck.resultUrls[0];
+            console.log('✅ Found URL in resultUrls array:', imageUrl);
+          }
+          
+          // Strategy 2: Check outputs array (common format)
+          if (!imageUrl && dataToCheck.outputs) {
             if (Array.isArray(dataToCheck.outputs) && dataToCheck.outputs.length > 0) {
               imageUrl = dataToCheck.outputs[0];
               console.log('✅ Found URL in outputs array:', imageUrl);
@@ -140,19 +161,19 @@ serve(async (req) => {
             }
           }
           
-          // Strategy 2: Check top-level fields
+          // Strategy 3: Check top-level fields
           if (!imageUrl) {
             imageUrl = dataToCheck.image_url || dataToCheck.url || dataToCheck.output || dataToCheck.image;
             if (imageUrl) console.log('✅ Found URL in top-level fields:', imageUrl);
           }
           
-          // Strategy 3: Check if result is array with direct URL
+          // Strategy 4: Check if result is array with direct URL
           if (!imageUrl && Array.isArray(dataToCheck) && dataToCheck.length > 0) {
             imageUrl = dataToCheck[0];
             if (imageUrl) console.log('✅ Found URL in array:', imageUrl);
           }
           
-          // Strategy 4: Check data.outputs (some APIs wrap in data object)
+          // Strategy 5: Check data.outputs (some APIs wrap in data object)
           if (!imageUrl && dataToCheck.data?.outputs) {
             if (Array.isArray(dataToCheck.data.outputs) && dataToCheck.data.outputs.length > 0) {
               imageUrl = dataToCheck.data.outputs[0];

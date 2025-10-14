@@ -213,7 +213,7 @@ serve(async (req) => {
         callBackUrl,
         input: {
           prompt: enhancedPrompt,
-          image_url: publicImageUrl
+          image_urls: [publicImageUrl]  // Changed from image_url to image_urls array
         }
       };
       
