@@ -98,7 +98,7 @@ export const BeforeAfterSlider = ({
           className="absolute top-0 left-0 h-full overflow-hidden"
           style={{ width: `${sliderPosition}%` }}
         >
-          <div style={{ width: `${containerRef.current?.offsetWidth || 100}px` }} className="h-full">
+          <div className="relative h-full" style={{ width: `${100 / (sliderPosition / 100)}%` }}>
             {isAfterVideo ? (
               <video
                 src={afterSrc}
@@ -111,7 +111,7 @@ export const BeforeAfterSlider = ({
               <img
                 src={afterSrc}
                 alt="After"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover object-left"
               />
             )}
           </div>

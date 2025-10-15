@@ -75,9 +75,6 @@ export const Header = () => {
           </Link>
           
           <div className="flex items-center space-x-2 sm:space-x-4">
-            <Button variant="outline" size="sm" className="text-xs sm:text-sm px-2 sm:px-4" asChild>
-              <Link to="/video-samples">Video Samples</Link>
-            </Button>
             {user ? (
               <>
                 <div className="text-sm font-medium text-foreground px-3 py-1.5 rounded-lg bg-accent/10 border border-accent/20">
