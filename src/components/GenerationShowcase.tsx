@@ -33,6 +33,30 @@ export const GenerationShowcase = () => {
         <h3 className="text-2xl font-semibold mb-8 text-center">
           Image Generation Examples
         </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto mb-6">
+          <div className="relative">
+            <BeforeAfterSlider
+              beforeSrc={before169}
+              afterSrc={after169}
+              aspectRatio="16:9"
+              title="Landscape/YouTube Format"
+            />
+            <div className="absolute top-4 right-4 bg-primary text-primary-foreground px-4 py-2 rounded-full font-semibold shadow-lg">
+              ₹5/pic
+            </div>
+          </div>
+          <div className="relative">
+            <BeforeAfterSlider
+              beforeSrc={before43}
+              afterSrc={after43}
+              aspectRatio="4:3"
+              title="Classic Format"
+            />
+            <div className="absolute top-4 right-4 bg-primary text-primary-foreground px-4 py-2 rounded-full font-semibold shadow-lg">
+              ₹5/pic
+            </div>
+          </div>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <div className="relative">
             <BeforeAfterSlider
@@ -62,30 +86,6 @@ export const GenerationShowcase = () => {
               afterSrc={after34}
               aspectRatio="3:4"
               title="Portrait Format"
-            />
-            <div className="absolute top-4 right-4 bg-primary text-primary-foreground px-4 py-2 rounded-full font-semibold shadow-lg">
-              ₹5/pic
-            </div>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6 max-w-4xl mx-auto">
-          <div className="relative">
-            <BeforeAfterSlider
-              beforeSrc={before169}
-              afterSrc={after169}
-              aspectRatio="16:9"
-              title="Landscape/YouTube Format"
-            />
-            <div className="absolute top-4 right-4 bg-primary text-primary-foreground px-4 py-2 rounded-full font-semibold shadow-lg">
-              ₹5/pic
-            </div>
-          </div>
-          <div className="relative">
-            <BeforeAfterSlider
-              beforeSrc={before43}
-              afterSrc={after43}
-              aspectRatio="4:3"
-              title="Classic Format"
             />
             <div className="absolute top-4 right-4 bg-primary text-primary-foreground px-4 py-2 rounded-full font-semibold shadow-lg">
               ₹5/pic
