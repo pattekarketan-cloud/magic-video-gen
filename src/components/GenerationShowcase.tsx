@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { BeforeAfterSlider } from './BeforeAfterSlider';
 import before11 from '@/assets/showcase/before-1-1.jpg';
 import after11 from '@/assets/showcase/after-1-1.jpg';
@@ -16,6 +17,61 @@ import thumbnailExample2 from '@/assets/showcase/thumbnail-example-2.png';
 import thumbnailExample3 from '@/assets/showcase/thumbnail-example-3.jpg';
 
 export const GenerationShowcase = () => {
+  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
+  const playedVideos = useRef<Set<number>>(new Set());
+
+  useEffect(() => {
+    const observers: IntersectionObserver[] = [];
+    
+    videoRefs.current.forEach((video, index) => {
+      if (!video) return;
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+              // Pause all other videos
+              videoRefs.current.forEach((v, i) => {
+                if (v && i !== index && !v.paused) {
+                  v.pause();
+                }
+              });
+            } else {
+              // Pause video when out of view
+              if (!video.paused) {
+                video.pause();
+              }
+            }
+          });
+        },
+        { threshold: 0.5 }
+      );
+
+      observer.observe(video);
+      observers.push(observer);
+
+      // Handle play event to track played videos and pause others
+      const handlePlay = () => {
+        playedVideos.current.add(index);
+        videoRefs.current.forEach((v, i) => {
+          if (v && i !== index && !v.paused) {
+            v.pause();
+          }
+        });
+      };
+
+      video.addEventListener('play', handlePlay);
+    });
+
+    return () => {
+      observers.forEach((observer) => observer.disconnect());
+      videoRefs.current.forEach((video) => {
+        if (video) {
+          video.removeEventListener('play', () => {});
+        }
+      });
+    };
+  }, []);
   return (
     <section className="w-full max-w-7xl mx-auto px-4 py-16">
       <div className="text-center mb-12">
@@ -105,10 +161,10 @@ export const GenerationShowcase = () => {
               ₹30/clip
             </div>
             <video
+              ref={(el) => (videoRefs.current[0] = el)}
               src="/videos/sample1.mp4"
               className="w-full h-auto"
               controls
-              loop
               muted
               playsInline
             />
@@ -121,10 +177,10 @@ export const GenerationShowcase = () => {
               ₹30/clip
             </div>
             <video
+              ref={(el) => (videoRefs.current[1] = el)}
               src="/videos/sample2.mp4"
               className="w-full h-auto"
               controls
-              loop
               muted
               playsInline
             />
@@ -137,10 +193,10 @@ export const GenerationShowcase = () => {
               ₹30/clip
             </div>
             <video
+              ref={(el) => (videoRefs.current[2] = el)}
               src="/videos/sample3.mp4"
               className="w-full h-auto"
               controls
-              loop
               muted
               playsInline
             />
