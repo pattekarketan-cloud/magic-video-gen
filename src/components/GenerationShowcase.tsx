@@ -156,13 +156,16 @@ export const GenerationShowcase = () => {
         <h3 className="text-2xl font-semibold mb-8 text-center">
           Thumbnail Generation Examples
         </h3>
-        <div className="max-w-5xl mx-auto">
+        <div className="max-w-5xl mx-auto relative">
           <BeforeAfterSlider
             beforeSrc={thumbnailBefore}
             afterSrc={thumbnailAfter}
             aspectRatio="16:9"
             title="Professional Thumbnail Creation"
           />
+          <div className="absolute top-4 right-4 bg-primary text-primary-foreground px-4 py-2 rounded-full font-semibold shadow-lg z-10">
+            ₹5/pic
+          </div>
         </div>
       </div>
 
@@ -172,21 +175,30 @@ export const GenerationShowcase = () => {
           Few More Thumbnails
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="rounded-lg overflow-hidden shadow-lg">
+          <div className="relative rounded-lg overflow-hidden shadow-lg">
+            <div className="absolute top-4 right-4 bg-primary text-primary-foreground px-4 py-2 rounded-full font-semibold shadow-lg z-10">
+              ₹5/pic
+            </div>
             <img
               src={thumbnailExample1}
               alt="Thumbnail Example 1"
               className="w-full h-auto"
             />
           </div>
-          <div className="rounded-lg overflow-hidden shadow-lg">
+          <div className="relative rounded-lg overflow-hidden shadow-lg">
+            <div className="absolute top-4 right-4 bg-primary text-primary-foreground px-4 py-2 rounded-full font-semibold shadow-lg z-10">
+              ₹5/pic
+            </div>
             <img
               src={thumbnailExample2}
               alt="Thumbnail Example 2"
               className="w-full h-auto"
             />
           </div>
-          <div className="rounded-lg overflow-hidden shadow-lg">
+          <div className="relative rounded-lg overflow-hidden shadow-lg">
+            <div className="absolute top-4 right-4 bg-primary text-primary-foreground px-4 py-2 rounded-full font-semibold shadow-lg z-10">
+              ₹5/pic
+            </div>
             <img
               src={thumbnailExample3}
               alt="Thumbnail Example 3"
