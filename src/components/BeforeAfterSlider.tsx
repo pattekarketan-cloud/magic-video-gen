@@ -95,15 +95,20 @@ export const BeforeAfterSlider = ({
 
         {/* After (Left side - overlay) */}
         <div
-          className="absolute top-0 left-0 h-full overflow-hidden"
-          style={{ width: `${sliderPosition}%` }}
+          className="absolute top-0 left-0 overflow-hidden"
+          style={{ 
+            width: `${sliderPosition}%`,
+            height: '100%'
+          }}
         >
           {isAfterVideo ? (
             <video
               src={afterSrc}
-              className="h-full object-cover object-left"
+              className="block object-cover"
               style={{ 
                 width: containerRef.current ? `${containerRef.current.offsetWidth}px` : '100%',
+                height: '100%',
+                objectPosition: 'left center',
                 maxWidth: 'none'
               }}
               loop
@@ -114,10 +119,12 @@ export const BeforeAfterSlider = ({
             <img
               src={afterSrc}
               alt="After"
-              className="h-full object-cover object-left"
+              className="block"
               style={{ 
                 width: containerRef.current ? `${containerRef.current.offsetWidth}px` : '100%',
-                maxWidth: 'none'
+                height: 'auto',
+                maxWidth: 'none',
+                display: 'block'
               }}
             />
           )}
