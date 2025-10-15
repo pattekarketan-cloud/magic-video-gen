@@ -85,7 +85,10 @@ export const BeforeAfterSlider = ({
             <img
               src={beforeSrc}
               alt="Before"
-              className="w-full h-auto block"
+              className="w-full h-auto block object-cover"
+              style={{
+                aspectRatio: aspectRatio === '16:9' ? '16/9' : aspectRatio === '9:16' ? '9/16' : aspectRatio === '1:1' ? '1/1' : aspectRatio === '3:4' ? '3/4' : '4/3'
+              }}
             />
           )}
           <div className="absolute top-4 right-4 bg-background/80 backdrop-blur-sm px-3 py-1 rounded-full text-sm font-medium">
