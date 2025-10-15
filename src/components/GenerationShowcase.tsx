@@ -34,38 +34,63 @@ export const GenerationShowcase = () => {
           Image Generation Examples
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <BeforeAfterSlider
-            beforeSrc={before11}
-            afterSrc={after11}
-            aspectRatio="1:1"
-            title="Square Format"
-          />
-          <BeforeAfterSlider
-            beforeSrc={before916}
-            afterSrc={after916}
-            aspectRatio="9:16"
-            title="Vertical/Story Format"
-          />
-          <BeforeAfterSlider
-            beforeSrc={before34}
-            afterSrc={after34}
-            aspectRatio="3:4"
-            title="Portrait Format"
-          />
+          <div className="relative">
+            <BeforeAfterSlider
+              beforeSrc={before916}
+              afterSrc={after916}
+              aspectRatio="9:16"
+              title="Vertical/Story Format"
+            />
+            <div className="absolute top-4 right-4 bg-primary text-primary-foreground px-4 py-2 rounded-full font-semibold shadow-lg">
+              ₹5/pic
+            </div>
+          </div>
+          <div className="relative">
+            <BeforeAfterSlider
+              beforeSrc={before11}
+              afterSrc={after11}
+              aspectRatio="1:1"
+              title="Square Format"
+            />
+            <div className="absolute top-4 right-4 bg-primary text-primary-foreground px-4 py-2 rounded-full font-semibold shadow-lg">
+              ₹5/pic
+            </div>
+          </div>
+          <div className="relative">
+            <BeforeAfterSlider
+              beforeSrc={before34}
+              afterSrc={after34}
+              aspectRatio="3:4"
+              title="Portrait Format"
+            />
+            <div className="absolute top-4 right-4 bg-primary text-primary-foreground px-4 py-2 rounded-full font-semibold shadow-lg">
+              ₹5/pic
+            </div>
+          </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6 max-w-4xl mx-auto">
-          <BeforeAfterSlider
-            beforeSrc={before169}
-            afterSrc={after169}
-            aspectRatio="16:9"
-            title="Landscape/YouTube Format"
-          />
-          <BeforeAfterSlider
-            beforeSrc={before43}
-            afterSrc={after43}
-            aspectRatio="4:3"
-            title="Classic Format"
-          />
+          <div className="relative">
+            <BeforeAfterSlider
+              beforeSrc={before169}
+              afterSrc={after169}
+              aspectRatio="16:9"
+              title="Landscape/YouTube Format"
+            />
+            <div className="absolute top-4 right-4 bg-primary text-primary-foreground px-4 py-2 rounded-full font-semibold shadow-lg">
+              ₹5/pic
+            </div>
+          </div>
+          <div className="relative">
+            <BeforeAfterSlider
+              beforeSrc={before43}
+              afterSrc={after43}
+              aspectRatio="4:3"
+              title="Classic Format"
+            />
+            <div className="absolute top-4 right-4 bg-primary text-primary-foreground px-4 py-2 rounded-full font-semibold shadow-lg">
+              ₹5/pic
+            </div>
+          </div>
         </div>
       </div>
 
@@ -76,6 +101,9 @@ export const GenerationShowcase = () => {
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <div className="relative rounded-lg overflow-hidden shadow-lg">
+            <div className="absolute top-4 right-4 bg-primary text-primary-foreground px-4 py-2 rounded-full font-semibold shadow-lg z-10">
+              ₹30/clip
+            </div>
             <video
               src="/videos/sample1.mp4"
               className="w-full h-auto"
@@ -89,6 +117,9 @@ export const GenerationShowcase = () => {
             </div>
           </div>
           <div className="relative rounded-lg overflow-hidden shadow-lg">
+            <div className="absolute top-4 right-4 bg-primary text-primary-foreground px-4 py-2 rounded-full font-semibold shadow-lg z-10">
+              ₹30/clip
+            </div>
             <video
               src="/videos/sample2.mp4"
               className="w-full h-auto"
@@ -102,6 +133,9 @@ export const GenerationShowcase = () => {
             </div>
           </div>
           <div className="relative rounded-lg overflow-hidden shadow-lg">
+            <div className="absolute top-4 right-4 bg-primary text-primary-foreground px-4 py-2 rounded-full font-semibold shadow-lg z-10">
+              ₹30/clip
+            </div>
             <video
               src="/videos/sample3.mp4"
               className="w-full h-auto"
