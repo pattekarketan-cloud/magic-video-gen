@@ -9,6 +9,9 @@ import before34 from '@/assets/showcase/before-3-4.jpg';
 import after34 from '@/assets/showcase/after-3-4.jpg';
 import before43 from '@/assets/showcase/before-4-3.jpg';
 import after43 from '@/assets/showcase/after-4-3.jpg';
+import videoBefore1 from '@/assets/showcase/video-before-1.jpg';
+import videoBefore2 from '@/assets/showcase/video-before-2.jpg';
+import videoBefore3 from '@/assets/showcase/video-before-3.jpg';
 
 export const GenerationShowcase = () => {
   return (
@@ -71,22 +74,22 @@ export const GenerationShowcase = () => {
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <BeforeAfterSlider
-            beforeSrc="/videos/sample1.mp4"
-            afterSrc="/videos/sample2.mp4"
+            beforeSrc={videoBefore1}
+            afterSrc="/videos/sample1.mp4"
             isVideo={true}
             aspectRatio="9:16"
             title="Video - Vertical Format"
           />
           <BeforeAfterSlider
-            beforeSrc="/videos/sample2.mp4"
-            afterSrc="/videos/sample3.mp4"
+            beforeSrc={videoBefore2}
+            afterSrc="/videos/sample2.mp4"
             isVideo={true}
             aspectRatio="16:9"
             title="Video - Landscape Format"
           />
           <BeforeAfterSlider
-            beforeSrc="/videos/sample3.mp4"
-            afterSrc="/videos/sample1.mp4"
+            beforeSrc={videoBefore3}
+            afterSrc="/videos/sample3.mp4"
             isVideo={true}
             aspectRatio="1:1"
             title="Video - Square Format"
