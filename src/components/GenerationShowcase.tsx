@@ -11,6 +11,9 @@ import before43 from '@/assets/showcase/before-4-3.jpg';
 import after43 from '@/assets/showcase/after-4-3.jpg';
 import thumbnailBefore from '@/assets/showcase/thumbnail-before.jpg';
 import thumbnailAfter from '@/assets/showcase/thumbnail-after.png';
+import thumbnailExample1 from '@/assets/showcase/thumbnail-example-1.png';
+import thumbnailExample2 from '@/assets/showcase/thumbnail-example-2.png';
+import thumbnailExample3 from '@/assets/showcase/thumbnail-example-3.jpg';
 
 export const GenerationShowcase = () => {
   return (
@@ -126,6 +129,36 @@ export const GenerationShowcase = () => {
             aspectRatio="16:9"
             title="Professional Thumbnail Creation"
           />
+        </div>
+      </div>
+
+      {/* Few More Thumbnails */}
+      <div className="mt-16">
+        <h3 className="text-2xl font-semibold mb-8 text-center">
+          Few More Thumbnails
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="rounded-lg overflow-hidden shadow-lg">
+            <img
+              src={thumbnailExample1}
+              alt="Thumbnail Example 1"
+              className="w-full h-auto"
+            />
+          </div>
+          <div className="rounded-lg overflow-hidden shadow-lg">
+            <img
+              src={thumbnailExample2}
+              alt="Thumbnail Example 2"
+              className="w-full h-auto"
+            />
+          </div>
+          <div className="rounded-lg overflow-hidden shadow-lg">
+            <img
+              src={thumbnailExample3}
+              alt="Thumbnail Example 3"
+              className="w-full h-auto"
+            />
+          </div>
         </div>
       </div>
 
