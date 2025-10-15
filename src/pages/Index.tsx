@@ -5,6 +5,7 @@ import { ImageGenerator } from '@/components/ImageGenerator';
 import { UserDashboard } from '@/components/UserDashboard';
 import { CreditPurchase } from '@/components/CreditPurchase';
 import { PasswordResetForm } from '@/components/PasswordResetForm';
+import { GenerationShowcase } from '@/components/GenerationShowcase';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/useAuth';
@@ -112,6 +113,9 @@ const Index = () => {
           )}
         </div>
       </section>
+
+      {/* Showcase Section */}
+      <GenerationShowcase />
 
       {/* Footer */}
       <footer className="border-t py-8 px-4">
