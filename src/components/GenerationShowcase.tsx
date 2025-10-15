@@ -119,7 +119,7 @@ export const GenerationShowcase = () => {
         <h3 className="text-2xl font-semibold mb-8 text-center">
           Thumbnail Generation Examples
         </h3>
-        <div className="max-w-2xl mx-auto">
+        <div className="max-w-5xl mx-auto">
           <BeforeAfterSlider
             beforeSrc={thumbnailBefore}
             afterSrc={thumbnailAfter}
