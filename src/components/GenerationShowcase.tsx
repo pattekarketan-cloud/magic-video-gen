@@ -9,6 +9,8 @@ import before34 from '@/assets/showcase/before-3-4.jpg';
 import after34 from '@/assets/showcase/after-3-4.jpg';
 import before43 from '@/assets/showcase/before-4-3.jpg';
 import after43 from '@/assets/showcase/after-4-3.jpg';
+import thumbnailBefore from '@/assets/showcase/thumbnail-before.jpg';
+import thumbnailAfter from '@/assets/showcase/thumbnail-after.png';
 
 export const GenerationShowcase = () => {
   return (
@@ -109,6 +111,21 @@ export const GenerationShowcase = () => {
               <h4 className="font-semibold">Square Format (1:1)</h4>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Thumbnail Generation Examples */}
+      <div className="mt-16">
+        <h3 className="text-2xl font-semibold mb-8 text-center">
+          Thumbnail Generation Examples
+        </h3>
+        <div className="max-w-2xl mx-auto">
+          <BeforeAfterSlider
+            beforeSrc={thumbnailBefore}
+            afterSrc={thumbnailAfter}
+            aspectRatio="16:9"
+            title="Professional Thumbnail Creation"
+          />
         </div>
       </div>
 
