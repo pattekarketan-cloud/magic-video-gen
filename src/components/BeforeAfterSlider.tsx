@@ -98,24 +98,30 @@ export const BeforeAfterSlider = ({
           className="absolute top-0 left-0 h-full overflow-hidden"
           style={{ width: `${sliderPosition}%` }}
         >
-          <div className="relative h-full" style={{ width: `${100 / (sliderPosition / 100)}%` }}>
-            {isAfterVideo ? (
-              <video
-                src={afterSrc}
-                className="w-full h-full object-cover"
-                loop
-                muted
-                playsInline
-              />
-            ) : (
-              <img
-                src={afterSrc}
-                alt="After"
-                className="w-full h-full object-cover object-left"
-              />
-            )}
-          </div>
-          <div className="absolute top-4 left-4 bg-primary text-primary-foreground px-3 py-1 rounded-full text-sm font-medium">
+          {isAfterVideo ? (
+            <video
+              src={afterSrc}
+              className="h-full object-cover object-left"
+              style={{ 
+                width: containerRef.current ? `${containerRef.current.offsetWidth}px` : '100%',
+                maxWidth: 'none'
+              }}
+              loop
+              muted
+              playsInline
+            />
+          ) : (
+            <img
+              src={afterSrc}
+              alt="After"
+              className="h-full object-cover object-left"
+              style={{ 
+                width: containerRef.current ? `${containerRef.current.offsetWidth}px` : '100%',
+                maxWidth: 'none'
+              }}
+            />
+          )}
+          <div className="absolute top-4 left-4 bg-primary text-primary-foreground px-3 py-1 rounded-full text-sm font-medium z-10">
             After
           </div>
         </div>
