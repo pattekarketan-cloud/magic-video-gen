@@ -76,21 +76,24 @@ export const GenerationShowcase = () => {
           <BeforeAfterSlider
             beforeSrc={videoBefore1}
             afterSrc="/videos/sample1.mp4"
-            isVideo={true}
+            beforeIsVideo={false}
+            afterIsVideo={true}
             aspectRatio="9:16"
             title="Video - Vertical Format"
           />
           <BeforeAfterSlider
             beforeSrc={videoBefore2}
             afterSrc="/videos/sample2.mp4"
-            isVideo={true}
+            beforeIsVideo={false}
+            afterIsVideo={true}
             aspectRatio="16:9"
             title="Video - Landscape Format"
           />
           <BeforeAfterSlider
             beforeSrc={videoBefore3}
             afterSrc="/videos/sample3.mp4"
-            isVideo={true}
+            beforeIsVideo={false}
+            afterIsVideo={true}
             aspectRatio="1:1"
             title="Video - Square Format"
           />

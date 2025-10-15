@@ -5,6 +5,8 @@ interface BeforeAfterSliderProps {
   beforeSrc: string;
   afterSrc: string;
   isVideo?: boolean;
+  beforeIsVideo?: boolean;
+  afterIsVideo?: boolean;
   aspectRatio: string;
   title: string;
 }
@@ -12,10 +14,15 @@ interface BeforeAfterSliderProps {
 export const BeforeAfterSlider = ({ 
   beforeSrc, 
   afterSrc, 
-  isVideo = false, 
+  isVideo = false,
+  beforeIsVideo,
+  afterIsVideo,
   aspectRatio,
   title 
 }: BeforeAfterSliderProps) => {
+  // Determine if before/after are videos based on explicit props or the general isVideo prop
+  const isBeforeVideo = beforeIsVideo !== undefined ? beforeIsVideo : isVideo;
+  const isAfterVideo = afterIsVideo !== undefined ? afterIsVideo : isVideo;
   const [sliderPosition, setSliderPosition] = useState(50);
   const [isDragging, setIsDragging] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -66,7 +73,7 @@ export const BeforeAfterSlider = ({
       >
         {/* Before (Right side) */}
         <div className="relative w-full">
-          {isVideo ? (
+          {isBeforeVideo ? (
             <video
               src={beforeSrc}
               className="w-full h-auto block"
@@ -91,7 +98,7 @@ export const BeforeAfterSlider = ({
           className="absolute top-0 left-0 h-full overflow-hidden"
           style={{ width: `${sliderPosition}%` }}
         >
-          {isVideo ? (
+          {isAfterVideo ? (
             <video
               src={afterSrc}
               className="w-full h-full object-cover"
