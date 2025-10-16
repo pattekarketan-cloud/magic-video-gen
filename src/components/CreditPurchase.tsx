@@ -21,21 +21,21 @@ const packages: CreditPackage[] = [
   {
     id: 'starter',
     name: 'Starter Pack',
-    credits: 10,
+    credits: 100,
     price: 100,
     icon: Coins,
   },
   {
     id: 'medium',
     name: 'Medium Pack',
-    credits: 50,
+    credits: 500,
     price: 500,
     icon: Zap,
   },
   {
     id: 'pro',
     name: 'Pro Pack',
-    credits: 100,
+    credits: 1000,
     price: 1000,
     popular: true,
     icon: Star,
@@ -43,7 +43,7 @@ const packages: CreditPackage[] = [
   {
     id: 'enterprise',
     name: 'Enterprise Pack',
-    credits: 500,
+    credits: 5000,
     price: 5000,
     icon: Crown,
   },
@@ -79,9 +79,9 @@ export const CreditPurchase = () => {
     setCustomAmountInput(roundedValue.toString());
   };
 
-  // Calculate credits from rupees (1 credit = 10 rs, so rupees/10 = credits)
+  // Calculate credits from rupees (1 credit = 1 rupee, direct 1:1 mapping)
   const calculateCredits = (rupees: number): number => {
-    return rupees / 10;
+    return rupees;
   };
 
   // Handle purchase for both regular packages and custom credits
@@ -394,7 +394,7 @@ export const CreditPurchase = () => {
             <div>
               <span className="text-3xl font-bold text-foreground">₹{customAmount.toLocaleString()}</span>
               <p className="text-sm text-muted-foreground mt-1">
-                {calculateCredits(customAmount)} Credits at ₹10 per credit
+                ₹{calculateCredits(customAmount)} balance will be added (₹1 = ₹1 balance)
               </p>
             </div>
             
