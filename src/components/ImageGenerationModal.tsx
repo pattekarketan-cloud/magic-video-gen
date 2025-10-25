@@ -142,6 +142,8 @@ export const ImageGenerationModal: React.FC<ImageGenerationModalProps> = ({
       description: "Your image is ready for download.",
       duration: 5000,
     });
+    
+    onComplete();
   };
 
   const handleImageFailedInModal = async () => {
