@@ -37,7 +37,7 @@ serve(async (req) => {
       headers: {
         'Content-Type': 'application/json',
         'Cache-Control': 'no-cache',
-        'x-api-key': PIXAZO_API_KEY,
+        'Ocp-Apim-Subscription-Key': PIXAZO_API_KEY,
       },
       body: JSON.stringify({
         category: 'upper_body',
@@ -96,7 +96,7 @@ serve(async (req) => {
 
       const statusResponse = await fetch(`https://gateway.pixazo.ai/virtual-tryon/v1/task/${taskId}`, {
         headers: {
-          'x-api-key': PIXAZO_API_KEY,
+          'Ocp-Apim-Subscription-Key': PIXAZO_API_KEY,
         },
       });
 
