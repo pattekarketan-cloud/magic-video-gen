@@ -241,10 +241,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      get_current_user_email: {
-        Args: Record<PropertyKey, never>
-        Returns: string
-      }
+      get_current_user_email: { Args: never; Returns: string }
       redeem_coupon: {
         Args: { p_coupon_code: string; p_email: string; p_user_id?: string }
         Returns: Json
