@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { ImageGenerationModal } from "./ImageGenerationModal";
 
-type Mode = "text-to-image" | "image-to-image";
+type Mode = "text-to-image" | "image-to-image" | "remix-model-product";
 type Section = "image-generation" | "youtube-thumbnail";
 type AspectRatio = "1:1" | "16:9" | "9:16" | "3:4" | "4:3";
 
@@ -20,6 +20,10 @@ export const ImageGenerator = () => {
   const [prompt, setPrompt] = useState("");
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string>("");
+  const [modelImage, setModelImage] = useState<File | null>(null);
+  const [modelImagePreview, setModelImagePreview] = useState<string>("");
+  const [garmentImage, setGarmentImage] = useState<File | null>(null);
+  const [garmentImagePreview, setGarmentImagePreview] = useState<string>("");
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>("1:1");
   const [isGenerating, setIsGenerating] = useState(false);
   const [userBalance, setUserBalance] = useState(0);
@@ -61,6 +65,30 @@ export const ImageGenerator = () => {
     }
   };
 
+  const handleModelImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setModelImage(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setModelImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleGarmentImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setGarmentImage(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setGarmentImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleGenerate = async () => {
     if (!user) {
       toast({
@@ -84,6 +112,15 @@ export const ImageGenerator = () => {
       toast({
         title: "Image Required",
         description: "Please upload an image for image-to-image generation",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (mode === "remix-model-product" && (!modelImage || !garmentImage)) {
+      toast({
+        title: "Images Required",
+        description: "Please upload both model and garment images",
         variant: "destructive",
       });
       return;
@@ -134,6 +171,51 @@ export const ImageGenerator = () => {
         console.log('✅ Image uploaded:', uploadedImageUrl);
       }
 
+      // Upload model and garment images for remix mode
+      let modelImageUrl = null;
+      let garmentImageUrl = null;
+      if (mode === "remix-model-product" && modelImage && garmentImage) {
+        // Upload model image
+        const modelExt = modelImage.name.split('.').pop();
+        const modelFileName = `${user.id}/model-${Date.now()}.${modelExt}`;
+        
+        const { data: modelUploadData, error: modelUploadError } = await supabase.storage
+          .from('ugc-video-inputs')
+          .upload(modelFileName, modelImage);
+
+        if (modelUploadError) {
+          console.error('Model upload error:', modelUploadError);
+          throw modelUploadError;
+        }
+
+        const { data: { publicUrl: modelPublicUrl } } = supabase.storage
+          .from('ugc-video-inputs')
+          .getPublicUrl(modelUploadData.path);
+        
+        modelImageUrl = modelPublicUrl;
+        console.log('✅ Model image uploaded:', modelImageUrl);
+
+        // Upload garment image
+        const garmentExt = garmentImage.name.split('.').pop();
+        const garmentFileName = `${user.id}/garment-${Date.now()}.${garmentExt}`;
+        
+        const { data: garmentUploadData, error: garmentUploadError } = await supabase.storage
+          .from('ugc-video-inputs')
+          .upload(garmentFileName, garmentImage);
+
+        if (garmentUploadError) {
+          console.error('Garment upload error:', garmentUploadError);
+          throw garmentUploadError;
+        }
+
+        const { data: { publicUrl: garmentPublicUrl } } = supabase.storage
+          .from('ugc-video-inputs')
+          .getPublicUrl(garmentUploadData.path);
+        
+        garmentImageUrl = garmentPublicUrl;
+        console.log('✅ Garment image uploaded:', garmentImageUrl);
+      }
+
       // Create image generation record
       const { data: generation, error: generationError } = await supabase
         .from('image_generations')
@@ -153,25 +235,42 @@ export const ImageGenerator = () => {
 
       console.log('✅ Image generation record created:', generation.id);
 
-      // Call edge function to start generation
-      const { data: functionData, error: functionError } = await supabase.functions.invoke(
-        'kie-ai-image-generation',
-        {
-          body: {
-            generationId: generation.id,
-            mode,
-            generationType: activeSection === "youtube-thumbnail" ? "thumbnail" : "image",
-            prompt,
-            imageUrl: uploadedImageUrl,
-            aspectRatio,
-            userId: user.id
+      // Call appropriate edge function based on mode
+      if (mode === "remix-model-product") {
+        const { data: functionData, error: functionError } = await supabase.functions.invoke(
+          'pixazo-virtual-tryon',
+          {
+            body: {
+              generationId: generation.id,
+              modelImageUrl,
+              garmentImageUrl,
+              garmentDescription: prompt,
+              userId: user.id
+            }
           }
-        }
-      );
+        );
 
-      if (functionError) throw functionError;
+        if (functionError) throw functionError;
+        console.log('✅ Virtual try-on started:', functionData);
+      } else {
+        const { data: functionData, error: functionError } = await supabase.functions.invoke(
+          'kie-ai-image-generation',
+          {
+            body: {
+              generationId: generation.id,
+              mode,
+              generationType: activeSection === "youtube-thumbnail" ? "thumbnail" : "image",
+              prompt,
+              imageUrl: uploadedImageUrl,
+              aspectRatio,
+              userId: user.id
+            }
+          }
+        );
 
-      console.log('✅ Image generation started:', functionData);
+        if (functionError) throw functionError;
+        console.log('✅ Image generation started:', functionData);
+      }
 
       // Show modal
       setCurrentGenerationId(generation.id);
@@ -181,6 +280,10 @@ export const ImageGenerator = () => {
       setPrompt("");
       setSelectedImage(null);
       setImagePreview("");
+      setModelImage(null);
+      setModelImagePreview("");
+      setGarmentImage(null);
+      setGarmentImagePreview("");
     } catch (error) {
       console.error("Error generating image:", error);
       
@@ -235,11 +338,11 @@ export const ImageGenerator = () => {
   };
 
   const renderModeButtons = () => (
-    <div className="flex flex-col sm:flex-row gap-3 mb-6">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
       <Button
         variant={mode === "text-to-image" ? "default" : "outline"}
         onClick={() => setMode("text-to-image")}
-        className="flex-1 justify-start sm:justify-center"
+        className="justify-start sm:justify-center"
       >
         <Sparkles className="mr-2 h-4 w-4 shrink-0" />
         <span className="truncate">Text to Image (₹5)</span>
@@ -247,10 +350,18 @@ export const ImageGenerator = () => {
       <Button
         variant={mode === "image-to-image" ? "default" : "outline"}
         onClick={() => setMode("image-to-image")}
-        className="flex-1 justify-start sm:justify-center"
+        className="justify-start sm:justify-center"
       >
         <Image className="mr-2 h-4 w-4 shrink-0" />
         <span className="truncate">Image to Image (₹5)</span>
+      </Button>
+      <Button
+        variant={mode === "remix-model-product" ? "default" : "outline"}
+        onClick={() => setMode("remix-model-product")}
+        className="justify-start sm:justify-center"
+      >
+        <Upload className="mr-2 h-4 w-4 shrink-0" />
+        <span className="truncate">Remix Model Product (₹5)</span>
       </Button>
     </div>
   );
@@ -316,10 +427,78 @@ export const ImageGenerator = () => {
         </div>
       )}
 
+      {mode === "remix-model-product" && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+          <div>
+            <label className="block text-sm font-medium mb-2">Model Image</label>
+            <div className="border-2 border-dashed border-muted rounded-lg p-6 text-center">
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleModelImageSelect}
+                className="hidden"
+                id="model-image-upload"
+              />
+              <label htmlFor="model-image-upload" className="cursor-pointer">
+                {modelImagePreview ? (
+                  <img
+                    src={modelImagePreview}
+                    alt="Model Preview"
+                    className="max-h-48 mx-auto rounded-lg"
+                  />
+                ) : (
+                  <div className="flex flex-col items-center">
+                    <Upload className="h-12 w-12 text-muted-foreground mb-2" />
+                    <p className="text-sm text-muted-foreground">
+                      Upload model photo
+                    </p>
+                  </div>
+                )}
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2">Garment Image</label>
+            <div className="border-2 border-dashed border-muted rounded-lg p-6 text-center">
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleGarmentImageSelect}
+                className="hidden"
+                id="garment-image-upload"
+              />
+              <label htmlFor="garment-image-upload" className="cursor-pointer">
+                {garmentImagePreview ? (
+                  <img
+                    src={garmentImagePreview}
+                    alt="Garment Preview"
+                    className="max-h-48 mx-auto rounded-lg"
+                  />
+                ) : (
+                  <div className="flex flex-col items-center">
+                    <Upload className="h-12 w-12 text-muted-foreground mb-2" />
+                    <p className="text-sm text-muted-foreground">
+                      Upload garment/dress
+                    </p>
+                  </div>
+                )}
+              </label>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div>
-        <label className="block text-sm font-medium mb-2">Prompt</label>
+        <label className="block text-sm font-medium mb-2">
+          {mode === "remix-model-product" ? "Garment Description (Optional)" : "Prompt"}
+        </label>
         <Textarea
-          placeholder={`Describe the ${activeSection === "youtube-thumbnail" ? "YouTube thumbnail" : "image"} you want to generate...`}
+          placeholder={
+            mode === "remix-model-product" 
+              ? "Describe the garment (e.g., cute pink top, elegant blue dress)..."
+              : `Describe the ${activeSection === "youtube-thumbnail" ? "YouTube thumbnail" : "image"} you want to generate...`
+          }
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           rows={4}

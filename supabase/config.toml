@@ -29,3 +29,6 @@ verify_jwt = true
 
 [functions.kie-ai-image-callback]
 verify_jwt = false
+
+[functions.pixazo-virtual-tryon]
+verify_jwt = true
