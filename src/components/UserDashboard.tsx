@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { Coins, Video, Calendar, TrendingUp } from 'lucide-react';
+import { Coins, Video, Calendar, TrendingUp, Image } from 'lucide-react';
 import { VideoHistory } from './VideoHistory';
 
 interface UserProfile {
@@ -28,20 +28,29 @@ interface VideoGeneration {
   caption: string;
 }
 
+interface ImageGeneration {
+  id: string;
+  status: string;
+  created_at: string;
+  prompt: string;
+  mode: string;
+}
+
 export const UserDashboard = () => {
   const { user } = useAuth();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [transactions, setTransactions] = useState<CreditTransaction[]>([]);
   const [videoGenerations, setVideoGenerations] = useState<VideoGeneration[]>([]);
+  const [imageGenerations, setImageGenerations] = useState<ImageGeneration[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (user) {
       fetchUserData();
       
-      // Set up real-time subscription for video_generations
+      // Set up real-time subscriptions for video_generations and image_generations
       const channel = supabase
-        .channel('video_generations_changes')
+        .channel('generations_changes')
         .on(
           'postgres_changes',
           {
@@ -51,8 +60,20 @@ export const UserDashboard = () => {
             filter: `user_id=eq.${user.id}`
           },
           (payload) => {
-            console.log('Real-time update received:', payload);
-            // Refresh data when video status changes
+            console.log('Video generation update received:', payload);
+            fetchUserData();
+          }
+        )
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'image_generations',
+            filter: `user_id=eq.${user.id}`
+          },
+          (payload) => {
+            console.log('Image generation update received:', payload);
             fetchUserData();
           }
         )
@@ -103,6 +124,17 @@ export const UserDashboard = () => {
 
       if (videosError) throw videosError;
       setVideoGenerations(videosData || []);
+
+      // Fetch recent image generations
+      const { data: imagesData, error: imagesError } = await supabase
+        .from('image_generations')
+        .select('id, status, created_at, prompt, mode')
+        .eq('user_id', user!.id)
+        .order('created_at', { ascending: false })
+        .limit(10);
+
+      if (imagesError) throw imagesError;
+      setImageGenerations(imagesData || []);
     } catch (error) {
       console.error('Error fetching user data:', error);
     } finally {
@@ -135,7 +167,7 @@ export const UserDashboard = () => {
       </div>
 
       {/* Stats Overview */}
-      <div className="grid md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         <Card className="border-border/20 backdrop-blur-sm" style={{ background: 'var(--gradient-card)' }}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Available Balance</CardTitle>
@@ -153,6 +185,16 @@ export const UserDashboard = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-foreground">{videoGenerations.length}</div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/20 backdrop-blur-sm" style={{ background: 'var(--gradient-card)' }}>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Images Generated</CardTitle>
+            <Image className="h-4 w-4 text-accent" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-foreground">{imageGenerations.length}</div>
           </CardContent>
         </Card>
 
@@ -181,7 +223,7 @@ export const UserDashboard = () => {
       <VideoHistory />
 
       {/* Recent Activity */}
-      <div className="grid md:grid-cols-2 gap-6">
+      <div className="grid md:grid-cols-3 gap-6">
         {/* Recent Transactions */}
         <Card className="border-border/20 backdrop-blur-sm" style={{ background: 'var(--gradient-card)' }}>
           <CardHeader>
@@ -249,6 +291,48 @@ export const UserDashboard = () => {
                         className="flex-shrink-0 text-xs"
                       >
                         {video.status}
+                      </Badge>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Recent Images */}
+        <Card className="border-border/20 backdrop-blur-sm" style={{ background: 'var(--gradient-card)' }}>
+          <CardHeader>
+            <CardTitle className="text-foreground">Recent Images</CardTitle>
+            <CardDescription className="text-muted-foreground">Your latest image generations</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {imageGenerations.length === 0 ? (
+                <p className="text-muted-foreground text-sm">No images generated yet</p>
+              ) : (
+                imageGenerations.slice(0, 5).map((image) => (
+                  <div key={image.id} className="space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center space-x-2 min-w-0 flex-1">
+                        <Image className="h-4 w-4 text-accent flex-shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-foreground line-clamp-2 leading-tight">
+                            {image.prompt}
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {new Date(image.created_at).toLocaleDateString()}
+                          </p>
+                        </div>
+                      </div>
+                      <Badge 
+                        variant={
+                          image.status === 'completed' ? 'default' :
+                          image.status === 'pending' ? 'secondary' : 'destructive'
+                        }
+                        className="flex-shrink-0 text-xs"
+                      >
+                        {image.status}
                       </Badge>
                     </div>
                   </div>
