@@ -110,37 +110,9 @@ Deno.serve(async (req) => {
 
           // Check if task is completed
           if (statusData.status === 'COMPLETED') {
-            // Check if result is already in status response
-            let resultImageUrl = statusData.images?.[0]?.url;
-            
-            // If not in status, fetch from response URL
-            if (!resultImageUrl) {
-              const resultResponse = await fetch(responseUrl, {
-                method: 'GET',
-                headers: {
-                  'Authorization': `Key ${FAL_KEY}`,
-                },
-              });
-
-              if (!resultResponse.ok) {
-                const errorText = await resultResponse.text();
-                console.error(`Result fetch failed: ${resultResponse.status}`, errorText);
-                await supabase
-                  .from('image_generations')
-                  .update({ 
-                    status: 'failed',
-                    error_message: `Failed to fetch result: ${resultResponse.status} - ${errorText}`
-                  })
-                  .eq('id', generationId);
-                return;
-              }
-
-              const resultData = await resultResponse.json();
-              console.log('Result data from response URL:', resultData);
-              resultImageUrl = resultData.images?.[0]?.url;
-            } else {
-              console.log('Result image found in status response:', resultImageUrl);
-            }
+            // Result should be in the response field of the status data
+            const resultImageUrl = statusData.response?.images?.[0]?.url;
+            console.log('Result from status response:', resultImageUrl);
             
             if (resultImageUrl) {
               await supabase
