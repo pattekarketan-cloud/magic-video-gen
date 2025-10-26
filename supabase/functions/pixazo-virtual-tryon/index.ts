@@ -15,9 +15,10 @@ Deno.serve(async (req) => {
     
     console.log('Virtual try-on request:', { generationId, modelImageUrl, garmentImageUrl, garmentDescription, userId });
 
-    const PIXAZO_API_KEY = Deno.env.get('PIXAZO_API_KEY');
-    if (!PIXAZO_API_KEY) {
-      throw new Error('PIXAZO_API_KEY not configured');
+    const KLING_AI_ACCESS_KEY = Deno.env.get('KLING_AI_ACCESS_KEY');
+    const KLING_AI_SECRET_KEY = Deno.env.get('KLING_AI_SECRET_KEY');
+    if (!KLING_AI_ACCESS_KEY || !KLING_AI_SECRET_KEY) {
+      throw new Error('KLING_AI_ACCESS_KEY or KLING_AI_SECRET_KEY not configured');
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -30,57 +31,52 @@ Deno.serve(async (req) => {
       .update({ status: 'processing' })
       .eq('id', generationId);
 
-    // Call Pixazo API
-    const pixazoResponse = await fetch('https://gateway.pixazo.ai/virtual-tryon/v1/r-vton', {
+    // Call Kling AI Virtual Try-On API
+    const klingResponse = await fetch('https://api.klingai.com/v1/model/virtualTryOn', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Cache-Control': 'no-cache',
-        'Ocp-Apim-Subscription-Key': PIXAZO_API_KEY,
+        'Authorization': `Bearer ${KLING_AI_ACCESS_KEY}`,
       },
       body: JSON.stringify({
-        category: 'upper_body',
-        garm_img: garmentImageUrl,
-        human_img: modelImageUrl,
-        crop: true,
-        seed: 40,
-        steps: 30,
-        force_dc: false,
-        mask_only: false,
-        garment_des: garmentDescription || 'clothing item',
+        modelImageUrl: modelImageUrl,
+        productImageUrl: garmentImageUrl,
+        prompt: garmentDescription || 'Virtual try-on of clothing item',
+        outputFormat: 'image',
+        resolution: '1024x1024',
       }),
     });
 
-    const pixazoData = await pixazoResponse.json();
-    console.log('Pixazo API response:', pixazoData);
+    const klingData = await klingResponse.json();
+    console.log('Kling AI API response:', klingData);
 
-    if (!pixazoResponse.ok) {
-      console.error('Pixazo API error:', pixazoData);
+    if (!klingResponse.ok) {
+      console.error('Kling AI API error:', klingData);
       await supabase
         .from('image_generations')
         .update({ 
           status: 'failed',
-          error_message: pixazoData.message || 'API request failed'
+          error_message: klingData.message || 'API request failed'
         })
         .eq('id', generationId);
 
       return new Response(
         JSON.stringify({ 
           success: false, 
-          error: pixazoData.message || 'Failed to generate virtual try-on' 
+          error: klingData.message || 'Failed to generate virtual try-on' 
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
       );
     }
 
     // Store the task ID and update status
-    const taskId = pixazoData.id || pixazoData.task_id || pixazoData.taskId;
+    const taskId = klingData.data?.task_id || klingData.task_id;
     
     await supabase
       .from('image_generations')
       .update({ 
         status: 'processing',
-        webhook_response: pixazoData
+        webhook_response: klingData
       })
       .eq('id', generationId);
 
@@ -95,21 +91,19 @@ Deno.serve(async (req) => {
         await new Promise(resolve => setTimeout(resolve, pollInterval));
 
         try {
-          const statusResponse = await fetch('https://gateway.pixazo.ai/vton-polling/v1/r-vton-get-image', {
-            method: 'POST',
+          const statusResponse = await fetch(`https://api.klingai.com/v1/model/virtualTryOn/result?task_id=${taskId}`, {
+            method: 'GET',
             headers: {
-              'Content-Type': 'application/json',
-              'Cache-Control': 'no-cache',
-              'Ocp-Apim-Subscription-Key': PIXAZO_API_KEY,
+              'Authorization': `Bearer ${KLING_AI_ACCESS_KEY}`,
             },
-            body: JSON.stringify({ id: taskId }),
           });
 
           const statusData = await statusResponse.json();
           console.log(`Poll ${i + 1} for task ${taskId}:`, statusData);
 
-          if (statusData.status === 'completed' || statusData.state === 'COMPLETED') {
-            const resultImageUrl = statusData.result || statusData.output_url || statusData.image_url;
+          // Check if task is completed
+          if (statusData.data?.task_status === 'succeed' || statusData.data?.status === 'completed') {
+            const resultImageUrl = statusData.data?.task_result?.images?.[0]?.url || statusData.data?.image_url;
             
             if (resultImageUrl) {
               await supabase
@@ -124,7 +118,7 @@ Deno.serve(async (req) => {
               console.log('✅ Virtual try-on completed:', resultImageUrl);
               return;
             }
-          } else if (statusData.status === 'failed' || statusData.state === 'FAILED') {
+          } else if (statusData.data?.task_status === 'failed' || statusData.data?.status === 'failed') {
             await supabase
               .from('image_generations')
               .update({ 
