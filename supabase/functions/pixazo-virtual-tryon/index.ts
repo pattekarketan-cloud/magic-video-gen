@@ -24,13 +24,57 @@ Deno.serve(async (req) => {
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
+    // Extract file paths from the public URLs
+    const extractPath = (url: string) => {
+      const match = url.match(/\/storage\/v1\/object\/public\/ugc-video-inputs\/(.+)$/);
+      return match ? match[1] : null;
+    };
+
+    const modelPath = extractPath(modelImageUrl);
+    const garmentPath = extractPath(garmentImageUrl);
+
+    if (!modelPath || !garmentPath) {
+      throw new Error('Invalid image URLs provided');
+    }
+
+    console.log('Extracted paths:', { modelPath, garmentPath });
+
+    // Create signed URLs (valid for 1 hour)
+    const { data: modelSignedData, error: modelSignedError } = await supabase
+      .storage
+      .from('ugc-video-inputs')
+      .createSignedUrl(modelPath, 3600);
+
+    if (modelSignedError || !modelSignedData) {
+      console.error('Model signed URL error:', modelSignedError);
+      throw new Error('Failed to create signed URL for model image');
+    }
+
+    const { data: garmentSignedData, error: garmentSignedError } = await supabase
+      .storage
+      .from('ugc-video-inputs')
+      .createSignedUrl(garmentPath, 3600);
+
+    if (garmentSignedError || !garmentSignedData) {
+      console.error('Garment signed URL error:', garmentSignedError);
+      throw new Error('Failed to create signed URL for garment image');
+    }
+
+    const modelSignedUrl = modelSignedData.signedUrl;
+    const garmentSignedUrl = garmentSignedData.signedUrl;
+
+    console.log('Created signed URLs:', { 
+      modelSignedUrl: modelSignedUrl.substring(0, 100) + '...', 
+      garmentSignedUrl: garmentSignedUrl.substring(0, 100) + '...' 
+    });
+
     // Update status to processing
     await supabase
       .from('image_generations')
       .update({ status: 'processing' })
       .eq('id', generationId);
 
-    // Call fal.ai FASHN Virtual Try-On API
+    // Call fal.ai FASHN Virtual Try-On API with signed URLs
     const falResponse = await fetch('https://queue.fal.run/fal-ai/fashn/tryon/v1.5', {
       method: 'POST',
       headers: {
@@ -38,8 +82,8 @@ Deno.serve(async (req) => {
         'Authorization': `Key ${FAL_KEY}`,
       },
       body: JSON.stringify({
-        model_image: modelImageUrl,
-        garment_image: garmentImageUrl,
+        model_image: modelSignedUrl,
+        garment_image: garmentSignedUrl,
       }),
     });
 
