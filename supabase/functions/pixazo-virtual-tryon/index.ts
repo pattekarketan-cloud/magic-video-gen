@@ -15,10 +15,9 @@ Deno.serve(async (req) => {
     
     console.log('Virtual try-on request:', { generationId, modelImageUrl, garmentImageUrl, garmentDescription, userId });
 
-    const KLING_AI_ACCESS_KEY = Deno.env.get('KLING_AI_ACCESS_KEY');
-    const KLING_AI_SECRET_KEY = Deno.env.get('KLING_AI_SECRET_KEY');
-    if (!KLING_AI_ACCESS_KEY || !KLING_AI_SECRET_KEY) {
-      throw new Error('KLING_AI_ACCESS_KEY or KLING_AI_SECRET_KEY not configured');
+    const FAL_KEY = Deno.env.get('FAL_KEY');
+    if (!FAL_KEY) {
+      throw new Error('FAL_KEY not configured');
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -31,56 +30,53 @@ Deno.serve(async (req) => {
       .update({ status: 'processing' })
       .eq('id', generationId);
 
-    // Call Kling AI Virtual Try-On API
-    const klingResponse = await fetch('https://api.klingai.com/v1/model/virtualTryOn', {
+    // Call fal.ai FASHN Virtual Try-On API
+    const falResponse = await fetch('https://queue.fal.run/fal-ai/fashn/tryon/v1.5', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${KLING_AI_ACCESS_KEY}`,
+        'Authorization': `Key ${FAL_KEY}`,
       },
       body: JSON.stringify({
-        modelImageUrl: modelImageUrl,
-        productImageUrl: garmentImageUrl,
-        prompt: garmentDescription || 'Virtual try-on of clothing item',
-        outputFormat: 'image',
-        resolution: '1024x1024',
+        model_image: { image_url: modelImageUrl },
+        garment_image: { image_url: garmentImageUrl },
       }),
     });
 
-    const klingData = await klingResponse.json();
-    console.log('Kling AI API response:', klingData);
+    const falData = await falResponse.json();
+    console.log('fal.ai API response:', falData);
 
-    if (!klingResponse.ok) {
-      console.error('Kling AI API error:', klingData);
+    if (!falResponse.ok) {
+      console.error('fal.ai API error:', falData);
       await supabase
         .from('image_generations')
         .update({ 
           status: 'failed',
-          error_message: klingData.message || 'API request failed'
+          error_message: falData.error || falData.detail || 'API request failed'
         })
         .eq('id', generationId);
 
       return new Response(
         JSON.stringify({ 
           success: false, 
-          error: klingData.message || 'Failed to generate virtual try-on' 
+          error: falData.error || falData.detail || 'Failed to generate virtual try-on' 
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
       );
     }
 
-    // Store the task ID and update status
-    const taskId = klingData.data?.task_id || klingData.task_id;
+    // Store the request ID and update status
+    const requestId = falData.request_id;
     
     await supabase
       .from('image_generations')
       .update({ 
         status: 'processing',
-        webhook_response: klingData
+        webhook_response: falData
       })
       .eq('id', generationId);
 
-    console.log('Virtual try-on task created:', taskId);
+    console.log('Virtual try-on task created:', requestId);
 
     // Start background polling using EdgeRuntime.waitUntil to ensure it completes
     const pollTask = async () => {
@@ -91,19 +87,30 @@ Deno.serve(async (req) => {
         await new Promise(resolve => setTimeout(resolve, pollInterval));
 
         try {
-          const statusResponse = await fetch(`https://api.klingai.com/v1/model/virtualTryOn/result?task_id=${taskId}`, {
+          const statusResponse = await fetch(`https://queue.fal.run/fal-ai/fashn/tryon/v1.5/requests/${requestId}/status`, {
             method: 'GET',
             headers: {
-              'Authorization': `Bearer ${KLING_AI_ACCESS_KEY}`,
+              'Authorization': `Key ${FAL_KEY}`,
             },
           });
 
           const statusData = await statusResponse.json();
-          console.log(`Poll ${i + 1} for task ${taskId}:`, statusData);
+          console.log(`Poll ${i + 1} for request ${requestId}:`, statusData);
 
           // Check if task is completed
-          if (statusData.data?.task_status === 'succeed' || statusData.data?.status === 'completed') {
-            const resultImageUrl = statusData.data?.task_result?.images?.[0]?.url || statusData.data?.image_url;
+          if (statusData.status === 'COMPLETED') {
+            // Get the result
+            const resultResponse = await fetch(`https://queue.fal.run/fal-ai/fashn/tryon/v1.5/requests/${requestId}`, {
+              method: 'GET',
+              headers: {
+                'Authorization': `Key ${FAL_KEY}`,
+              },
+            });
+
+            const resultData = await resultResponse.json();
+            console.log('Result data:', resultData);
+            
+            const resultImageUrl = resultData.images?.[0]?.url;
             
             if (resultImageUrl) {
               await supabase
@@ -111,25 +118,26 @@ Deno.serve(async (req) => {
                 .update({ 
                   status: 'completed',
                   image_url: resultImageUrl,
-                  webhook_response: statusData
+                  webhook_response: resultData
                 })
                 .eq('id', generationId);
 
               console.log('✅ Virtual try-on completed:', resultImageUrl);
               return;
             }
-          } else if (statusData.data?.task_status === 'failed' || statusData.data?.status === 'failed') {
+          } else if (statusData.status === 'FAILED') {
             await supabase
               .from('image_generations')
               .update({ 
                 status: 'failed',
-                error_message: statusData.message || 'Generation failed',
+                error_message: statusData.error || 'Generation failed',
                 webhook_response: statusData
               })
               .eq('id', generationId);
-            console.log('❌ Virtual try-on failed:', statusData.message);
+            console.log('❌ Virtual try-on failed:', statusData.error);
             return;
           }
+          // If status is IN_PROGRESS or IN_QUEUE, continue polling
         } catch (error) {
           console.error('Polling error:', error);
         }
@@ -154,13 +162,13 @@ Deno.serve(async (req) => {
       pollTask().catch(error => console.error('Background polling error:', error));
     }
 
-    console.log('🚀 Returning immediately, polling in background for task:', taskId);
+    console.log('🚀 Returning immediately, polling in background for request:', requestId);
 
     // Return immediately
     return new Response(
       JSON.stringify({ 
         success: true,
-        taskId,
+        requestId,
         message: 'Virtual try-on started successfully'
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
