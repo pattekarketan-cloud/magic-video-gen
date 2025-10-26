@@ -15,6 +15,10 @@ import thumbnailAfter from '@/assets/showcase/thumbnail-after.png';
 import thumbnailExample1 from '@/assets/showcase/thumbnail-example-1.png';
 import thumbnailExample2 from '@/assets/showcase/thumbnail-example-2.png';
 import thumbnailExample3 from '@/assets/showcase/thumbnail-example-3.jpg';
+import remixModel from '@/assets/showcase/remix-model.jpg';
+import remixGarment from '@/assets/showcase/remix-garment.jpg';
+import remixResult from '@/assets/showcase/remix-result.jpg';
+import { Plus, Equal } from 'lucide-react';
 
 export const GenerationShowcase = () => {
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
@@ -147,6 +151,75 @@ export const GenerationShowcase = () => {
               ₹5/pic
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Remix Model Product Example */}
+      <div className="mb-16">
+        <h3 className="text-2xl font-semibold mb-8 text-center">
+          Remix Model Product - Virtual Try-On
+        </h3>
+        <div className="max-w-5xl mx-auto bg-card rounded-lg p-8 shadow-lg">
+          <div className="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-6">
+            {/* Model Image */}
+            <div className="flex-shrink-0">
+              <div className="relative">
+                <img
+                  src={remixModel}
+                  alt="Model"
+                  className="w-48 h-64 object-cover rounded-lg shadow-md"
+                />
+                <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-secondary text-secondary-foreground px-3 py-1 rounded-full text-sm font-semibold">
+                  Model
+                </div>
+              </div>
+            </div>
+
+            {/* Plus Sign */}
+            <div className="flex-shrink-0">
+              <Plus className="w-8 h-8 text-primary" strokeWidth={3} />
+            </div>
+
+            {/* Garment Image */}
+            <div className="flex-shrink-0">
+              <div className="relative">
+                <img
+                  src={remixGarment}
+                  alt="Garment"
+                  className="w-48 h-64 object-cover rounded-lg shadow-md"
+                />
+                <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-secondary text-secondary-foreground px-3 py-1 rounded-full text-sm font-semibold">
+                  Garment
+                </div>
+              </div>
+            </div>
+
+            {/* Equals Sign */}
+            <div className="flex-shrink-0">
+              <Equal className="w-8 h-8 text-primary" strokeWidth={3} />
+            </div>
+
+            {/* Result Image */}
+            <div className="flex-shrink-0">
+              <div className="relative">
+                <img
+                  src={remixResult}
+                  alt="Result"
+                  className="w-48 h-64 object-cover rounded-lg shadow-md border-2 border-primary"
+                />
+                <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground px-3 py-1 rounded-full text-sm font-semibold">
+                  Result
+                </div>
+                <div className="absolute top-4 right-4 bg-primary text-primary-foreground px-3 py-1 rounded-full text-sm font-semibold shadow-lg">
+                  ₹25
+                </div>
+              </div>
+            </div>
+          </div>
+          <p className="text-center text-muted-foreground mt-8 max-w-2xl mx-auto">
+            Try your garments on different models virtually! Upload a model photo and a garment image, 
+            and our AI will create realistic product photos showing how the garment looks when worn.
+          </p>
         </div>
       </div>
 
