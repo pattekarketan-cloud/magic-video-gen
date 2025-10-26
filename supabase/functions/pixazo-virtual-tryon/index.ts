@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
     }
 
     // Store the task ID and update status
-    const taskId = pixazoData.task_id || pixazoData.taskId;
+    const taskId = pixazoData.id || pixazoData.task_id || pixazoData.taskId;
     
     await supabase
       .from('image_generations')
