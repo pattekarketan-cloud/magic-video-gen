@@ -1,4 +1,3 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -6,7 +5,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -81,84 +80,92 @@ serve(async (req) => {
       .from('image_generations')
       .update({ 
         status: 'processing',
-        kie_ai_task_id: taskId
+        webhook_response: pixazoData
       })
       .eq('id', generationId);
 
     console.log('Virtual try-on task created:', taskId);
 
-    // Start polling for completion
-    const maxPolls = 60; // 5 minutes max
-    const pollInterval = 5000; // 5 seconds
+    // Start background polling using EdgeRuntime.waitUntil to ensure it completes
+    const pollTask = async () => {
+      const maxPolls = 60; // 5 minutes max
+      const pollInterval = 5000; // 5 seconds
 
-    for (let i = 0; i < maxPolls; i++) {
-      await new Promise(resolve => setTimeout(resolve, pollInterval));
+      for (let i = 0; i < maxPolls; i++) {
+        await new Promise(resolve => setTimeout(resolve, pollInterval));
 
-      const statusResponse = await fetch(`https://gateway.pixazo.ai/virtual-tryon/v1/task/${taskId}`, {
-        headers: {
-          'Ocp-Apim-Subscription-Key': PIXAZO_API_KEY,
-        },
-      });
+        try {
+          const statusResponse = await fetch(`https://gateway.pixazo.ai/virtual-tryon/v1/task/${taskId}`, {
+            headers: {
+              'Ocp-Apim-Subscription-Key': PIXAZO_API_KEY,
+            },
+          });
 
-      const statusData = await statusResponse.json();
-      console.log(`Poll ${i + 1}:`, statusData);
+          const statusData = await statusResponse.json();
+          console.log(`Poll ${i + 1} for task ${taskId}:`, statusData);
 
-      if (statusData.status === 'completed' || statusData.state === 'COMPLETED') {
-        const resultImageUrl = statusData.result || statusData.output_url || statusData.image_url;
-        
-        if (resultImageUrl) {
-          await supabase
-            .from('image_generations')
-            .update({ 
-              status: 'completed',
-              image_url: resultImageUrl
-            })
-            .eq('id', generationId);
+          if (statusData.status === 'completed' || statusData.state === 'COMPLETED') {
+            const resultImageUrl = statusData.result || statusData.output_url || statusData.image_url;
+            
+            if (resultImageUrl) {
+              await supabase
+                .from('image_generations')
+                .update({ 
+                  status: 'completed',
+                  image_url: resultImageUrl,
+                  webhook_response: statusData
+                })
+                .eq('id', generationId);
 
-          console.log('Virtual try-on completed:', resultImageUrl);
-          
-          return new Response(
-            JSON.stringify({ 
-              success: true, 
-              imageUrl: resultImageUrl 
-            }),
-            { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-          );
+              console.log('✅ Virtual try-on completed:', resultImageUrl);
+              return;
+            }
+          } else if (statusData.status === 'failed' || statusData.state === 'FAILED') {
+            await supabase
+              .from('image_generations')
+              .update({ 
+                status: 'failed',
+                error_message: statusData.message || 'Generation failed',
+                webhook_response: statusData
+              })
+              .eq('id', generationId);
+            console.log('❌ Virtual try-on failed:', statusData.message);
+            return;
+          }
+        } catch (error) {
+          console.error('Polling error:', error);
         }
-      } else if (statusData.status === 'failed' || statusData.state === 'FAILED') {
-        await supabase
-          .from('image_generations')
-          .update({ 
-            status: 'failed',
-            error_message: statusData.message || 'Generation failed'
-          })
-          .eq('id', generationId);
-
-        return new Response(
-          JSON.stringify({ 
-            success: false, 
-            error: statusData.message || 'Generation failed' 
-          }),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
-        );
       }
+
+      // Timeout after all polls exhausted
+      console.log('⏱️ Virtual try-on timed out after 5 minutes');
+      await supabase
+        .from('image_generations')
+        .update({ 
+          status: 'failed',
+          error_message: 'Generation timeout - took longer than 5 minutes'
+        })
+        .eq('id', generationId);
+    };
+
+    // Use waitUntil to ensure background task completes even after response
+    if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime.waitUntil) {
+      EdgeRuntime.waitUntil(pollTask());
+    } else {
+      // Fallback: start the task anyway
+      pollTask().catch(error => console.error('Background polling error:', error));
     }
 
-    // Timeout
-    await supabase
-      .from('image_generations')
-      .update({ 
-        status: 'failed',
-        error_message: 'Generation timeout'
-      })
-      .eq('id', generationId);
+    console.log('🚀 Returning immediately, polling in background for task:', taskId);
 
+    // Return immediately
     return new Response(
       JSON.stringify({ 
-        success: false, 
-        error: 'Generation timeout' 
+        success: true,
+        taskId,
+        message: 'Virtual try-on started successfully'
       }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 
   } catch (error) {
