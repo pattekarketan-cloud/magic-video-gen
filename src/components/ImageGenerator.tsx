@@ -31,6 +31,7 @@ export const ImageGenerator = () => {
   const [currentGenerationId, setCurrentGenerationId] = useState<string | null>(null);
 
   const COST_PER_IMAGE = 5; // ₹5 per image generation
+  const COST_REMIX_MODE = 25; // ₹25 for remix model product
 
   // Fetch user balance
   const fetchUserBalance = async () => {
@@ -126,10 +127,12 @@ export const ImageGenerator = () => {
       return;
     }
 
-    if (userBalance < COST_PER_IMAGE) {
+    const costForGeneration = mode === "remix-model-product" ? COST_REMIX_MODE : COST_PER_IMAGE;
+    
+    if (userBalance < costForGeneration) {
       toast({
         title: "Insufficient Balance",
-        description: `You need at least ₹${COST_PER_IMAGE} to generate an image`,
+        description: `You need at least ₹${costForGeneration} to generate an image`,
         variant: "destructive",
       });
       return;
@@ -138,10 +141,12 @@ export const ImageGenerator = () => {
     setIsGenerating(true);
 
     try {
+      const costForGeneration = mode === "remix-model-product" ? COST_REMIX_MODE : COST_PER_IMAGE;
+      
       // Deduct balance
       const { error: deductError } = await supabase.rpc("update_user_credits", {
         p_user_id: user.id,
-        p_amount: COST_PER_IMAGE,
+        p_amount: costForGeneration,
         p_type: "deduction",
         p_description: `Image generation - ${activeSection === "youtube-thumbnail" ? "YouTube Thumbnail" : "Image"} (${mode})`,
       });
@@ -287,10 +292,12 @@ export const ImageGenerator = () => {
     } catch (error) {
       console.error("Error generating image:", error);
       
+      const costForGeneration = mode === "remix-model-product" ? COST_REMIX_MODE : COST_PER_IMAGE;
+      
       // Refund on error
       await supabase.rpc("update_user_credits", {
         p_user_id: user.id,
-        p_amount: COST_PER_IMAGE,
+        p_amount: costForGeneration,
         p_type: "purchase",
         p_description: "Refund for failed image generation",
       });
@@ -323,10 +330,12 @@ export const ImageGenerator = () => {
     
     if (!user) return;
     
+    const costForGeneration = mode === "remix-model-product" ? COST_REMIX_MODE : COST_PER_IMAGE;
+    
     try {
       await supabase.rpc("update_user_credits", {
         p_user_id: user.id,
-        p_amount: COST_PER_IMAGE,
+        p_amount: costForGeneration,
         p_type: "purchase",
         p_description: "Refund for failed image generation",
       });
@@ -361,7 +370,7 @@ export const ImageGenerator = () => {
         className="justify-start sm:justify-center"
       >
         <Upload className="mr-2 h-4 w-4 shrink-0" />
-        <span className="truncate">Remix Model Product (₹5)</span>
+        <span className="truncate">Remix Model Product (₹25)</span>
       </Button>
     </div>
   );
