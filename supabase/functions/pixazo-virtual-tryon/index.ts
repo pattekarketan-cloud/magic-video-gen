@@ -110,30 +110,37 @@ Deno.serve(async (req) => {
 
           // Check if task is completed
           if (statusData.status === 'COMPLETED') {
-            // Get the result
-            const resultResponse = await fetch(responseUrl, {
-              method: 'GET',
-              headers: {
-                'Authorization': `Key ${FAL_KEY}`,
-              },
-            });
-
-            if (!resultResponse.ok) {
-              console.error(`Result fetch failed: ${resultResponse.status}`);
-              await supabase
-                .from('image_generations')
-                .update({ 
-                  status: 'failed',
-                  error_message: 'Failed to fetch result'
-                })
-                .eq('id', generationId);
-              return;
-            }
-
-            const resultData = await resultResponse.json();
-            console.log('Result data:', resultData);
+            // Check if result is already in status response
+            let resultImageUrl = statusData.images?.[0]?.url;
             
-            const resultImageUrl = resultData.images?.[0]?.url;
+            // If not in status, fetch from response URL
+            if (!resultImageUrl) {
+              const resultResponse = await fetch(responseUrl, {
+                method: 'GET',
+                headers: {
+                  'Authorization': `Key ${FAL_KEY}`,
+                },
+              });
+
+              if (!resultResponse.ok) {
+                const errorText = await resultResponse.text();
+                console.error(`Result fetch failed: ${resultResponse.status}`, errorText);
+                await supabase
+                  .from('image_generations')
+                  .update({ 
+                    status: 'failed',
+                    error_message: `Failed to fetch result: ${resultResponse.status} - ${errorText}`
+                  })
+                  .eq('id', generationId);
+                return;
+              }
+
+              const resultData = await resultResponse.json();
+              console.log('Result data from response URL:', resultData);
+              resultImageUrl = resultData.images?.[0]?.url;
+            } else {
+              console.log('Result image found in status response:', resultImageUrl);
+            }
             
             if (resultImageUrl) {
               await supabase
@@ -141,7 +148,7 @@ Deno.serve(async (req) => {
                 .update({ 
                   status: 'completed',
                   image_url: resultImageUrl,
-                  webhook_response: resultData
+                  webhook_response: statusData
                 })
                 .eq('id', generationId);
 
