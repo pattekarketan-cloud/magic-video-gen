@@ -65,8 +65,10 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Store the request ID and update status
+    // Store the URLs from the API response
     const requestId = falData.request_id;
+    const statusUrl = falData.status_url;
+    const responseUrl = falData.response_url;
     
     await supabase
       .from('image_generations')
@@ -77,6 +79,8 @@ Deno.serve(async (req) => {
       .eq('id', generationId);
 
     console.log('Virtual try-on task created:', requestId);
+    console.log('Status URL:', statusUrl);
+    console.log('Response URL:', responseUrl);
 
     // Start background polling using EdgeRuntime.waitUntil to ensure it completes
     const pollTask = async () => {
@@ -87,12 +91,19 @@ Deno.serve(async (req) => {
         await new Promise(resolve => setTimeout(resolve, pollInterval));
 
         try {
-          const statusResponse = await fetch(`https://queue.fal.run/fal-ai/fashn/tryon/v1.5/requests/${requestId}/status`, {
+          const statusResponse = await fetch(statusUrl, {
             method: 'GET',
             headers: {
               'Authorization': `Key ${FAL_KEY}`,
             },
           });
+
+          if (!statusResponse.ok) {
+            console.error(`Status check failed: ${statusResponse.status} ${statusResponse.statusText}`);
+            const errorText = await statusResponse.text();
+            console.error('Error response:', errorText);
+            continue;
+          }
 
           const statusData = await statusResponse.json();
           console.log(`Poll ${i + 1} for request ${requestId}:`, statusData);
@@ -100,12 +111,24 @@ Deno.serve(async (req) => {
           // Check if task is completed
           if (statusData.status === 'COMPLETED') {
             // Get the result
-            const resultResponse = await fetch(`https://queue.fal.run/fal-ai/fashn/tryon/v1.5/requests/${requestId}`, {
+            const resultResponse = await fetch(responseUrl, {
               method: 'GET',
               headers: {
                 'Authorization': `Key ${FAL_KEY}`,
               },
             });
+
+            if (!resultResponse.ok) {
+              console.error(`Result fetch failed: ${resultResponse.status}`);
+              await supabase
+                .from('image_generations')
+                .update({ 
+                  status: 'failed',
+                  error_message: 'Failed to fetch result'
+                })
+                .eq('id', generationId);
+              return;
+            }
 
             const resultData = await resultResponse.json();
             console.log('Result data:', resultData);
