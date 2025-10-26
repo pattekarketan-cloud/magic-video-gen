@@ -38,8 +38,8 @@ Deno.serve(async (req) => {
         'Authorization': `Key ${FAL_KEY}`,
       },
       body: JSON.stringify({
-        model_image: { image_url: modelImageUrl },
-        garment_image: { image_url: garmentImageUrl },
+        model_image: modelImageUrl,
+        garment_image: garmentImageUrl,
       }),
     });
 
