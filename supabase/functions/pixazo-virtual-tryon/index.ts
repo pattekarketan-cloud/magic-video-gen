@@ -95,10 +95,14 @@ Deno.serve(async (req) => {
         await new Promise(resolve => setTimeout(resolve, pollInterval));
 
         try {
-          const statusResponse = await fetch(`https://gateway.pixazo.ai/virtual-tryon/v1/task/${taskId}`, {
+          const statusResponse = await fetch('https://gateway.pixazo.ai/vton-polling/v1/r-vton-get-image', {
+            method: 'POST',
             headers: {
+              'Content-Type': 'application/json',
+              'Cache-Control': 'no-cache',
               'Ocp-Apim-Subscription-Key': PIXAZO_API_KEY,
             },
+            body: JSON.stringify({ id: taskId }),
           });
 
           const statusData = await statusResponse.json();
