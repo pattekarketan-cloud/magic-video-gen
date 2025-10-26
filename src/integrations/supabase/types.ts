@@ -120,6 +120,7 @@ export type Database = {
         Row: {
           aspect_ratio: string
           created_at: string | null
+          error_message: string | null
           generation_type: string
           id: string
           image_url: string | null
@@ -134,6 +135,7 @@ export type Database = {
         Insert: {
           aspect_ratio: string
           created_at?: string | null
+          error_message?: string | null
           generation_type: string
           id?: string
           image_url?: string | null
@@ -148,6 +150,7 @@ export type Database = {
         Update: {
           aspect_ratio?: string
           created_at?: string | null
+          error_message?: string | null
           generation_type?: string
           id?: string
           image_url?: string | null
