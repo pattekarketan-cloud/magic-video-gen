@@ -18,7 +18,7 @@ interface UserProfile {
   credits: number;
 }
 
-type VideoDuration = '8sec' | '10sec' | '25sec' | '30sec' | '1min' | null;
+type VideoDuration = '8sec' | '10sec' | '25sec' | '1min' | null;
 
 export const VideoGenerator: React.FC = () => {
   const { user } = useAuth();
@@ -259,7 +259,7 @@ export const VideoGenerator: React.FC = () => {
       }
     }
 
-    const requiredRupees = videoDuration === '1min' ? 150 : videoDuration === '30sec' ? 90 : videoDuration === '25sec' ? 60 : (videoDuration === '10sec' ? 30 : 100);
+    const requiredRupees = videoDuration === '1min' ? 150 : videoDuration === '25sec' ? 150 : (videoDuration === '10sec' ? 30 : 100);
     
     if (userCredits < requiredRupees) {
       toast({
@@ -271,7 +271,7 @@ export const VideoGenerator: React.FC = () => {
     }
 
     // Check server availability if needed
-    if (videoDuration === '30sec' || videoDuration === '1min') {
+    if (videoDuration === '1min') {
       const isServerAvailable = await check30secServerAvailability();
       if (!isServerAvailable) {
         toast({
@@ -390,7 +390,7 @@ export const VideoGenerator: React.FC = () => {
 
       // Choose webhook based on duration
       let webhookUrl: string;
-      if (videoDuration === '30sec' || videoDuration === '1min') {
+      if (videoDuration === '1min') {
         webhookUrl = 'https://ai.kpstructures.com/webhook/2695086f-f30a-4bd5-92cb-155600f4e170';
       } else {
         // 8sec webhooks only
@@ -621,7 +621,7 @@ export const VideoGenerator: React.FC = () => {
 
   // Handle modal failure (only when workflow actually fails)
   const handleModalFailed = async () => {
-    const requiredRupees = videoDuration === '1min' ? 150 : videoDuration === '30sec' ? 90 : videoDuration === '25sec' ? 60 : (videoDuration === '10sec' ? 30 : 100);
+    const requiredRupees = videoDuration === '1min' ? 150 : videoDuration === '25sec' ? 150 : (videoDuration === '10sec' ? 30 : 100);
     
     requestInProgressRef.current = false;
     setShowModal(false);
@@ -659,7 +659,7 @@ export const VideoGenerator: React.FC = () => {
         userId={user?.id || ''}
         onComplete={handleModalComplete}
         onFailed={handleModalFailed}
-        maxDuration={videoDuration === '1min' ? 1500 : videoDuration === '30sec' ? 900 : videoDuration === '25sec' ? 900 : 600} // 25 minutes for 1min, 15 minutes for 30sec/25sec, 10 minutes for 8sec/10sec
+        maxDuration={videoDuration === '1min' ? 1500 : videoDuration === '25sec' ? 900 : 600} // 25 minutes for 1min, 15 minutes for 25sec, 10 minutes for 8sec/10sec
         videoDuration={videoDuration}
       />
       
@@ -675,8 +675,7 @@ export const VideoGenerator: React.FC = () => {
               {!videoDuration ? 'Select a duration to see cost' :
                videoDuration === '8sec' ? 'Each 8-second video costs ₹100' :
                videoDuration === '10sec' ? 'Each 10-second video costs ₹30' : 
-               videoDuration === '25sec' ? 'Each 25-second storyboard video costs ₹60' :
-               videoDuration === '30sec' ? 'Each 30-second video costs ₹90' :
+               videoDuration === '25sec' ? 'Each 25-second storyboard video costs ₹150' :
                'Each 1-minute video costs ₹150'}
             </p>
           </div>
@@ -775,29 +774,8 @@ export const VideoGenerator: React.FC = () => {
                       <Clock className="h-5 w-5 text-primary" />
                       <span className="font-semibold">25 Seconds</span>
                     </div>
-                    <p className="text-sm text-muted-foreground">₹60</p>
+                    <p className="text-sm text-muted-foreground">₹150</p>
                     <p className="text-sm text-muted-foreground mt-1">Storyboard</p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    toast({
-                      title: "Coming Soon",
-                      description: "30-second video generation is currently under testing and will likely be available from this month end.",
-                    });
-                  }}
-                  className="p-4 rounded-xl border-2 border-border/50 bg-card/50 opacity-60 cursor-not-allowed"
-                  disabled
-                >
-                  <div className="text-center">
-                    <div className="flex items-center justify-center gap-1 mb-1">
-                      <Clock className="h-5 w-5 text-muted-foreground" />
-                      <span className="font-semibold text-muted-foreground">30 Seconds</span>
-                    </div>
-                    <p className="text-sm text-muted-foreground">₹90</p>
-                    <p className="text-xs text-muted-foreground mt-1 font-medium">Under Testing</p>
                   </div>
                 </button>
               </>
@@ -969,7 +947,7 @@ export const VideoGenerator: React.FC = () => {
                   </ul>
                 </div>
               </div>
-            ) : (videoDuration === '30sec' || videoDuration === '1min') ? (
+            ) : videoDuration === '1min' ? (
               <Tabs defaultValue="caption" className="space-y-4">
                 <TabsList className="grid w-full grid-cols-2">
                   <TabsTrigger value="caption">Video Caption</TabsTrigger>
@@ -1067,7 +1045,7 @@ export const VideoGenerator: React.FC = () => {
             disabled={!user || (mode === 'image' && !selectedImage) || 
               (videoDuration === '25sec' ? !captions.every(c => c.trim()) : !caption.trim()) || 
               !videoDuration ||
-              userCredits < (videoDuration === '1min' ? 150 : videoDuration === '30sec' ? 90 : videoDuration === '25sec' ? 60 : videoDuration === '10sec' ? 30 : 100) || 
+              userCredits < (videoDuration === '1min' ? 150 : videoDuration === '25sec' ? 150 : videoDuration === '10sec' ? 30 : 100) || 
               isGenerating}
             size="lg"
             className="px-12 py-6 text-lg font-semibold"
@@ -1078,7 +1056,7 @@ export const VideoGenerator: React.FC = () => {
                 Generating Video...
               </>
             ) : (
-              <>Generate Video {videoDuration ? `(₹${videoDuration === '1min' ? '150' : videoDuration === '30sec' ? '90' : videoDuration === '25sec' ? '60' : videoDuration === '10sec' ? '30' : '100'})` : ''}</>
+              <>Generate Video {videoDuration ? `(₹${videoDuration === '1min' ? '150' : videoDuration === '25sec' ? '150' : videoDuration === '10sec' ? '30' : '100'})` : ''}</>
             )}
           </Button>
         </div>
@@ -1091,10 +1069,10 @@ export const VideoGenerator: React.FC = () => {
           </div>
         )}
 
-        {user && videoDuration && userCredits < (videoDuration === '1min' ? 150 : videoDuration === '30sec' ? 90 : videoDuration === '25sec' ? 60 : videoDuration === '10sec' ? 30 : 100) && (
+        {user && videoDuration && userCredits < (videoDuration === '1min' ? 150 : videoDuration === '25sec' ? 150 : videoDuration === '10sec' ? 30 : 100) && (
           <div className="mt-4 text-center">
             <p className="text-sm text-muted-foreground">
-              You need at least ₹{videoDuration === '1min' ? 150 : videoDuration === '30sec' ? 90 : videoDuration === '25sec' ? 60 : videoDuration === '10sec' ? 30 : 100} to generate a {videoDuration} video
+              You need at least ₹{videoDuration === '1min' ? 150 : videoDuration === '25sec' ? 150 : videoDuration === '10sec' ? 30 : 100} to generate a {videoDuration} video
             </p>
           </div>
         )}
