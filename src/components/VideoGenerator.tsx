@@ -720,7 +720,7 @@ export const VideoGenerator: React.FC = () => {
               </Button>
             </div>
           </div>
-          <div className={`${mode === 'text' ? 'grid grid-cols-1 max-w-md mx-auto' : 'grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4'}`}>
+          <div className={`${mode === 'text' ? 'grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 max-w-2xl mx-auto' : 'grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4'}`}>
             {mode === 'image' && (
               <>
                 <button
