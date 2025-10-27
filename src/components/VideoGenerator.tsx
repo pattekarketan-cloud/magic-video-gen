@@ -18,12 +18,13 @@ interface UserProfile {
   credits: number;
 }
 
-type VideoDuration = '8sec' | '10sec' | '30sec' | '1min' | null;
+type VideoDuration = '8sec' | '10sec' | '25sec' | '30sec' | '1min' | null;
 
 export const VideoGenerator: React.FC = () => {
   const { user } = useAuth();
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [caption, setCaption] = useState('');
+  const [captions, setCaptions] = useState<string[]>(['', '', '', '', '']); // For 25sec storyboard
   const [detailedDescription, setDetailedDescription] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [userCredits, setUserCredits] = useState(0);
@@ -258,7 +259,7 @@ export const VideoGenerator: React.FC = () => {
       }
     }
 
-    const requiredRupees = videoDuration === '1min' ? 150 : videoDuration === '30sec' ? 90 : (videoDuration === '10sec' ? 30 : 100);
+    const requiredRupees = videoDuration === '1min' ? 150 : videoDuration === '30sec' ? 90 : videoDuration === '25sec' ? 60 : (videoDuration === '10sec' ? 30 : 100);
     
     if (userCredits < requiredRupees) {
       toast({
@@ -292,8 +293,8 @@ export const VideoGenerator: React.FC = () => {
         });
         return;
       }
-    } else if (videoDuration === '10sec') {
-      // For 10sec, use kie.ai - no server capacity check needed
+    } else if (videoDuration === '10sec' || videoDuration === '25sec') {
+      // For 10sec and 25sec, use kie.ai - no server capacity check needed
       await handleKieAiGeneration(requiredRupees);
       return;
     }
@@ -476,6 +477,7 @@ export const VideoGenerator: React.FC = () => {
     // Reset form
     setSelectedImage(null);
     setCaption('');
+    setCaptions(['', '', '', '', '']);
     setDetailedDescription('');
     setVideoDuration(null);
     if (fileInputRef.current) {
@@ -486,12 +488,27 @@ export const VideoGenerator: React.FC = () => {
     fetchUserCredits();
   };
 
-  // Handle kie.ai video generation (10sec only)
+  // Handle kie.ai video generation (10sec and 25sec)
   const handleKieAiGeneration = async (requiredRupees: number) => {
     requestInProgressRef.current = true;
     setIsGenerating(true);
 
     try {
+      // Validate 25sec captions
+      if (videoDuration === '25sec') {
+        const allCaptionsFilled = captions.every(c => c.trim().length > 0);
+        if (!allCaptionsFilled) {
+          toast({
+            title: "All Captions Required",
+            description: "Please fill in all 5 caption fields for the 25-second storyboard video.",
+            variant: "destructive",
+          });
+          requestInProgressRef.current = false;
+          setIsGenerating(false);
+          return;
+        }
+      }
+
       let imageUrl = '';
       
       // Upload image if in image-to-video mode
@@ -528,7 +545,7 @@ export const VideoGenerator: React.FC = () => {
         p_user_id: user!.id,
         p_amount: requiredRupees,
         p_type: 'deduction',
-        p_description: `Video generation (10 sec - ${mode === 'text' ? 'text-to-video' : 'image-to-video'})`
+        p_description: `Video generation (${videoDuration} - ${mode === 'text' ? 'text-to-video' : 'image-to-video'})`
       });
 
       if (updateError) throw updateError;
@@ -537,12 +554,13 @@ export const VideoGenerator: React.FC = () => {
       setUserCredits(prev => prev - requiredRupees);
 
       // Create video generation record
+      const captionToStore = videoDuration === '25sec' ? captions.join(' | ') : caption;
       const { data: generationData, error: generationError } = await supabase
         .from('video_generations')
         .insert({
           user_id: user!.id,
-          caption,
-          image_url: imageUrl || '10sec-text-to-video',
+          caption: captionToStore,
+          image_url: imageUrl || `${videoDuration}-text-to-video`,
           status: 'pending'
         })
         .select()
@@ -554,16 +572,24 @@ export const VideoGenerator: React.FC = () => {
       setShowModal(true);
 
       // Call kie.ai edge function
+      const requestBody: any = {
+        generationId: generationData.id,
+        mode: mode === 'text' ? 'text-to-video' : 'image-to-video',
+        imageUrl: imageUrl || undefined,
+        userId: user!.id,
+        duration: videoDuration
+      };
+
+      // For 25sec, send all 5 prompts
+      if (videoDuration === '25sec') {
+        requestBody.prompts = captions;
+      } else {
+        requestBody.prompt = caption;
+        requestBody.aspectRatio = aspectRatio;
+      }
+
       const { error: kieError } = await supabase.functions.invoke('kie-ai-video-generation', {
-        body: {
-          generationId: generationData.id,
-          mode: mode === 'text' ? 'text-to-video' : 'image-to-video',
-          prompt: caption,
-          imageUrl: imageUrl || undefined,
-          aspectRatio: aspectRatio,
-          userId: user!.id,
-          duration: videoDuration // Add duration for proper credit refund tracking
-        }
+        body: requestBody
       });
 
       if (kieError) throw kieError;
@@ -576,6 +602,7 @@ export const VideoGenerator: React.FC = () => {
       // Reset form
       setSelectedImage(null);
       setCaption('');
+      setCaptions(['', '', '', '', '']);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
@@ -594,7 +621,7 @@ export const VideoGenerator: React.FC = () => {
 
   // Handle modal failure (only when workflow actually fails)
   const handleModalFailed = async () => {
-    const requiredRupees = videoDuration === '1min' ? 150 : videoDuration === '30sec' ? 90 : (videoDuration === '10sec' ? 30 : 100);
+    const requiredRupees = videoDuration === '1min' ? 150 : videoDuration === '30sec' ? 90 : videoDuration === '25sec' ? 60 : (videoDuration === '10sec' ? 30 : 100);
     
     requestInProgressRef.current = false;
     setShowModal(false);
@@ -632,7 +659,7 @@ export const VideoGenerator: React.FC = () => {
         userId={user?.id || ''}
         onComplete={handleModalComplete}
         onFailed={handleModalFailed}
-        maxDuration={videoDuration === '1min' ? 1500 : videoDuration === '30sec' ? 900 : 600} // 25 minutes for 1min, 15 minutes for 30sec, 10 minutes for 8sec/10sec
+        maxDuration={videoDuration === '1min' ? 1500 : videoDuration === '30sec' ? 900 : videoDuration === '25sec' ? 900 : 600} // 25 minutes for 1min, 15 minutes for 30sec/25sec, 10 minutes for 8sec/10sec
         videoDuration={videoDuration}
       />
       
@@ -648,6 +675,7 @@ export const VideoGenerator: React.FC = () => {
               {!videoDuration ? 'Select a duration to see cost' :
                videoDuration === '8sec' ? 'Each 8-second video costs ₹100' :
                videoDuration === '10sec' ? 'Each 10-second video costs ₹30' : 
+               videoDuration === '25sec' ? 'Each 25-second storyboard video costs ₹60' :
                videoDuration === '30sec' ? 'Each 30-second video costs ₹90' :
                'Each 1-minute video costs ₹150'}
             </p>
@@ -732,6 +760,28 @@ export const VideoGenerator: React.FC = () => {
 
                 <button
                   type="button"
+                  onClick={() => setVideoDuration('25sec')}
+                  className={`relative p-4 rounded-xl border-2 transition-all ${
+                    videoDuration === '25sec'
+                      ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
+                      : 'border-border hover:border-primary/50 bg-card'
+                  }`}
+                >
+                  <div className="absolute top-2 right-2 text-lg">
+                    🎬
+                  </div>
+                  <div className="text-center">
+                    <div className="flex items-center justify-center gap-1 mb-1">
+                      <Clock className="h-5 w-5 text-primary" />
+                      <span className="font-semibold">25 Seconds</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground">₹60</p>
+                    <p className="text-sm text-muted-foreground mt-1">Storyboard</p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => {
                     toast({
                       title: "Coming Soon",
@@ -747,27 +797,6 @@ export const VideoGenerator: React.FC = () => {
                       <span className="font-semibold text-muted-foreground">30 Seconds</span>
                     </div>
                     <p className="text-sm text-muted-foreground">₹90</p>
-                    <p className="text-xs text-muted-foreground mt-1 font-medium">Under Testing</p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    toast({
-                      title: "Coming Soon",
-                      description: "1-minute video generation is currently under testing and will likely be available from this month end.",
-                    });
-                  }}
-                  className="p-4 rounded-xl border-2 border-border/50 bg-card/50 opacity-60 cursor-not-allowed"
-                  disabled
-                >
-                  <div className="text-center">
-                    <div className="flex items-center justify-center gap-1 mb-1">
-                      <Clock className="h-5 w-5 text-muted-foreground" />
-                      <span className="font-semibold text-muted-foreground">1 Minute</span>
-                    </div>
-                    <p className="text-sm text-muted-foreground">₹150</p>
                     <p className="text-xs text-muted-foreground mt-1 font-medium">Under Testing</p>
                   </div>
                 </button>
@@ -903,7 +932,44 @@ export const VideoGenerator: React.FC = () => {
 
           {/* Caption and Detailed Description Section */}
           <div className="space-y-4">
-            {(videoDuration === '30sec' || videoDuration === '1min') ? (
+            {videoDuration === '25sec' ? (
+              <div>
+                <h3 className="text-lg font-semibold text-foreground mb-4">Story Prompts (5 Required)</h3>
+                <p className="text-sm text-muted-foreground mb-4">
+                  The 25-second storyboard requires 5 prompts that will guide different segments of your video.
+                </p>
+                <div className="space-y-3">
+                  {captions.map((cap, index) => (
+                    <div key={index} className="space-y-2">
+                      <label className="text-sm font-medium">Prompt {index + 1}</label>
+                      <Textarea
+                        value={cap}
+                        onChange={(e) => {
+                          const newCaptions = [...captions];
+                          newCaptions[index] = e.target.value;
+                          setCaptions(newCaptions);
+                        }}
+                        placeholder={`Describe segment ${index + 1} of your video...`}
+                        className="min-h-[80px] resize-none"
+                        maxLength={500}
+                      />
+                      <div className="text-xs text-muted-foreground text-right">
+                        {cap.length}/500
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="p-4 bg-muted/50 rounded-lg mt-4">
+                  <h4 className="font-medium text-sm mb-2">💡 Storyboard Tips:</h4>
+                  <ul className="text-xs text-muted-foreground space-y-1">
+                    <li>• Each prompt describes a different part of the story</li>
+                    <li>• Make prompts flow naturally from one to the next</li>
+                    <li>• Be specific about actions, scenes, and transitions</li>
+                    <li>• Use vivid, descriptive language for best results</li>
+                  </ul>
+                </div>
+              </div>
+            ) : (videoDuration === '30sec' || videoDuration === '1min') ? (
               <Tabs defaultValue="caption" className="space-y-4">
                 <TabsList className="grid w-full grid-cols-2">
                   <TabsTrigger value="caption">Video Caption</TabsTrigger>
@@ -998,8 +1064,10 @@ export const VideoGenerator: React.FC = () => {
         <div className="mt-8 flex justify-center">
           <Button
             onClick={handleGenerate}
-            disabled={!user || (mode === 'image' && !selectedImage) || !caption.trim() || !videoDuration ||
-              userCredits < (videoDuration === '1min' ? 150 : videoDuration === '30sec' ? 90 : videoDuration === '10sec' ? 30 : 100) || 
+            disabled={!user || (mode === 'image' && !selectedImage) || 
+              (videoDuration === '25sec' ? !captions.every(c => c.trim()) : !caption.trim()) || 
+              !videoDuration ||
+              userCredits < (videoDuration === '1min' ? 150 : videoDuration === '30sec' ? 90 : videoDuration === '25sec' ? 60 : videoDuration === '10sec' ? 30 : 100) || 
               isGenerating}
             size="lg"
             className="px-12 py-6 text-lg font-semibold"
@@ -1010,7 +1078,7 @@ export const VideoGenerator: React.FC = () => {
                 Generating Video...
               </>
             ) : (
-              <>Generate Video {videoDuration ? `(₹${videoDuration === '1min' ? '150' : videoDuration === '30sec' ? '90' : videoDuration === '10sec' ? '30' : '100'})` : ''}</>
+              <>Generate Video {videoDuration ? `(₹${videoDuration === '1min' ? '150' : videoDuration === '30sec' ? '90' : videoDuration === '25sec' ? '60' : videoDuration === '10sec' ? '30' : '100'})` : ''}</>
             )}
           </Button>
         </div>
@@ -1023,10 +1091,10 @@ export const VideoGenerator: React.FC = () => {
           </div>
         )}
 
-        {user && videoDuration && userCredits < (videoDuration === '1min' ? 150 : videoDuration === '30sec' ? 90 : videoDuration === '10sec' ? 30 : 100) && (
+        {user && videoDuration && userCredits < (videoDuration === '1min' ? 150 : videoDuration === '30sec' ? 90 : videoDuration === '25sec' ? 60 : videoDuration === '10sec' ? 30 : 100) && (
           <div className="mt-4 text-center">
             <p className="text-sm text-muted-foreground">
-              You need at least ₹{videoDuration === '1min' ? 150 : videoDuration === '30sec' ? 90 : videoDuration === '10sec' ? 30 : 100} to generate a {videoDuration} video
+              You need at least ₹{videoDuration === '1min' ? 150 : videoDuration === '30sec' ? 90 : videoDuration === '25sec' ? 60 : videoDuration === '10sec' ? 30 : 100} to generate a {videoDuration} video
             </p>
           </div>
         )}

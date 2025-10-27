@@ -24,13 +24,17 @@ serve(async (req) => {
       generationId, 
       mode, // 'text-to-video' or 'image-to-video'
       prompt, 
+      prompts, // Array of 5 prompts for 25sec storyboard
       imageUrl, 
       aspectRatio,
       userId,
       duration // Video duration for credit tracking
     } = await req.json();
 
-    console.log('🎬 Kie AI video generation request:', { generationId, mode, aspectRatio });
+    console.log('🎬 Kie AI video generation request:', { generationId, mode, aspectRatio, duration });
+
+    // Check if this is a 25sec storyboard request
+    const is25secStoryboard = duration === '25sec' && prompts && Array.isArray(prompts) && prompts.length === 5;
 
     // Convert aspect ratio format from "9:16" to "portrait", "16:9" to "landscape", "1:1" to "square"
     let kieAspectRatio = 'portrait'; // default
@@ -47,7 +51,53 @@ serve(async (req) => {
     // Get callback URL
     const callBackUrl = `https://tfotndzuhrdwpgwtspma.supabase.co/functions/v1/kie-ai-callback`;
 
-    if (mode === 'text-to-video') {
+    if (is25secStoryboard) {
+      // 25-second storyboard with sora-2-pro-storyboard model
+      console.log('📝 Starting 25sec storyboard generation with 5 prompts');
+      
+      const response = await fetch(`${KIE_API_BASE}/createTask`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${KIE_API_KEY}`
+        },
+        body: JSON.stringify({
+          model: "sora-2-pro-storyboard",
+          callBackUrl,
+          input: {
+            prompts: prompts, // Array of 5 prompts
+            aspect_ratio: "portrait" // Default for storyboard
+          }
+        })
+      });
+
+      const result = await response.json();
+      console.log('✅ Kie AI 25sec storyboard response:', result);
+
+      const taskId = result.data?.taskId;
+      if (!taskId) {
+        throw new Error(`Failed to create kie.ai storyboard task: ${result.msg || 'Unknown error'}`);
+      }
+
+      // Store job ID in database
+      await supabaseClient
+        .from('video_generations')
+        .update({ 
+          webhook_response: { 
+            kieJobId: taskId,
+            mode: '25sec-storyboard',
+            prompts,
+            duration
+          } 
+        })
+        .eq('id', generationId);
+
+      return new Response(
+        JSON.stringify({ success: true, jobId: taskId }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+
+    } else if (mode === 'text-to-video') {
       // Direct text-to-video generation
       console.log('📝 Starting text-to-video generation');
       

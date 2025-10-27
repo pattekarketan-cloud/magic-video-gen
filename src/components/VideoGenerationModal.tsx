@@ -15,7 +15,7 @@ interface VideoGenerationModalProps {
   onComplete: () => void;
   onFailed: () => void;
   maxDuration: number; // in seconds
-  videoDuration?: '8sec' | '10sec' | '30sec' | '1min'; // Add video duration prop
+  videoDuration?: '8sec' | '10sec' | '25sec' | '30sec' | '1min'; // Add video duration prop
 }
 
 export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
