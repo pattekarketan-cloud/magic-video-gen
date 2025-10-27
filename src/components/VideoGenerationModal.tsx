@@ -15,7 +15,7 @@ interface VideoGenerationModalProps {
   onComplete: () => void;
   onFailed: () => void;
   maxDuration: number; // in seconds
-  videoDuration?: '8sec' | '10sec' | '25sec' | '1min'; // Add video duration prop
+  videoDuration?: '8sec' | '10sec' | '15sec' | '25sec' | '1min'; // Add video duration prop
 }
 
 export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
@@ -319,6 +319,21 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
         const remainingDuration = maxDuration - sevenMinutes;
         return Math.min(60 + (remainingTime / remainingDuration) * 40, 99); // Cap at 99% until completion
       }
+    } else if (videoDuration === '15sec') {
+      // 15sec video: 12 minutes total (720 seconds)
+      // First 5 minutes (300 seconds) = 60% progress
+      // Remaining 7 minutes (420 seconds) = 40% progress
+      const fiveMinutes = 300; // 5 minutes in seconds
+      
+      if (timeElapsed <= fiveMinutes) {
+        // First 5 minutes: 0% to 60%
+        return Math.min((timeElapsed / fiveMinutes) * 60, 60);
+      } else {
+        // Remaining 7 minutes: 60% to 100%
+        const remainingTime = timeElapsed - fiveMinutes;
+        const remainingDuration = maxDuration - fiveMinutes;
+        return Math.min(60 + (remainingTime / remainingDuration) * 40, 99); // Cap at 99% until completion
+      }
     } else {
       // 8sec and 10sec videos: original timing (10 minutes total)
       const twoMinutes = 120; // 2 minutes in seconds
@@ -397,7 +412,7 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
           
           {status === 'processing' && (
             <p className="text-xs text-muted-foreground text-center">
-              This may take up to {videoDuration === '1min' ? '25' : videoDuration === '25sec' ? '15' : '10'} minutes. Please keep this window open.
+              This may take up to {videoDuration === '1min' ? '25' : videoDuration === '25sec' ? '15' : videoDuration === '15sec' ? '12' : '10'} minutes. Please keep this window open.
             </p>
           )}
           

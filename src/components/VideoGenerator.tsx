@@ -18,7 +18,7 @@ interface UserProfile {
   credits: number;
 }
 
-type VideoDuration = '8sec' | '10sec' | '25sec' | '1min' | null;
+type VideoDuration = '8sec' | '10sec' | '15sec' | '25sec' | '1min' | null;
 
 export const VideoGenerator: React.FC = () => {
   const { user } = useAuth();
@@ -259,7 +259,10 @@ export const VideoGenerator: React.FC = () => {
       }
     }
 
-    const requiredRupees = videoDuration === '1min' ? 150 : videoDuration === '25sec' ? 150 : (videoDuration === '10sec' ? 30 : 100);
+    const requiredRupees = videoDuration === '1min' ? 150 : 
+                           videoDuration === '25sec' ? 150 : 
+                           videoDuration === '15sec' ? 50 :
+                           videoDuration === '10sec' ? 30 : 100;
     
     if (userCredits < requiredRupees) {
       toast({
@@ -293,8 +296,8 @@ export const VideoGenerator: React.FC = () => {
         });
         return;
       }
-    } else if (videoDuration === '10sec' || videoDuration === '25sec') {
-      // For 10sec and 25sec, use kie.ai - no server capacity check needed
+    } else if (videoDuration === '10sec' || videoDuration === '15sec' || videoDuration === '25sec') {
+      // For 10sec, 15sec and 25sec, use kie.ai - no server capacity check needed
       await handleKieAiGeneration(requiredRupees);
       return;
     }
@@ -621,7 +624,10 @@ export const VideoGenerator: React.FC = () => {
 
   // Handle modal failure (only when workflow actually fails)
   const handleModalFailed = async () => {
-    const requiredRupees = videoDuration === '1min' ? 150 : videoDuration === '25sec' ? 150 : (videoDuration === '10sec' ? 30 : 100);
+    const requiredRupees = videoDuration === '1min' ? 150 : 
+                          videoDuration === '25sec' ? 150 : 
+                          videoDuration === '15sec' ? 50 :
+                          videoDuration === '10sec' ? 30 : 100;
     
     requestInProgressRef.current = false;
     setShowModal(false);
@@ -659,7 +665,7 @@ export const VideoGenerator: React.FC = () => {
         userId={user?.id || ''}
         onComplete={handleModalComplete}
         onFailed={handleModalFailed}
-        maxDuration={videoDuration === '1min' ? 1500 : videoDuration === '25sec' ? 900 : 600} // 25 minutes for 1min, 15 minutes for 25sec, 10 minutes for 8sec/10sec
+        maxDuration={videoDuration === '1min' ? 1500 : videoDuration === '25sec' ? 900 : videoDuration === '15sec' ? 720 : 600} // 25 minutes for 1min, 15 minutes for 25sec, 12 minutes for 15sec, 10 minutes for 8sec/10sec
         videoDuration={videoDuration}
       />
       
@@ -675,6 +681,7 @@ export const VideoGenerator: React.FC = () => {
               {!videoDuration ? 'Select a duration to see cost' :
                videoDuration === '8sec' ? 'Each 8-second video costs ₹100' :
                videoDuration === '10sec' ? 'Each 10-second video costs ₹30' : 
+               videoDuration === '15sec' ? 'Each 15-second video costs ₹50' :
                videoDuration === '25sec' ? 'Each 25-second storyboard video costs ₹150' :
                'Each 1-minute video costs ₹150'}
             </p>
@@ -782,33 +789,57 @@ export const VideoGenerator: React.FC = () => {
             )}
             
             {mode === 'text' && (
-              <button
-                type="button"
-                onClick={() => setVideoDuration('10sec')}
-                className={`relative p-4 rounded-xl border-2 transition-all ${
-                  videoDuration === '10sec'
-                    ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
-                    : 'border-border hover:border-primary/50 bg-card'
-                }`}
-              >
-                <div className="absolute top-2 right-2 text-lg">
-                  ⚡
-                </div>
-                <div className="text-center">
-                  <div className="flex items-center justify-center gap-1 mb-1">
-                    <Clock className="h-5 w-5 text-primary" />
-                    <span className="font-semibold">10 Seconds</span>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setVideoDuration('10sec')}
+                  className={`relative p-4 rounded-xl border-2 transition-all ${
+                    videoDuration === '10sec'
+                      ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
+                      : 'border-border hover:border-primary/50 bg-card'
+                  }`}
+                >
+                  <div className="absolute top-2 right-2 text-lg">
+                    ⚡
                   </div>
-                  <p className="text-sm text-muted-foreground">₹30</p>
-                  <p className="text-sm text-muted-foreground mt-1">Balanced</p>
-                  <p className="text-sm text-muted-foreground font-medium">(recommended)</p>
-                </div>
-              </button>
+                  <div className="text-center">
+                    <div className="flex items-center justify-center gap-1 mb-1">
+                      <Clock className="h-5 w-5 text-primary" />
+                      <span className="font-semibold">10 Seconds</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground">₹30</p>
+                    <p className="text-sm text-muted-foreground mt-1">Balanced</p>
+                    <p className="text-sm text-muted-foreground font-medium">(recommended)</p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setVideoDuration('15sec')}
+                  className={`relative p-4 rounded-xl border-2 transition-all ${
+                    videoDuration === '15sec'
+                      ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
+                      : 'border-border hover:border-primary/50 bg-card'
+                  }`}
+                >
+                  <div className="absolute top-2 right-2 text-lg">
+                    🎥
+                  </div>
+                  <div className="text-center">
+                    <div className="flex items-center justify-center gap-1 mb-1">
+                      <Clock className="h-5 w-5 text-primary" />
+                      <span className="font-semibold">15 Seconds</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground">₹50</p>
+                    <p className="text-sm text-muted-foreground mt-1">Extended</p>
+                  </div>
+                </button>
+              </>
             )}
           </div>
 
-          {/* Aspect Ratio Selection for 10sec videos */}
-          {videoDuration === '10sec' && (
+          {/* Aspect Ratio Selection for 10sec and 15sec videos */}
+          {(videoDuration === '10sec' || videoDuration === '15sec') && (
             <div className="mt-4 flex items-center justify-center gap-2">
               <span className="text-sm font-medium">Aspect Ratio:</span>
               <Button
