@@ -521,17 +521,17 @@ export const ImageGenerator = () => {
         </p>
         <Button
           onClick={handleGenerate}
-          disabled={isGenerating || userBalance < COST_PER_IMAGE}
+          disabled={isGenerating || userBalance < (mode === "remix-model-product" ? COST_REMIX_MODE : COST_PER_IMAGE)}
           size="lg"
           className="w-full sm:w-auto"
         >
-          {isGenerating ? "Generating..." : `Generate (₹${COST_PER_IMAGE})`}
+          {isGenerating ? "Generating..." : `Generate (₹${mode === "remix-model-product" ? COST_REMIX_MODE : COST_PER_IMAGE})`}
         </Button>
       </div>
 
-      {userBalance < COST_PER_IMAGE && (
+      {userBalance < (mode === "remix-model-product" ? COST_REMIX_MODE : COST_PER_IMAGE) && (
         <p className="text-sm text-destructive text-center">
-          Insufficient balance. You need at least ₹{COST_PER_IMAGE} to generate an image.
+          Insufficient balance. You need at least ₹{mode === "remix-model-product" ? COST_REMIX_MODE : COST_PER_IMAGE} to generate an image.
         </p>
       )}
     </div>
