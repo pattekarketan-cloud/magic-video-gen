@@ -32,3 +32,12 @@ verify_jwt = false
 
 [functions.pixazo-virtual-tryon]
 verify_jwt = true
+
+[functions.social-oauth-init]
+verify_jwt = false
+
+[functions.social-oauth-callback]
+verify_jwt = false
+
+[functions.post-to-social]
+verify_jwt = true
