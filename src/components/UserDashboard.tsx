@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Coins, Video, Calendar, TrendingUp, Image } from 'lucide-react';
 import { VideoHistory } from './VideoHistory';
+import { SocialMediaConnections } from './SocialMediaConnections';
+import { PendingSocialPosts } from './PendingSocialPosts';
 
 interface UserProfile {
   credits: number;
@@ -166,8 +169,17 @@ export const UserDashboard = () => {
         <p className="text-sm text-muted-foreground mt-2">Contact us on WhatsApp: 9561620042</p>
       </div>
 
-      {/* Stats Overview */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+      {/* Tabs for Dashboard Sections */}
+      <Tabs defaultValue="overview" className="w-full">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="social">Social Media</TabsTrigger>
+          <TabsTrigger value="pending">Pending Posts</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="space-y-6">
+          {/* Stats Overview */}
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         <Card className="border-border/20 backdrop-blur-sm" style={{ background: 'var(--gradient-card)' }}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Available Balance</CardTitle>
@@ -342,6 +354,16 @@ export const UserDashboard = () => {
           </CardContent>
         </Card>
       </div>
+        </TabsContent>
+
+        <TabsContent value="social">
+          <SocialMediaConnections />
+        </TabsContent>
+
+        <TabsContent value="pending">
+          <PendingSocialPosts />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };

@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from "@/hooks/use-toast";
 import { VideoGenerationModal } from './VideoGenerationModal';
+import { SocialPostingOptions } from './SocialPostingOptions';
 import { useWebhookLoadBalancer } from "@/hooks/useWebhookLoadBalancer";
 import { use8secWebhookLoadBalancer } from "@/hooks/use8secWebhookLoadBalancer";
 import { use10secWebhookLoadBalancer } from "@/hooks/use10secWebhookLoadBalancer";
@@ -33,6 +34,8 @@ export const VideoGenerator: React.FC = () => {
   const [videoDuration, setVideoDuration] = useState<VideoDuration>(null);
   const [mode, setMode] = useState<'text' | 'image'>('text');
   const [aspectRatio, setAspectRatio] = useState<'9:16' | '16:9'>('9:16');
+  const [socialPostingOption, setSocialPostingOption] = useState<'immediate' | 'dashboard' | 'none'>('none');
+  const [hasConnectedAccounts, setHasConnectedAccounts] = useState(false);
   const { getAvailableWebhook: get30secAvailableWebhook, markWebhookActive: mark30secWebhookActive, markWebhookInactive: mark30secWebhookInactive, isServerOverloaded: is30secServerOverloaded } = useWebhookLoadBalancer();
   const { getAvailableWebhook: get8secAvailableWebhook, markWebhookActive: mark8secWebhookActive, releaseWebhook: release8secWebhook, getWebhookStats: get8secWebhookStats } = use8secWebhookLoadBalancer();
   const { getAvailableWebhook: get10secAvailableWebhook, markWebhookActive: mark10secWebhookActive, releaseWebhook: release10secWebhook, getWebhookStats: get10secWebhookStats } = use10secWebhookLoadBalancer();
@@ -74,12 +77,34 @@ export const VideoGenerator: React.FC = () => {
     }
   };
 
-  // Fetch user credits on mount and when user changes
+  // Fetch user credits and social connections on mount and when user changes
   useEffect(() => {
     if (user) {
       fetchUserCredits();
+      checkSocialConnections();
     }
   }, [user]);
+
+  const checkSocialConnections = async () => {
+    if (!user) return;
+    
+    try {
+      const { data, error } = await supabase
+        .from('social_media_connections')
+        .select('id')
+        .eq('user_id', user.id)
+        .limit(1);
+
+      if (error) {
+        console.error('Error checking social connections:', error);
+        return;
+      }
+
+      setHasConnectedAccounts(data && data.length > 0);
+    } catch (error) {
+      console.error('Error checking social connections:', error);
+    }
+  };
 
   const fetchUserCredits = async () => {
     if (!user) return;
@@ -362,7 +387,9 @@ export const VideoGenerator: React.FC = () => {
           user_id: user.id,
           caption: caption,
           image_url: `${videoDuration}-${selectedImage.name}`, // Store duration info in image_url
-          status: 'pending'
+          status: 'pending',
+          post_to_social: socialPostingOption !== 'none',
+          post_immediately: socialPostingOption === 'immediate'
         })
         .select()
         .single();
@@ -564,7 +591,9 @@ export const VideoGenerator: React.FC = () => {
           user_id: user!.id,
           caption: captionToStore,
           image_url: imageUrl || `${videoDuration}-text-to-video`,
-          status: 'pending'
+          status: 'pending',
+          post_to_social: socialPostingOption !== 'none',
+          post_immediately: socialPostingOption === 'immediate'
         })
         .select()
         .single();

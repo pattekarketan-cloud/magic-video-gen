@@ -1,0 +1,210 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { videoId } = await req.json();
+
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+
+    // Get video details
+    const { data: video, error: videoError } = await supabase
+      .from('video_generations')
+      .select('*')
+      .eq('id', videoId)
+      .single();
+
+    if (videoError || !video) {
+      throw new Error('Video not found');
+    }
+
+    // Get user's connected social accounts
+    const { data: connections, error: connectionsError } = await supabase
+      .from('social_media_connections')
+      .select('*')
+      .eq('user_id', video.user_id);
+
+    if (connectionsError || !connections || connections.length === 0) {
+      throw new Error('No social media accounts connected');
+    }
+
+    const postedPlatforms = [];
+
+    // Post to each connected platform
+    for (const connection of connections) {
+      try {
+        switch (connection.platform) {
+          case 'facebook':
+            await postToFacebook(video, connection);
+            postedPlatforms.push('facebook');
+            break;
+          case 'instagram':
+            await postToInstagram(video, connection);
+            postedPlatforms.push('instagram');
+            break;
+          case 'youtube':
+            await postToYouTube(video, connection);
+            postedPlatforms.push('youtube');
+            break;
+        }
+      } catch (error: any) {
+        console.error(`Error posting to ${connection.platform}:`, error);
+      }
+    }
+
+    // Update video record
+    await supabase
+      .from('video_generations')
+      .update({ posted_to_platforms: postedPlatforms })
+      .eq('id', videoId);
+
+    return new Response(
+      JSON.stringify({ success: true, platforms: postedPlatforms }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error: any) {
+    console.error('Error:', error);
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+});
+
+async function postToFacebook(video: any, connection: any) {
+  // Get Facebook Page token
+  const pageTokenResponse = await fetch(
+    `https://graph.facebook.com/v18.0/me/accounts?access_token=${connection.access_token}`
+  );
+  const pageData = await pageTokenResponse.json();
+  
+  if (!pageData.data || pageData.data.length === 0) {
+    throw new Error('No Facebook pages found');
+  }
+
+  const pageAccessToken = pageData.data[0].access_token;
+  const pageId = pageData.data[0].id;
+
+  // Post video to Facebook Page
+  const response = await fetch(
+    `https://graph.facebook.com/v18.0/${pageId}/videos`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        file_url: video.video_url,
+        description: video.caption,
+        access_token: pageAccessToken,
+      }),
+    }
+  );
+
+  const result = await response.json();
+  if (result.error) {
+    throw new Error(result.error.message);
+  }
+}
+
+async function postToInstagram(video: any, connection: any) {
+  // Get Instagram Business Account ID
+  const accountResponse = await fetch(
+    `https://graph.facebook.com/v18.0/me/accounts?access_token=${connection.access_token}`
+  );
+  const accountData = await accountResponse.json();
+  
+  if (!accountData.data || accountData.data.length === 0) {
+    throw new Error('No Instagram business account found');
+  }
+
+  const pageId = accountData.data[0].id;
+  
+  // Get Instagram account
+  const igAccountResponse = await fetch(
+    `https://graph.facebook.com/v18.0/${pageId}?fields=instagram_business_account&access_token=${connection.access_token}`
+  );
+  const igAccountData = await igAccountResponse.json();
+  const igUserId = igAccountData.instagram_business_account?.id;
+
+  if (!igUserId) {
+    throw new Error('Instagram business account not linked');
+  }
+
+  // Create media container
+  const containerResponse = await fetch(
+    `https://graph.facebook.com/v18.0/${igUserId}/media`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        video_url: video.video_url,
+        caption: video.caption,
+        media_type: 'REELS',
+        access_token: connection.access_token,
+      }),
+    }
+  );
+
+  const containerData = await containerResponse.json();
+  if (containerData.error) {
+    throw new Error(containerData.error.message);
+  }
+
+  // Publish media
+  const publishResponse = await fetch(
+    `https://graph.facebook.com/v18.0/${igUserId}/media_publish`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        creation_id: containerData.id,
+        access_token: connection.access_token,
+      }),
+    }
+  );
+
+  const publishData = await publishResponse.json();
+  if (publishData.error) {
+    throw new Error(publishData.error.message);
+  }
+}
+
+async function postToYouTube(video: any, connection: any) {
+  const response = await fetch(
+    'https://www.googleapis.com/upload/youtube/v3/videos?part=snippet,status',
+    {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${connection.access_token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        snippet: {
+          title: video.caption.substring(0, 100),
+          description: video.caption,
+          categoryId: '22', // People & Blogs
+        },
+        status: {
+          privacyStatus: 'public',
+        },
+        videoUrl: video.video_url,
+      }),
+    }
+  );
+
+  const result = await response.json();
+  if (result.error) {
+    throw new Error(result.error.message);
+  }
+}
