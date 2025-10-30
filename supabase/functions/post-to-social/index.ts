@@ -207,9 +207,18 @@ async function postToInstagram(video: any, connection: any) {
 async function postToYouTube(video: any, connection: any) {
   try {
     console.log('YouTube upload starting - checking token...');
+    console.log('Connection object keys:', Object.keys(connection));
+    console.log('Access token length:', connection.access_token?.length || 0);
+    console.log('Refresh token length:', connection.refresh_token?.length || 0);
     console.log('Token expires at:', connection.token_expires_at);
-    console.log('Has refresh token:', !!connection.refresh_token);
-    console.log('Has access token:', !!connection.access_token);
+    
+    if (!connection.access_token) {
+      throw new Error('No access token found in connection. Please reconnect your YouTube account.');
+    }
+    
+    if (!connection.refresh_token) {
+      throw new Error('No refresh token found. Please reconnect your YouTube account with proper permissions.');
+    }
     
     // Check if token needs refresh
     let accessToken = connection.access_token;
@@ -219,6 +228,7 @@ async function postToYouTube(video: any, connection: any) {
     console.log('Token expiry date:', tokenExpiry.toISOString());
     console.log('Current time:', now.toISOString());
     console.log('Token expired:', tokenExpiry < now);
+    console.log('Time until expiry (minutes):', (tokenExpiry.getTime() - now.getTime()) / (60 * 1000));
     
     // Refresh token if expired or expiring soon (within 5 minutes)
     if (tokenExpiry < new Date(now.getTime() + 5 * 60 * 1000) && connection.refresh_token) {
