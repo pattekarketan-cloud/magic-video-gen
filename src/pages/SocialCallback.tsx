@@ -11,7 +11,12 @@ export const SocialCallback = () => {
     const success = searchParams.get('success');
 
     if (error) {
-      toast.error('Failed to connect social media account');
+      const errorMessage = decodeURIComponent(error);
+      if (errorMessage.includes('No YouTube channel found')) {
+        toast.error('Please create a YouTube channel at youtube.com first, then reconnect.');
+      } else {
+        toast.error(`Failed to connect: ${errorMessage}`);
+      }
       navigate('/');
     } else if (success) {
       toast.success('Social media account connected successfully!');

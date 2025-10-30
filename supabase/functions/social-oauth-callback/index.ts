@@ -23,7 +23,7 @@ serve(async (req) => {
       const redirectUrl = parts.length >= 3 ? parts.slice(2).join(':') : '/';
       return new Response(null, {
         status: 302,
-        headers: { 'Location': `${redirectUrl}?error=${error}` },
+        headers: { 'Location': `${redirectUrl}?error=${encodeURIComponent(error)}` },
       });
     }
 
@@ -141,12 +141,18 @@ serve(async (req) => {
         );
         
         const channelData = await channelResponse.json();
+        console.log('YouTube channel API response:', JSON.stringify(channelData));
+        
+        if (channelData.error) {
+          console.error('YouTube API error:', channelData.error);
+          throw new Error(`YouTube API error: ${channelData.error.message || 'Unknown error'}`);
+        }
         
         if (channelData.items && channelData.items.length > 0) {
           platformUserId = channelData.items[0].id;
           platformUsername = channelData.items[0].snippet.title;
         } else {
-          throw new Error('No YouTube channel found');
+          throw new Error('No YouTube channel found. Please create a YouTube channel first at youtube.com and then reconnect.');
         }
         
         break;
@@ -174,7 +180,7 @@ serve(async (req) => {
       console.error('Database error:', dbError);
       return new Response(null, {
         status: 302,
-        headers: { 'Location': `${redirectUrl}?error=database_error` },
+        headers: { 'Location': `${redirectUrl}?error=${encodeURIComponent('Database error: ' + dbError.message)}` },
       });
     }
 
@@ -184,9 +190,21 @@ serve(async (req) => {
     });
   } catch (error: any) {
     console.error('Error:', error);
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+    // Try to redirect back with error message
+    try {
+      const url = new URL(req.url);
+      const state = url.searchParams.get('state');
+      const parts = state?.split(':') ?? [];
+      const redirectUrl = parts.length >= 3 ? parts.slice(2).join(':') : '/';
+      return new Response(null, {
+        status: 302,
+        headers: { 'Location': `${redirectUrl}?error=${encodeURIComponent(error.message)}` },
+      });
+    } catch {
+      return new Response(
+        JSON.stringify({ error: error.message }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
   }
 });
