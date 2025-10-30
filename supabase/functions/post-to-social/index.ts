@@ -154,6 +154,8 @@ async function postToFacebook(video: any, connection: any, title?: string, descr
 }
 
 async function postToInstagram(video: any, connection: any, title?: string, description?: string) {
+  console.log('Starting Instagram posting...');
+  
   // Get Instagram Business Account ID
   const accountResponse = await fetch(
     `https://graph.facebook.com/v18.0/me/accounts?access_token=${connection.access_token}`
@@ -165,6 +167,7 @@ async function postToInstagram(video: any, connection: any, title?: string, desc
   }
 
   const pageId = accountData.data[0].id;
+  console.log('Facebook Page ID:', pageId);
   
   // Get Instagram account
   const igAccountResponse = await fetch(
@@ -174,10 +177,12 @@ async function postToInstagram(video: any, connection: any, title?: string, desc
   const igUserId = igAccountData.instagram_business_account?.id;
 
   if (!igUserId) {
-    throw new Error('Instagram business account not linked');
+    throw new Error('Instagram business account not linked to this Facebook page');
   }
+  
+  console.log('Instagram Business Account ID:', igUserId);
 
-  // Create media container
+  // Create media container for Reels
   const containerResponse = await fetch(
     `https://graph.facebook.com/v18.0/${igUserId}/media`,
     {
@@ -193,9 +198,51 @@ async function postToInstagram(video: any, connection: any, title?: string, desc
   );
 
   const containerData = await containerResponse.json();
+  console.log('Container creation response:', JSON.stringify(containerData));
+  
   if (containerData.error) {
-    throw new Error(containerData.error.message);
+    throw new Error(`Failed to create media container: ${containerData.error.message}`);
   }
+
+  if (!containerData.id) {
+    throw new Error('No media container ID returned from Instagram API');
+  }
+
+  const containerId = containerData.id;
+  console.log('Media container created:', containerId);
+
+  // Wait for the media to be processed (poll status)
+  let isReady = false;
+  let attempts = 0;
+  const maxAttempts = 30; // 30 attempts * 2 seconds = 1 minute max wait
+  
+  while (!isReady && attempts < maxAttempts) {
+    await new Promise(resolve => setTimeout(resolve, 2000)); // Wait 2 seconds between checks
+    
+    const statusResponse = await fetch(
+      `https://graph.facebook.com/v18.0/${containerId}?fields=status_code&access_token=${connection.access_token}`
+    );
+    const statusData = await statusResponse.json();
+    console.log(`Container status (attempt ${attempts + 1}):`, JSON.stringify(statusData));
+    
+    if (statusData.error) {
+      throw new Error(`Failed to check container status: ${statusData.error.message}`);
+    }
+    
+    if (statusData.status_code === 'FINISHED') {
+      isReady = true;
+    } else if (statusData.status_code === 'ERROR') {
+      throw new Error('Instagram media processing failed');
+    }
+    
+    attempts++;
+  }
+
+  if (!isReady) {
+    throw new Error('Instagram media processing timed out');
+  }
+
+  console.log('Media container ready, publishing...');
 
   // Publish media
   const publishResponse = await fetch(
@@ -204,16 +251,20 @@ async function postToInstagram(video: any, connection: any, title?: string, desc
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        creation_id: containerData.id,
+        creation_id: containerId,
         access_token: connection.access_token,
       }),
     }
   );
 
   const publishData = await publishResponse.json();
+  console.log('Publish response:', JSON.stringify(publishData));
+  
   if (publishData.error) {
-    throw new Error(publishData.error.message);
+    throw new Error(`Failed to publish to Instagram: ${publishData.error.message}`);
   }
+
+  console.log('Successfully published to Instagram! Post ID:', publishData.id);
 }
 
 async function postToYouTube(video: any, connection: any, title?: string, description?: string, tags?: string[]) {
