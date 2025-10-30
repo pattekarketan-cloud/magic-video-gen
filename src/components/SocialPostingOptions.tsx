@@ -30,13 +30,13 @@ export const SocialPostingOptions = ({
         <div className="flex items-center space-x-2 mb-3">
           <RadioGroupItem value="immediate" id="immediate" />
           <Label htmlFor="immediate" className="cursor-pointer">
-            Post immediately after generation
+            Post immediately after generation (Title,Description,Tags & Caption Auto Generated)
           </Label>
         </div>
         <div className="flex items-center space-x-2 mb-3">
           <RadioGroupItem value="dashboard" id="dashboard" />
           <Label htmlFor="dashboard" className="cursor-pointer">
-            Review in dashboard before posting
+            Review in dashboard before posting (Title,Description,Tags & Caption Manually Add)
           </Label>
         </div>
         <div className="flex items-center space-x-2">
