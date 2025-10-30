@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { Download, Video, Calendar, RefreshCw } from 'lucide-react';
+import { Download, Video, Calendar, RefreshCw, Share2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
 interface VideoGeneration {
@@ -14,6 +14,8 @@ interface VideoGeneration {
   caption: string;
   video_url?: string;
   updated_at: string;
+  posted_to_platforms?: any;
+  post_to_social?: boolean;
 }
 
 export const VideoHistory = () => {
@@ -161,6 +163,36 @@ export const VideoHistory = () => {
     }
   };
 
+  const handlePostToSocial = async (videoId: string) => {
+    try {
+      toast({
+        title: "Posting to Social Media",
+        description: "Your video is being posted to connected platforms...",
+      });
+
+      const { data, error } = await supabase.functions.invoke('post-to-social', {
+        body: { videoId }
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Posted Successfully",
+        description: "Your video has been posted to your connected social media accounts",
+      });
+
+      // Refresh the video list
+      fetchVideos();
+    } catch (error) {
+      console.error('Post to social error:', error);
+      toast({
+        title: "Post Failed",
+        description: "Failed to post video to social media",
+        variant: "destructive",
+      });
+    }
+  };
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'completed': return 'default';
@@ -249,15 +281,28 @@ export const VideoHistory = () => {
                     
                     <div className="flex items-center justify-end gap-2">
                       {video.status === 'completed' && video.video_url && (
-                        <Button
-                          variant="default"
-                          size="sm"
-                          onClick={() => handleDownload(video.video_url!, video.caption)}
-                          className="flex items-center gap-2 text-xs px-3 py-1.5 h-auto"
-                        >
-                          <Download className="h-3 w-3" />
-                          <span className="hidden xs:inline">Download</span>
-                        </Button>
+                        <>
+                          <Button
+                            variant="default"
+                            size="sm"
+                            onClick={() => handleDownload(video.video_url!, video.caption)}
+                            className="flex items-center gap-2 text-xs px-3 py-1.5 h-auto"
+                          >
+                            <Download className="h-3 w-3" />
+                            <span className="hidden xs:inline">Download</span>
+                          </Button>
+                          {(!video.posted_to_platforms || (Array.isArray(video.posted_to_platforms) && video.posted_to_platforms.length === 0)) && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handlePostToSocial(video.id)}
+                              className="flex items-center gap-2 text-xs px-3 py-1.5 h-auto"
+                            >
+                              <Share2 className="h-3 w-3" />
+                              <span className="hidden xs:inline">Post to Social</span>
+                            </Button>
+                          )}
+                        </>
                       )}
                       
                       {(video.status === 'pending' || video.status === 'processing') && (

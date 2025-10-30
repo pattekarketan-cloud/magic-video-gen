@@ -1097,6 +1097,14 @@ export const VideoGenerator: React.FC = () => {
           </div>
         </div>
 
+        {/* Social Posting Options */}
+        <div className="mt-6">
+          <SocialPostingOptions
+            value={socialPostingOption}
+            onChange={setSocialPostingOption}
+            hasConnectedAccounts={hasConnectedAccounts}
+          />
+        </div>
 
         {/* Generate Button */}
         <div className="mt-8 flex justify-center">
