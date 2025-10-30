@@ -132,6 +132,10 @@ serve(async (req) => {
         refreshToken = tokenData.refresh_token || '';
         expiresIn = tokenData.expires_in || 3600;
         
+        console.log('YouTube token exchange successful');
+        console.log('Access token length:', accessToken?.length || 0);
+        console.log('Refresh token length:', refreshToken?.length || 0);
+        
         // Get channel info
         const channelResponse = await fetch(
           `https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true`,
@@ -140,6 +144,7 @@ serve(async (req) => {
           }
         );
         
+        console.log('YouTube API response status:', channelResponse.status);
         const channelData = await channelResponse.json();
         console.log('YouTube channel API response:', JSON.stringify(channelData));
         

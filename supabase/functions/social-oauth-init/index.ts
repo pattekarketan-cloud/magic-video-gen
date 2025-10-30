@@ -43,7 +43,12 @@ serve(async (req) => {
       case 'youtube': {
         const ytClientId = Deno.env.get('YOUTUBE_CLIENT_ID');
         const callbackUrl = `${Deno.env.get('SUPABASE_URL')}/functions/v1/social-oauth-callback`;
-        authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${ytClientId}&redirect_uri=${encodeURIComponent(callbackUrl)}&response_type=code&scope=https://www.googleapis.com/auth/youtube.upload&state=${encodedState}&access_type=offline&prompt=consent`;
+        // Added youtube scope to read channel information
+        const scopes = [
+          'https://www.googleapis.com/auth/youtube.upload',
+          'https://www.googleapis.com/auth/youtube.readonly'
+        ].join(' ');
+        authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${ytClientId}&redirect_uri=${encodeURIComponent(callbackUrl)}&response_type=code&scope=${encodeURIComponent(scopes)}&state=${encodedState}&access_type=offline&prompt=consent`;
         break;
       }
       default:
