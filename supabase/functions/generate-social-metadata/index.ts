@@ -71,8 +71,16 @@ Return the response in this exact JSON format:
       throw new Error('No response from AI');
     }
 
+    // Strip markdown code blocks if present
+    let cleanContent = content.trim();
+    if (cleanContent.startsWith('```json')) {
+      cleanContent = cleanContent.replace(/^```json\s*/, '').replace(/\s*```$/, '');
+    } else if (cleanContent.startsWith('```')) {
+      cleanContent = cleanContent.replace(/^```\s*/, '').replace(/\s*```$/, '');
+    }
+
     // Parse the JSON response
-    const metadata = JSON.parse(content);
+    const metadata = JSON.parse(cleanContent.trim());
 
     return new Response(
       JSON.stringify(metadata),
