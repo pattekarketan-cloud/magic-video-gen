@@ -47,16 +47,113 @@ serve(async (req) => {
     );
 
     // Exchange code for tokens based on platform
-    // This is simplified - you'll need to implement token exchange for each platform
-    
     let accessToken = '';
     let refreshToken = '';
     let expiresIn = 0;
     let platformUserId = '';
     let platformUsername = '';
 
-    // TODO: Implement actual token exchange for each platform
-    // For now, this is a placeholder
+    switch (platform) {
+      case 'facebook':
+      case 'instagram': {
+        const fbAppId = Deno.env.get('FACEBOOK_APP_ID');
+        const fbAppSecret = Deno.env.get('FACEBOOK_APP_SECRET');
+        const callbackUrl = `${Deno.env.get('SUPABASE_URL')}/functions/v1/social-oauth-callback`;
+        
+        // Exchange code for access token
+        const tokenResponse = await fetch(
+          `https://graph.facebook.com/v18.0/oauth/access_token?` +
+          `client_id=${fbAppId}&` +
+          `client_secret=${fbAppSecret}&` +
+          `redirect_uri=${encodeURIComponent(callbackUrl)}&` +
+          `code=${code}`
+        );
+        
+        const tokenData = await tokenResponse.json();
+        
+        if (tokenData.error) {
+          throw new Error(tokenData.error.message);
+        }
+        
+        accessToken = tokenData.access_token;
+        expiresIn = tokenData.expires_in || 5183944; // ~60 days default
+        
+        // Get user info
+        const userResponse = await fetch(
+          `https://graph.facebook.com/v18.0/me?fields=id,name&access_token=${accessToken}`
+        );
+        const userData = await userResponse.json();
+        
+        platformUserId = userData.id;
+        platformUsername = userData.name;
+        
+        // Exchange short-lived token for long-lived token
+        const longLivedResponse = await fetch(
+          `https://graph.facebook.com/v18.0/oauth/access_token?` +
+          `grant_type=fb_exchange_token&` +
+          `client_id=${fbAppId}&` +
+          `client_secret=${fbAppSecret}&` +
+          `fb_exchange_token=${accessToken}`
+        );
+        
+        const longLivedData = await longLivedResponse.json();
+        if (longLivedData.access_token) {
+          accessToken = longLivedData.access_token;
+          expiresIn = longLivedData.expires_in || 5183944;
+        }
+        
+        break;
+      }
+      case 'youtube': {
+        const ytClientId = Deno.env.get('YOUTUBE_CLIENT_ID');
+        const ytClientSecret = Deno.env.get('YOUTUBE_CLIENT_SECRET');
+        const callbackUrl = `${Deno.env.get('SUPABASE_URL')}/functions/v1/social-oauth-callback`;
+        
+        // Exchange code for tokens
+        const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code,
+            client_id: ytClientId,
+            client_secret: ytClientSecret,
+            redirect_uri: callbackUrl,
+            grant_type: 'authorization_code',
+          }),
+        });
+        
+        const tokenData = await tokenResponse.json();
+        
+        if (tokenData.error) {
+          throw new Error(tokenData.error_description || tokenData.error);
+        }
+        
+        accessToken = tokenData.access_token;
+        refreshToken = tokenData.refresh_token || '';
+        expiresIn = tokenData.expires_in || 3600;
+        
+        // Get channel info
+        const channelResponse = await fetch(
+          `https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true`,
+          {
+            headers: { 'Authorization': `Bearer ${accessToken}` }
+          }
+        );
+        
+        const channelData = await channelResponse.json();
+        
+        if (channelData.items && channelData.items.length > 0) {
+          platformUserId = channelData.items[0].id;
+          platformUsername = channelData.items[0].snippet.title;
+        } else {
+          throw new Error('No YouTube channel found');
+        }
+        
+        break;
+      }
+      default:
+        throw new Error('Unsupported platform');
+    }
 
     // Store tokens in database
     const { error: dbError } = await supabase

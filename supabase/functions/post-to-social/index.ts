@@ -205,64 +205,122 @@ async function postToInstagram(video: any, connection: any) {
 }
 
 async function postToYouTube(video: any, connection: any) {
-  // Step 1: Download the video file
-  const videoResponse = await fetch(video.video_url);
-  if (!videoResponse.ok) {
-    throw new Error('Failed to download video');
-  }
-  const videoBlob = await videoResponse.blob();
-  const videoBuffer = await videoBlob.arrayBuffer();
-
-  // Step 2: Initiate resumable upload
-  const metadata = {
-    snippet: {
-      title: video.caption.substring(0, 100),
-      description: video.caption,
-      categoryId: '22', // People & Blogs
-    },
-    status: {
-      privacyStatus: 'public',
-    },
-  };
-
-  const initResponse = await fetch(
-    'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',
-    {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${connection.access_token}`,
-        'Content-Type': 'application/json',
-        'X-Upload-Content-Length': videoBuffer.byteLength.toString(),
-        'X-Upload-Content-Type': 'video/mp4',
-      },
-      body: JSON.stringify(metadata),
+  try {
+    // Check if token needs refresh
+    let accessToken = connection.access_token;
+    const tokenExpiry = new Date(connection.token_expires_at);
+    const now = new Date();
+    
+    // Refresh token if expired or expiring soon (within 5 minutes)
+    if (tokenExpiry < new Date(now.getTime() + 5 * 60 * 1000) && connection.refresh_token) {
+      console.log('Refreshing YouTube access token...');
+      
+      const refreshResponse = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          client_id: Deno.env.get('YOUTUBE_CLIENT_ID'),
+          client_secret: Deno.env.get('YOUTUBE_CLIENT_SECRET'),
+          refresh_token: connection.refresh_token,
+          grant_type: 'refresh_token',
+        }),
+      });
+      
+      const refreshData = await refreshResponse.json();
+      
+      if (refreshData.error) {
+        throw new Error('Token refresh failed: ' + (refreshData.error_description || refreshData.error));
+      }
+      
+      accessToken = refreshData.access_token;
+      
+      // Update token in database
+      const supabase = createClient(
+        Deno.env.get('SUPABASE_URL') ?? '',
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+      );
+      
+      await supabase
+        .from('social_media_connections')
+        .update({
+          access_token: accessToken,
+          token_expires_at: new Date(Date.now() + (refreshData.expires_in || 3600) * 1000).toISOString(),
+        })
+        .eq('id', connection.id);
+      
+      console.log('YouTube token refreshed successfully');
     }
-  );
+    
+    console.log('Starting YouTube video upload...');
+    
+    // Step 1: Download the video file
+    const videoResponse = await fetch(video.video_url);
+    if (!videoResponse.ok) {
+      throw new Error('Failed to download video from URL');
+    }
+    const videoBlob = await videoResponse.blob();
+    const videoBuffer = await videoBlob.arrayBuffer();
+    
+    console.log(`Video downloaded, size: ${videoBuffer.byteLength} bytes`);
 
-  if (!initResponse.ok) {
-    const errorData = await initResponse.json();
-    throw new Error(errorData.error?.message || 'Failed to initiate YouTube upload');
+    // Step 2: Initiate resumable upload
+    const metadata = {
+      snippet: {
+        title: video.caption.substring(0, 100) || 'Video Upload',
+        description: video.caption || '',
+        categoryId: '22', // People & Blogs
+      },
+      status: {
+        privacyStatus: 'public',
+      },
+    };
+
+    const initResponse = await fetch(
+      'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+          'X-Upload-Content-Length': videoBuffer.byteLength.toString(),
+          'X-Upload-Content-Type': 'video/mp4',
+        },
+        body: JSON.stringify(metadata),
+      }
+    );
+
+    if (!initResponse.ok) {
+      const errorText = await initResponse.text();
+      console.error('YouTube upload init failed:', errorText);
+      throw new Error(`Failed to initiate YouTube upload: ${errorText}`);
+    }
+
+    const uploadUrl = initResponse.headers.get('Location');
+    if (!uploadUrl) {
+      throw new Error('No upload URL received from YouTube');
+    }
+    
+    console.log('Upload URL received, uploading video...');
+
+    // Step 3: Upload the video file
+    const uploadResponse = await fetch(uploadUrl, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'video/mp4',
+      },
+      body: videoBuffer,
+    });
+
+    if (!uploadResponse.ok) {
+      const errorText = await uploadResponse.text();
+      console.error('YouTube video upload failed:', errorText);
+      throw new Error(`Failed to upload video to YouTube: ${errorText}`);
+    }
+
+    const result = await uploadResponse.json();
+    console.log('YouTube upload successful! Video ID:', result.id);
+  } catch (error: any) {
+    console.error('YouTube upload error:', error);
+    throw error;
   }
-
-  const uploadUrl = initResponse.headers.get('Location');
-  if (!uploadUrl) {
-    throw new Error('No upload URL received from YouTube');
-  }
-
-  // Step 3: Upload the video file
-  const uploadResponse = await fetch(uploadUrl, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'video/mp4',
-    },
-    body: videoBuffer,
-  });
-
-  if (!uploadResponse.ok) {
-    const errorData = await uploadResponse.json();
-    throw new Error(errorData.error?.message || 'Failed to upload video to YouTube');
-  }
-
-  const result = await uploadResponse.json();
-  console.log('YouTube upload successful:', result);
 }
