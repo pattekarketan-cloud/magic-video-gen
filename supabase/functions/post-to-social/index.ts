@@ -206,33 +206,45 @@ async function postToInstagram(video: any, connection: any) {
 
 async function postToYouTube(video: any, connection: any) {
   try {
+    console.log('YouTube upload starting - checking token...');
+    console.log('Token expires at:', connection.token_expires_at);
+    console.log('Has refresh token:', !!connection.refresh_token);
+    console.log('Has access token:', !!connection.access_token);
+    
     // Check if token needs refresh
     let accessToken = connection.access_token;
     const tokenExpiry = new Date(connection.token_expires_at);
     const now = new Date();
     
+    console.log('Token expiry date:', tokenExpiry.toISOString());
+    console.log('Current time:', now.toISOString());
+    console.log('Token expired:', tokenExpiry < now);
+    
     // Refresh token if expired or expiring soon (within 5 minutes)
     if (tokenExpiry < new Date(now.getTime() + 5 * 60 * 1000) && connection.refresh_token) {
-      console.log('Refreshing YouTube access token...');
+      console.log('Token needs refresh - starting refresh process...');
       
       const refreshResponse = await fetch('https://oauth2.googleapis.com/token', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          client_id: Deno.env.get('YOUTUBE_CLIENT_ID'),
-          client_secret: Deno.env.get('YOUTUBE_CLIENT_SECRET'),
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          client_id: Deno.env.get('YOUTUBE_CLIENT_ID') || '',
+          client_secret: Deno.env.get('YOUTUBE_CLIENT_SECRET') || '',
           refresh_token: connection.refresh_token,
           grant_type: 'refresh_token',
         }),
       });
       
       const refreshData = await refreshResponse.json();
+      console.log('Refresh response status:', refreshResponse.status);
+      console.log('Refresh response:', JSON.stringify(refreshData));
       
       if (refreshData.error) {
         throw new Error('Token refresh failed: ' + (refreshData.error_description || refreshData.error));
       }
       
       accessToken = refreshData.access_token;
+      console.log('New access token obtained');
       
       // Update token in database
       const supabase = createClient(
@@ -240,7 +252,7 @@ async function postToYouTube(video: any, connection: any) {
         Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
       );
       
-      await supabase
+      const { error: updateError } = await supabase
         .from('social_media_connections')
         .update({
           access_token: accessToken,
@@ -248,7 +260,13 @@ async function postToYouTube(video: any, connection: any) {
         })
         .eq('id', connection.id);
       
-      console.log('YouTube token refreshed successfully');
+      if (updateError) {
+        console.error('Failed to update token in database:', updateError);
+      } else {
+        console.log('YouTube token refreshed and saved successfully');
+      }
+    } else {
+      console.log('Token is still valid, no refresh needed');
     }
     
     console.log('Starting YouTube video upload...');
