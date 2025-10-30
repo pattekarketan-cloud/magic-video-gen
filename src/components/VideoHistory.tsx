@@ -170,11 +170,26 @@ export const VideoHistory = () => {
         description: "Your video is being posted to connected platforms...",
       });
 
-      const { data, error } = await supabase.functions.invoke('post-to-social', {
+      const response = await supabase.functions.invoke('post-to-social', {
         body: { videoId }
       });
 
-      if (error) throw error;
+      // Handle both error and data responses
+      const data = response.data;
+      const error = response.error;
+      
+      // If there's a FunctionsHttpError, check if response contains error details
+      if (error) {
+        // Try to extract error details from the response
+        if (data?.error) {
+          throw new Error(data.error);
+        } else if (data?.failedPlatforms) {
+          const failedList = data.failedPlatforms.map((f: any) => `${f.platform}: ${f.error}`).join('\n');
+          throw new Error(`Failed to post:\n${failedList}`);
+        } else {
+          throw error;
+        }
+      }
 
       // Check if posting was successful
       if (data?.platforms && data.platforms.length > 0) {
