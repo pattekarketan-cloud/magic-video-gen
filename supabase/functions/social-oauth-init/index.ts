@@ -24,7 +24,7 @@ serve(async (req) => {
     }
 
     let authUrl = '';
-    const state = `${userId}:${redirectUrl}`;
+    const state = `${userId}:${platform}:${redirectUrl}`;
     const encodedState = encodeURIComponent(state);
 
     switch (platform) {

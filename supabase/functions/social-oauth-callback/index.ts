@@ -18,7 +18,9 @@ serve(async (req) => {
     const error = url.searchParams.get('error');
 
     if (error) {
-      const redirectUrl = state?.split(':')[1] || '/';
+      // Extract redirect URL from state properly - format is userId:platform:redirectUrl
+      const parts = state?.split(':') ?? [];
+      const redirectUrl = parts.length >= 3 ? parts.slice(2).join(':') : '/';
       return new Response(null, {
         status: 302,
         headers: { 'Location': `${redirectUrl}?error=${error}` },
@@ -29,7 +31,15 @@ serve(async (req) => {
       return new Response('Missing code or state', { status: 400 });
     }
 
-    const [userId, redirectUrl] = state.split(':');
+    // Split state properly - format is userId:platform:redirectUrl
+    const parts = state.split(':');
+    if (parts.length < 3) {
+      return new Response('Invalid state format', { status: 400 });
+    }
+    
+    const userId = parts[0];
+    const platform = parts[1];
+    const redirectUrl = parts.slice(2).join(':'); // Rejoin in case redirectUrl has colons
     
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
@@ -38,7 +48,6 @@ serve(async (req) => {
 
     // Exchange code for tokens based on platform
     // This is simplified - you'll need to implement token exchange for each platform
-    const platform = url.searchParams.get('platform') || 'facebook';
     
     let accessToken = '';
     let refreshToken = '';
