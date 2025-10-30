@@ -41,6 +41,7 @@ serve(async (req) => {
     }
 
     const postedPlatforms = [];
+    const failedPlatforms: Array<{platform: string, error: string}> = [];
 
     // Post to each connected platform
     for (const connection of connections) {
@@ -61,17 +62,40 @@ serve(async (req) => {
         }
       } catch (error: any) {
         console.error(`Error posting to ${connection.platform}:`, error);
+        failedPlatforms.push({
+          platform: connection.platform,
+          error: error.message
+        });
       }
     }
 
-    // Update video record
-    await supabase
-      .from('video_generations')
-      .update({ posted_to_platforms: postedPlatforms })
-      .eq('id', videoId);
+    // Update video record only if at least one platform succeeded
+    if (postedPlatforms.length > 0) {
+      await supabase
+        .from('video_generations')
+        .update({ posted_to_platforms: postedPlatforms })
+        .eq('id', videoId);
+    }
 
+    // Return error if all platforms failed
+    if (postedPlatforms.length === 0) {
+      const errorDetails = failedPlatforms.map(f => `${f.platform}: ${f.error}`).join(', ');
+      return new Response(
+        JSON.stringify({ 
+          error: 'Failed to post to any platform. ' + errorDetails,
+          failedPlatforms 
+        }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Return partial success if some platforms failed
     return new Response(
-      JSON.stringify({ success: true, platforms: postedPlatforms }),
+      JSON.stringify({ 
+        success: true, 
+        platforms: postedPlatforms,
+        failedPlatforms: failedPlatforms.length > 0 ? failedPlatforms : undefined
+      }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error: any) {

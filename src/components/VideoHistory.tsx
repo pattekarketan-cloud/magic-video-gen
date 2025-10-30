@@ -176,18 +176,43 @@ export const VideoHistory = () => {
 
       if (error) throw error;
 
-      toast({
-        title: "Posted Successfully",
-        description: "Your video has been posted to your connected social media accounts",
-      });
+      // Check if posting was successful
+      if (data?.platforms && data.platforms.length > 0) {
+        const successMsg = `Posted to: ${data.platforms.join(', ')}`;
+        const warningMsg = data.failedPlatforms ? 
+          `\nFailed: ${data.failedPlatforms.map((f: any) => f.platform).join(', ')}` : '';
+        
+        toast({
+          title: data.failedPlatforms ? "Partially Posted" : "Posted Successfully",
+          description: successMsg + warningMsg,
+          variant: data.failedPlatforms ? "default" : "default",
+        });
+      } else if (data?.error) {
+        throw new Error(data.error);
+      }
 
       // Refresh the video list
       fetchVideos();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Post to social error:', error);
+      
+      // Show detailed error message
+      let errorMessage = "Failed to post video to social media";
+      if (error.message) {
+        if (error.message.includes('No Facebook pages found')) {
+          errorMessage = "Facebook: You need a Facebook Page to post videos. Connect a Page in your Facebook settings.";
+        } else if (error.message.includes('No Instagram business account')) {
+          errorMessage = "Instagram: You need to convert to a Business/Creator account and link it to a Facebook Page.";
+        } else if (error.message.includes('authentication credential')) {
+          errorMessage = "YouTube: Authentication failed. Please reconnect your YouTube account.";
+        } else {
+          errorMessage = error.message;
+        }
+      }
+      
       toast({
         title: "Post Failed",
-        description: "Failed to post video to social media",
+        description: errorMessage,
         variant: "destructive",
       });
     }
