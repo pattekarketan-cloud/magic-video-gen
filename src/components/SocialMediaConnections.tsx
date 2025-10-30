@@ -97,7 +97,14 @@ export const SocialMediaConnections = () => {
 
   return (
     <Card className="p-6">
-      <h2 className="text-2xl font-bold mb-6">Connect Social Media Accounts</h2>
+      <h2 className="text-2xl font-bold mb-4">Connect Social Media Accounts</h2>
+      
+      <div className="mb-4 p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
+        <p className="text-sm font-medium text-yellow-800 dark:text-yellow-200">
+          ⚠️ Important: Please read "Things To Do Before Social Media Connect" section below before clicking any Connect button. Those configurations are mandatory for connection to work!
+        </p>
+      </div>
+      
       <p className="text-muted-foreground mb-6">
         Connect your social media accounts to automatically post your generated videos.
       </p>
