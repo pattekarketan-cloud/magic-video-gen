@@ -41,3 +41,6 @@ verify_jwt = false
 
 [functions.post-to-social]
 verify_jwt = true
+
+[functions.generate-social-metadata]
+verify_jwt = true

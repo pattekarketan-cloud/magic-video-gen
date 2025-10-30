@@ -82,6 +82,70 @@ serve(async (req) => {
 
     console.log('Video generation record updated successfully');
 
+    // Check if this video should be posted immediately
+    const { data: videoRecord } = await supabaseClient
+      .from('video_generations')
+      .select('post_immediately, post_to_social, caption')
+      .eq('id', generationId)
+      .single();
+
+    if (videoRecord?.post_immediately && videoRecord?.post_to_social) {
+      console.log('Post immediately flag detected, generating metadata and posting...');
+      
+      try {
+        // Generate metadata using AI
+        const metadataResponse = await fetch(
+          `${Deno.env.get('SUPABASE_URL')}/functions/v1/generate-social-metadata`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`
+            },
+            body: JSON.stringify({ caption: videoRecord.caption })
+          }
+        );
+
+        if (metadataResponse.ok) {
+          const metadata = await metadataResponse.json();
+          console.log('Generated metadata:', metadata);
+
+          // Update video record with metadata
+          await supabaseClient
+            .from('video_generations')
+            .update({
+              title: metadata.title,
+              description: metadata.description,
+              tags: metadata.tags
+            })
+            .eq('id', generationId);
+
+          // Post to social media
+          await fetch(
+            `${Deno.env.get('SUPABASE_URL')}/functions/v1/post-to-social`,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`
+              },
+              body: JSON.stringify({
+                videoId: generationId,
+                title: metadata.title,
+                description: metadata.description,
+                tags: metadata.tags
+              })
+            }
+          );
+
+          console.log('Video posted to social media immediately');
+        }
+      } catch (postError) {
+        console.error('Error in immediate posting:', postError);
+        // Don't fail the entire request for posting errors
+      }
+    }
+
     // Notify the webhook proxy to release the webhook for this generation
     try {
       await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/video-webhook-cleanup`, {

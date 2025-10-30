@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { videoId } = await req.json();
+    const { videoId, title, description, tags } = await req.json();
 
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
@@ -28,6 +28,18 @@ serve(async (req) => {
 
     if (videoError || !video) {
       throw new Error('Video not found');
+    }
+
+    // If title/description/tags provided, update the video record
+    if (title || description || tags) {
+      await supabase
+        .from('video_generations')
+        .update({
+          title: title || null,
+          description: description || null,
+          tags: tags || null,
+        })
+        .eq('id', videoId);
     }
 
     // Get user's connected social accounts
@@ -48,15 +60,15 @@ serve(async (req) => {
       try {
         switch (connection.platform) {
           case 'facebook':
-            await postToFacebook(video, connection);
+            await postToFacebook(video, connection, title, description);
             postedPlatforms.push('facebook');
             break;
           case 'instagram':
-            await postToInstagram(video, connection);
+            await postToInstagram(video, connection, title, description);
             postedPlatforms.push('instagram');
             break;
           case 'youtube':
-            await postToYouTube(video, connection);
+            await postToYouTube(video, connection, title, description, tags);
             postedPlatforms.push('youtube');
             break;
         }
@@ -107,7 +119,7 @@ serve(async (req) => {
   }
 });
 
-async function postToFacebook(video: any, connection: any) {
+async function postToFacebook(video: any, connection: any, title?: string, description?: string) {
   // Get Facebook Page token
   const pageTokenResponse = await fetch(
     `https://graph.facebook.com/v18.0/me/accounts?access_token=${connection.access_token}`
@@ -129,7 +141,7 @@ async function postToFacebook(video: any, connection: any) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         file_url: video.video_url,
-        description: video.caption,
+        description: description || video.caption,
         access_token: pageAccessToken,
       }),
     }
@@ -141,7 +153,7 @@ async function postToFacebook(video: any, connection: any) {
   }
 }
 
-async function postToInstagram(video: any, connection: any) {
+async function postToInstagram(video: any, connection: any, title?: string, description?: string) {
   // Get Instagram Business Account ID
   const accountResponse = await fetch(
     `https://graph.facebook.com/v18.0/me/accounts?access_token=${connection.access_token}`
@@ -173,7 +185,7 @@ async function postToInstagram(video: any, connection: any) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         video_url: video.video_url,
-        caption: video.caption,
+        caption: description || video.caption,
         media_type: 'REELS',
         access_token: connection.access_token,
       }),
@@ -204,7 +216,7 @@ async function postToInstagram(video: any, connection: any) {
   }
 }
 
-async function postToYouTube(video: any, connection: any) {
+async function postToYouTube(video: any, connection: any, title?: string, description?: string, tags?: string[]) {
   try {
     console.log('YouTube upload starting - checking token...');
     console.log('Connection object keys:', Object.keys(connection));
@@ -291,13 +303,20 @@ async function postToYouTube(video: any, connection: any) {
     
     console.log(`Video downloaded, size: ${videoBuffer.byteLength} bytes`);
 
-    // Step 2: Initiate resumable upload
+    // Step 2: Initiate resumable upload with title, description, and tags
+    const snippet: any = {
+      title: title || video.caption?.substring(0, 100) || 'Video Upload',
+      description: description || video.caption || '',
+      categoryId: '22', // People & Blogs
+    };
+
+    // Add tags if provided
+    if (tags && tags.length > 0) {
+      snippet.tags = tags;
+    }
+
     const metadata = {
-      snippet: {
-        title: video.caption.substring(0, 100) || 'Video Upload',
-        description: video.caption || '',
-        categoryId: '22', // People & Blogs
-      },
+      snippet,
       status: {
         privacyStatus: 'public',
       },

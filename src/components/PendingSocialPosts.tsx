@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
+import { SocialPostDialog } from "./SocialPostDialog";
 
 interface PendingVideo {
   id: string;
@@ -14,7 +15,8 @@ interface PendingVideo {
 export const PendingSocialPosts = () => {
   const [pendingVideos, setPendingVideos] = useState<PendingVideo[]>([]);
   const [loading, setLoading] = useState(true);
-  const [posting, setPosting] = useState<string | null>(null);
+  const [selectedVideo, setSelectedVideo] = useState<PendingVideo | null>(null);
+  const [showDialog, setShowDialog] = useState(false);
 
   useEffect(() => {
     fetchPendingVideos();
@@ -42,11 +44,22 @@ export const PendingSocialPosts = () => {
     }
   };
 
-  const handlePost = async (videoId: string) => {
-    setPosting(videoId);
+  const handlePostClick = (video: PendingVideo) => {
+    setSelectedVideo(video);
+    setShowDialog(true);
+  };
+
+  const handlePost = async (data: { title: string; description: string; tags: string[] }) => {
+    if (!selectedVideo) return;
+
     try {
-      const { data, error } = await supabase.functions.invoke("post-to-social", {
-        body: { videoId },
+      const { error } = await supabase.functions.invoke("post-to-social", {
+        body: { 
+          videoId: selectedVideo.id,
+          title: data.title,
+          description: data.description,
+          tags: data.tags,
+        },
       });
 
       if (error) throw error;
@@ -55,9 +68,7 @@ export const PendingSocialPosts = () => {
       fetchPendingVideos();
     } catch (error: any) {
       console.error("Error posting to social:", error);
-      toast.error("Failed to post video");
-    } finally {
-      setPosting(null);
+      toast.error(error.message || "Failed to post video");
     }
   };
 
@@ -93,46 +104,53 @@ export const PendingSocialPosts = () => {
   }
 
   return (
-    <Card className="p-6">
-      <h2 className="text-2xl font-bold mb-6">Pending Social Media Posts</h2>
+    <>
+      <Card className="p-6">
+        <h2 className="text-2xl font-bold mb-6">Pending Social Media Posts</h2>
 
-      <div className="space-y-4">
-        {pendingVideos.map((video) => (
-          <div
-            key={video.id}
-            className="border rounded-lg p-4 flex items-start gap-4"
-          >
-            <video
-              src={video.video_url}
-              className="w-32 h-32 object-cover rounded"
-              controls
-            />
-            <div className="flex-1">
-              <p className="font-semibold mb-2">Most recent video</p>
-              <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
-                {video.caption}
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  onClick={() => handlePost(video.id)}
-                  disabled={posting === video.id}
-                >
-                  {posting === video.id ? "Posting..." : "Yes, Post Now"}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => handleSkip(video.id)}
-                  disabled={posting === video.id}
-                >
-                  No, Skip
-                </Button>
+        <div className="space-y-4">
+          {pendingVideos.map((video) => (
+            <div
+              key={video.id}
+              className="border rounded-lg p-4 flex items-start gap-4"
+            >
+              <video
+                src={video.video_url}
+                className="w-32 h-32 object-cover rounded"
+                controls
+              />
+              <div className="flex-1">
+                <p className="font-semibold mb-2">Most recent video</p>
+                <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
+                  {video.caption}
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    onClick={() => handlePostClick(video)}
+                  >
+                    Post to Social
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleSkip(video.id)}
+                  >
+                    Skip
+                  </Button>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
-    </Card>
+          ))}
+        </div>
+      </Card>
+
+      <SocialPostDialog
+        open={showDialog}
+        onOpenChange={setShowDialog}
+        onPost={handlePost}
+        defaultCaption={selectedVideo?.caption}
+      />
+    </>
   );
 };

@@ -138,6 +138,64 @@ serve(async (req) => {
           video_url: videoUrl
         })
         .eq('id', generation.id);
+
+      // Check if this video should be posted immediately
+      if (generation.post_immediately && generation.post_to_social) {
+        console.log('Post immediately flag detected, generating metadata and posting...');
+        
+        try {
+          // Generate metadata using AI
+          const metadataResponse = await fetch(
+            `${Deno.env.get('SUPABASE_URL')}/functions/v1/generate-social-metadata`,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`
+              },
+              body: JSON.stringify({ caption: generation.caption })
+            }
+          );
+
+          if (metadataResponse.ok) {
+            const metadata = await metadataResponse.json();
+            console.log('Generated metadata:', metadata);
+
+            // Update video record with metadata
+            await supabaseClient
+              .from('video_generations')
+              .update({
+                title: metadata.title,
+                description: metadata.description,
+                tags: metadata.tags
+              })
+              .eq('id', generation.id);
+
+            // Post to social media
+            await fetch(
+              `${Deno.env.get('SUPABASE_URL')}/functions/v1/post-to-social`,
+              {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`
+                },
+                body: JSON.stringify({
+                  videoId: generation.id,
+                  title: metadata.title,
+                  description: metadata.description,
+                  tags: metadata.tags
+                })
+              }
+            );
+
+            console.log('Video posted to social media immediately');
+          }
+        } catch (postError) {
+          console.error('Error in immediate posting:', postError);
+          // Don't fail the entire request for posting errors
+        }
+      }
     }
 
     return new Response(

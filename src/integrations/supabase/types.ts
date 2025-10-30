@@ -237,6 +237,7 @@ export type Database = {
         Row: {
           caption: string
           created_at: string
+          description: string | null
           generated_image_url: string | null
           id: string
           image_url: string
@@ -246,6 +247,8 @@ export type Database = {
           posted_to_platforms: Json | null
           razorpay_payment_id: string | null
           status: string
+          tags: string[] | null
+          title: string | null
           updated_at: string
           user_id: string
           video_url: string | null
@@ -254,6 +257,7 @@ export type Database = {
         Insert: {
           caption: string
           created_at?: string
+          description?: string | null
           generated_image_url?: string | null
           id?: string
           image_url: string
@@ -263,6 +267,8 @@ export type Database = {
           posted_to_platforms?: Json | null
           razorpay_payment_id?: string | null
           status?: string
+          tags?: string[] | null
+          title?: string | null
           updated_at?: string
           user_id: string
           video_url?: string | null
@@ -271,6 +277,7 @@ export type Database = {
         Update: {
           caption?: string
           created_at?: string
+          description?: string | null
           generated_image_url?: string | null
           id?: string
           image_url?: string
@@ -280,6 +287,8 @@ export type Database = {
           posted_to_platforms?: Json | null
           razorpay_payment_id?: string | null
           status?: string
+          tags?: string[] | null
+          title?: string | null
           updated_at?: string
           user_id?: string
           video_url?: string | null
