@@ -205,30 +205,64 @@ async function postToInstagram(video: any, connection: any) {
 }
 
 async function postToYouTube(video: any, connection: any) {
-  const response = await fetch(
-    'https://www.googleapis.com/upload/youtube/v3/videos?part=snippet,status',
+  // Step 1: Download the video file
+  const videoResponse = await fetch(video.video_url);
+  if (!videoResponse.ok) {
+    throw new Error('Failed to download video');
+  }
+  const videoBlob = await videoResponse.blob();
+  const videoBuffer = await videoBlob.arrayBuffer();
+
+  // Step 2: Initiate resumable upload
+  const metadata = {
+    snippet: {
+      title: video.caption.substring(0, 100),
+      description: video.caption,
+      categoryId: '22', // People & Blogs
+    },
+    status: {
+      privacyStatus: 'public',
+    },
+  };
+
+  const initResponse = await fetch(
+    'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',
     {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${connection.access_token}`,
         'Content-Type': 'application/json',
+        'X-Upload-Content-Length': videoBuffer.byteLength.toString(),
+        'X-Upload-Content-Type': 'video/mp4',
       },
-      body: JSON.stringify({
-        snippet: {
-          title: video.caption.substring(0, 100),
-          description: video.caption,
-          categoryId: '22', // People & Blogs
-        },
-        status: {
-          privacyStatus: 'public',
-        },
-        videoUrl: video.video_url,
-      }),
+      body: JSON.stringify(metadata),
     }
   );
 
-  const result = await response.json();
-  if (result.error) {
-    throw new Error(result.error.message);
+  if (!initResponse.ok) {
+    const errorData = await initResponse.json();
+    throw new Error(errorData.error?.message || 'Failed to initiate YouTube upload');
   }
+
+  const uploadUrl = initResponse.headers.get('Location');
+  if (!uploadUrl) {
+    throw new Error('No upload URL received from YouTube');
+  }
+
+  // Step 3: Upload the video file
+  const uploadResponse = await fetch(uploadUrl, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'video/mp4',
+    },
+    body: videoBuffer,
+  });
+
+  if (!uploadResponse.ok) {
+    const errorData = await uploadResponse.json();
+    throw new Error(errorData.error?.message || 'Failed to upload video to YouTube');
+  }
+
+  const result = await uploadResponse.json();
+  console.log('YouTube upload successful:', result);
 }
