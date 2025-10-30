@@ -53,7 +53,7 @@ export const PendingSocialPosts = () => {
     if (!selectedVideo) return;
 
     try {
-      const { error } = await supabase.functions.invoke("post-to-social", {
+      const { data: result, error } = await supabase.functions.invoke("post-to-social", {
         body: { 
           videoId: selectedVideo.id,
           title: data.title,
@@ -64,7 +64,21 @@ export const PendingSocialPosts = () => {
 
       if (error) throw error;
 
-      toast.success("Video posted to social media!");
+      // Show detailed success message
+      if (result?.platforms && result.platforms.length > 0) {
+        const platformNames = result.platforms.join(', ');
+        if (result.failedPlatforms && result.failedPlatforms.length > 0) {
+          const failedNames = result.failedPlatforms.map((f: any) => f.platform).join(', ');
+          toast.success(`Posted to ${platformNames}`, {
+            description: `Failed to post to: ${failedNames}`
+          });
+        } else {
+          toast.success(`Successfully posted to ${platformNames}!`);
+        }
+      } else {
+        toast.success("Video posted to social media!");
+      }
+      
       fetchPendingVideos();
     } catch (error: any) {
       console.error("Error posting to social:", error);
