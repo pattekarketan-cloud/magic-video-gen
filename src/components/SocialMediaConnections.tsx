@@ -147,6 +147,48 @@ export const SocialMediaConnections = () => {
       </div>
 
       <div className="mt-6 p-4 bg-muted rounded-lg">
+        <h3 className="font-semibold mb-2">Things To Do Before Social Media Connect:</h3>
+        <div className="text-sm text-muted-foreground space-y-3">
+          <div>
+            <p className="font-medium mb-1">Google Cloud Console (for YouTube):</p>
+            <ol className="list-decimal list-inside space-y-1 ml-2">
+              <li>Go to Google Cloud Console</li>
+              <li>Select your project</li>
+              <li>Go to APIs & Services → Credentials</li>
+              <li>Edit your OAuth 2.0 Client ID</li>
+              <li>Add in "Authorized redirect URIs":<br />
+                <code className="text-xs bg-background px-2 py-1 rounded">
+                  https://tfotndzuhrdwpgwtspma.supabase.co/functions/v1/social-oauth-callback
+                </code>
+              </li>
+            </ol>
+          </div>
+          
+          <div>
+            <p className="font-medium mb-1">Facebook Developer Console (for Facebook/Instagram):</p>
+            <ol className="list-decimal list-inside space-y-1 ml-2">
+              <li>Go to Facebook Developers</li>
+              <li>Select your app</li>
+              <li>Go to Settings → Basic</li>
+              <li>Add in "App Domains":<br />
+                <code className="text-xs bg-background px-2 py-1 rounded">
+                  tfotndzuhrdwpgwtspma.supabase.co
+                </code>
+              </li>
+              <li>Go to Facebook Login → Settings</li>
+              <li>Add in "Valid OAuth Redirect URIs":<br />
+                <code className="text-xs bg-background px-2 py-1 rounded">
+                  https://tfotndzuhrdwpgwtspma.supabase.co/functions/v1/social-oauth-callback
+                </code>
+              </li>
+            </ol>
+          </div>
+          
+          <p className="text-xs italic">After these changes, social media connection will work properly.</p>
+        </div>
+      </div>
+
+      <div className="mt-6 p-4 bg-muted rounded-lg">
         <h3 className="font-semibold mb-2">Important Notes:</h3>
         <ul className="text-sm text-muted-foreground space-y-1 list-disc list-inside">
           <li>Facebook: Connect your Facebook Page (not personal profile)</li>
