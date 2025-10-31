@@ -101,6 +101,10 @@ serve(async (req) => {
       // Direct text-to-video generation
       console.log('📝 Starting text-to-video generation');
       
+      // Determine n_frames based on duration
+      const nFrames = duration === '15sec' ? '15' : '10';
+      console.log('🎞️ n_frames:', nFrames);
+      
       const response = await fetch(`${KIE_API_BASE}/createTask`, {
         method: 'POST',
         headers: {
@@ -112,7 +116,8 @@ serve(async (req) => {
           callBackUrl,
           input: {
             prompt,
-            aspect_ratio: kieAspectRatio
+            aspect_ratio: kieAspectRatio,
+            n_frames: nFrames
           }
         })
       });
@@ -149,41 +154,14 @@ serve(async (req) => {
       
       // Extract bucket and path from imageUrl
       console.log('📥 Processing image from Supabase storage:', imageUrl);
-      
-      // Parse the URL to get bucket and file path
-      let bucket: string;
-      let filePath: string;
-      
-      try {
-        const url = new URL(imageUrl);
-        const pathMatch = url.pathname.match(/\/storage\/v1\/object\/public\/([^\/]+)\/(.+)/);
-        
-        if (!pathMatch) {
-          throw new Error('Invalid Supabase storage URL format');
-        }
-        
-        bucket = pathMatch[1];
-        filePath = pathMatch[2];
-        
-        console.log('🪣 Bucket:', bucket, 'Path:', filePath);
-      } catch (error) {
-        console.error('❌ Failed to parse image URL:', error);
-        throw new Error(`Invalid image URL: ${error.message}`);
-      }
-      
-      // Create a signed URL that Kie.ai can access (valid for 1 hour)
-      const { data: signedUrlData, error: signedUrlError } = await supabaseClient
-        .storage
-        .from(bucket)
-        .createSignedUrl(filePath, 3600); // 1 hour expiry
-      
-      if (signedUrlError || !signedUrlData) {
-        console.error('❌ Failed to create signed URL:', signedUrlError);
-        throw new Error(`Failed to create signed URL: ${signedUrlError?.message || 'Unknown error'}`);
-      }
+...
       
       const publicImageUrl = signedUrlData.signedUrl;
       console.log('✅ Created signed URL for image access');
+      
+      // Determine n_frames based on duration
+      const nFrames = duration === '15sec' ? '15' : '10';
+      console.log('🎞️ n_frames:', nFrames);
       
       const response = await fetch(`${KIE_API_BASE}/createTask`, {
         method: 'POST',
@@ -197,7 +175,8 @@ serve(async (req) => {
           input: {
             prompt,
             image_urls: [publicImageUrl],
-            aspect_ratio: kieAspectRatio
+            aspect_ratio: kieAspectRatio,
+            n_frames: nFrames
           }
         })
       });
