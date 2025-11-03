@@ -52,8 +52,8 @@ serve(async (req) => {
     const callBackUrl = `https://tfotndzuhrdwpgwtspma.supabase.co/functions/v1/kie-ai-callback`;
 
     if (is25secStoryboard) {
-      // 25-second storyboard with sora-2-pro-storyboard model
-      console.log('📝 Starting 25sec storyboard generation with 5 prompts');
+      // 25-second storyboard with sora-2-pro-storyboard model (works for text-to-video)
+      console.log('📝 Starting 25sec storyboard generation with 5 prompts for', mode);
       
       const response = await fetch(`${KIE_API_BASE}/createTask`, {
         method: 'POST',
@@ -66,7 +66,7 @@ serve(async (req) => {
           callBackUrl,
           input: {
             prompts: prompts, // Array of 5 prompts
-            aspect_ratio: "portrait" // Default for storyboard
+            aspect_ratio: kieAspectRatio // Use selected aspect ratio instead of hardcoded portrait
           }
         })
       });

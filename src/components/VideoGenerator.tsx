@@ -612,9 +612,10 @@ export const VideoGenerator: React.FC = () => {
         duration: videoDuration
       };
 
-      // For 25sec, send all 5 prompts
+      // For 25sec, send all 5 prompts (works for both text-to-video and image-to-video)
       if (videoDuration === '25sec') {
         requestBody.prompts = captions;
+        requestBody.aspectRatio = aspectRatio; // Send aspect ratio for 25sec as well
       } else {
         requestBody.prompt = caption;
         requestBody.aspectRatio = aspectRatio;
