@@ -54,10 +54,22 @@ serve(async (req) => {
     if (is25secStoryboard) {
       // 25-second storyboard with sora-2-pro-storyboard model (works for text-to-video)
       console.log('📝 Starting 25sec storyboard generation with 5 prompts for', mode);
+      console.log('📋 Prompts received:', prompts);
+      
+      // Validate prompts array
+      if (!prompts || !Array.isArray(prompts) || prompts.length !== 5) {
+        throw new Error(`Invalid prompts array. Expected array of 5 prompts, got: ${JSON.stringify(prompts)}`);
+      }
+      
+      // Ensure all prompts are non-empty strings
+      const validPrompts = prompts.every((p: any) => typeof p === 'string' && p.trim().length > 0);
+      if (!validPrompts) {
+        throw new Error(`All 5 prompts must be non-empty strings. Received: ${JSON.stringify(prompts)}`);
+      }
       
       // Build the input payload based on mode
       const inputPayload: any = {
-        prompts: prompts, // Array of 5 prompts
+        prompts: prompts.map((p: string) => p.trim()), // Ensure trimmed prompts
         aspect_ratio: kieAspectRatio
       };
 
@@ -90,17 +102,21 @@ serve(async (req) => {
         console.log('✅ Added image URL to storyboard payload');
       }
       
+      const requestPayload = {
+        model: "sora-2-pro-storyboard",
+        callBackUrl,
+        input: inputPayload
+      };
+      
+      console.log('📤 Sending to Kie AI:', JSON.stringify(requestPayload, null, 2));
+      
       const response = await fetch(`${KIE_API_BASE}/createTask`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${KIE_API_KEY}`
         },
-        body: JSON.stringify({
-          model: "sora-2-pro-storyboard",
-          callBackUrl,
-          input: inputPayload
-        })
+        body: JSON.stringify(requestPayload)
       });
 
       const result = await response.json();
