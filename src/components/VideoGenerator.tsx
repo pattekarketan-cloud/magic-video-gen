@@ -902,28 +902,6 @@ export const VideoGenerator: React.FC = () => {
                     <p className="text-sm text-muted-foreground mt-1">Extended</p>
                   </div>
                 </button>
-
-                <button
-                  type="button"
-                  onClick={() => setVideoDuration('25sec')}
-                  className={`relative p-4 rounded-xl border-2 transition-all ${
-                    videoDuration === '25sec'
-                      ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
-                      : 'border-border hover:border-primary/50 bg-card'
-                  }`}
-                >
-                  <div className="absolute top-2 right-2 text-lg">
-                    🎬
-                  </div>
-                  <div className="text-center">
-                    <div className="flex items-center justify-center gap-1 mb-1">
-                      <Clock className="h-5 w-5 text-primary" />
-                      <span className="font-semibold">25 Seconds</span>
-                    </div>
-                    <p className="text-sm text-muted-foreground">₹150</p>
-                    <p className="text-sm text-muted-foreground mt-1">Storyboard</p>
-                  </div>
-                </button>
               </>
             )}
           </div>
