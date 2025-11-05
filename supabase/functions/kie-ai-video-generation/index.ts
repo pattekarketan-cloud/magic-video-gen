@@ -68,9 +68,11 @@ serve(async (req) => {
       }
       
       // Build the input payload based on mode
+      // For 25sec storyboard, we use n_frames = "25" (25 seconds)
       const inputPayload: any = {
         prompts: prompts.map((p: string) => p.trim()), // Ensure trimmed prompts
-        aspect_ratio: kieAspectRatio
+        aspect_ratio: kieAspectRatio,
+        n_frames: "25" // Required for sora-2-pro-storyboard model
       };
 
       // For image-to-video mode with storyboard, we need to provide the image
