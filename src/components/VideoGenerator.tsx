@@ -1136,7 +1136,7 @@ export const VideoGenerator: React.FC = () => {
             disabled={!user || (mode === 'image' && !selectedImage) || 
               (videoDuration === '25sec' ? !captions.every(c => c.trim()) : !caption.trim()) || 
               !videoDuration ||
-              userCredits < (videoDuration === '1min' ? 150 : videoDuration === '25sec' ? 150 : videoDuration === '10sec' ? 30 : 100) || 
+              userCredits < (videoDuration === '1min' ? 150 : videoDuration === '25sec' ? 150 : videoDuration === '15sec' && aspectRatio === '16:9' ? 50 : videoDuration === '10sec' ? 30 : 100) || 
               isGenerating}
             size="lg"
             className="px-12 py-6 text-lg font-semibold"
@@ -1147,7 +1147,7 @@ export const VideoGenerator: React.FC = () => {
                 Generating Video...
               </>
             ) : (
-              <>Generate Video {videoDuration ? `(₹${videoDuration === '1min' ? '150' : videoDuration === '25sec' ? '150' : videoDuration === '10sec' ? '30' : '100'})` : ''}</>
+              <>Generate Video {videoDuration ? `(₹${videoDuration === '1min' ? '150' : videoDuration === '25sec' ? '150' : videoDuration === '15sec' && aspectRatio === '16:9' ? '50' : videoDuration === '10sec' ? '30' : '100'})` : ''}</>
             )}
           </Button>
         </div>
