@@ -653,11 +653,17 @@ export const VideoGenerator: React.FC = () => {
         requestBody.aspectRatio = aspectRatio;
       }
 
-      const { error: kieError } = await supabase.functions.invoke('kie-ai-video-generation', {
+      console.log('Calling kie-ai-video-generation with body:', requestBody);
+      const { data: kieData, error: kieError } = await supabase.functions.invoke('kie-ai-video-generation', {
         body: requestBody
       });
 
-      if (kieError) throw kieError;
+      console.log('Kie AI response:', { data: kieData, error: kieError });
+
+      if (kieError) {
+        console.error('Kie AI edge function error:', kieError);
+        throw kieError;
+      }
 
       toast({
         title: "Video Generation Started",
