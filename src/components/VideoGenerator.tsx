@@ -265,22 +265,54 @@ export const VideoGenerator: React.FC = () => {
 
     // Validate inputs based on mode
     if (mode === 'image') {
-      if (!selectedImage || !caption.trim()) {
+      if (!selectedImage) {
         toast({
           title: "Missing Information",
-          description: "Please upload an image and enter a caption",
+          description: "Please upload an image",
           variant: "destructive",
         });
         return;
       }
+      // For 25sec image-to-video, check captions array; otherwise check caption
+      if (videoDuration === '25sec') {
+        if (!captions.every(c => c.trim())) {
+          toast({
+            title: "All Captions Required",
+            description: "Please fill in all 5 caption fields for the 25-second storyboard video.",
+            variant: "destructive",
+          });
+          return;
+        }
+      } else {
+        if (!caption.trim()) {
+          toast({
+            title: "Missing Information",
+            description: "Please enter a caption",
+            variant: "destructive",
+          });
+          return;
+        }
+      }
     } else {
-      if (!caption.trim()) {
-        toast({
-          title: "Missing Information",
-          description: "Please enter a caption",
-          variant: "destructive",
-        });
-        return;
+      // For text-to-video mode
+      if (videoDuration === '25sec') {
+        if (!captions.every(c => c.trim())) {
+          toast({
+            title: "All Captions Required",
+            description: "Please fill in all 5 caption fields for the 25-second storyboard video.",
+            variant: "destructive",
+          });
+          return;
+        }
+      } else {
+        if (!caption.trim()) {
+          toast({
+            title: "Missing Information",
+            description: "Please enter a caption",
+            variant: "destructive",
+          });
+          return;
+        }
       }
     }
 
