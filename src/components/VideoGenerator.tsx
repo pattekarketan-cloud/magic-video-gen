@@ -864,12 +864,34 @@ export const VideoGenerator: React.FC = () => {
                     <p className="text-sm text-muted-foreground mt-1">Extended</p>
                   </div>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => setVideoDuration('25sec')}
+                  className={`relative p-4 rounded-xl border-2 transition-all ${
+                    videoDuration === '25sec'
+                      ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
+                      : 'border-border hover:border-primary/50 bg-card'
+                  }`}
+                >
+                  <div className="absolute top-2 right-2 text-lg">
+                    🎬
+                  </div>
+                  <div className="text-center">
+                    <div className="flex items-center justify-center gap-1 mb-1">
+                      <Clock className="h-5 w-5 text-primary" />
+                      <span className="font-semibold">25 Seconds</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground">₹150</p>
+                    <p className="text-sm text-muted-foreground mt-1">Storyboard</p>
+                  </div>
+                </button>
               </>
             )}
           </div>
 
-          {/* Aspect Ratio Selection for 10sec and 15sec videos */}
-          {(videoDuration === '10sec' || videoDuration === '15sec') && (
+          {/* Aspect Ratio Selection for 10sec, 15sec, and 25sec videos */}
+          {(videoDuration === '10sec' || videoDuration === '15sec' || videoDuration === '25sec') && (
             <div className="mt-4 flex items-center justify-center gap-2">
               <span className="text-sm font-medium">Aspect Ratio:</span>
               <Button
