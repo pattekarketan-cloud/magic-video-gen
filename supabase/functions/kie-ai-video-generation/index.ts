@@ -55,6 +55,41 @@ serve(async (req) => {
       // 25-second storyboard with sora-2-pro-storyboard model (works for text-to-video)
       console.log('📝 Starting 25sec storyboard generation with 5 prompts for', mode);
       
+      // Build the input payload based on mode
+      const inputPayload: any = {
+        prompts: prompts, // Array of 5 prompts
+        aspect_ratio: kieAspectRatio
+      };
+
+      // For image-to-video mode with storyboard, we need to provide the image
+      if (mode === 'image-to-video' && imageUrl) {
+        console.log('🖼️ Processing image-to-video storyboard with image:', imageUrl);
+        
+        // Extract bucket and path from imageUrl
+        const url = new URL(imageUrl);
+        const pathMatch = url.pathname.match(/\/storage\/v1\/object\/public\/([^\/]+)\/(.+)/);
+        
+        if (!pathMatch) {
+          throw new Error('Invalid Supabase storage URL format');
+        }
+        
+        const bucket = pathMatch[1];
+        const filePath = pathMatch[2];
+        
+        // Create a signed URL
+        const { data: signedUrlData, error: signedUrlError } = await supabaseClient
+          .storage
+          .from(bucket)
+          .createSignedUrl(filePath, 3600);
+        
+        if (signedUrlError || !signedUrlData) {
+          throw new Error(`Failed to create signed URL: ${signedUrlError?.message || 'Unknown error'}`);
+        }
+        
+        inputPayload.image_urls = [signedUrlData.signedUrl];
+        console.log('✅ Added image URL to storyboard payload');
+      }
+      
       const response = await fetch(`${KIE_API_BASE}/createTask`, {
         method: 'POST',
         headers: {
@@ -64,10 +99,7 @@ serve(async (req) => {
         body: JSON.stringify({
           model: "sora-2-pro-storyboard",
           callBackUrl,
-          input: {
-            prompts: prompts, // Array of 5 prompts
-            aspect_ratio: kieAspectRatio // Use selected aspect ratio instead of hardcoded portrait
-          }
+          input: inputPayload
         })
       });
 
