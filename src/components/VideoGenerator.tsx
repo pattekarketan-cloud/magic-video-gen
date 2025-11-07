@@ -1055,17 +1055,17 @@ export const VideoGenerator: React.FC = () => {
                 
                 <TabsContent value="caption" className="space-y-4">
                   <div className="space-y-2">
-                    <Textarea
-                      value={caption}
-                      onChange={(e) => setCaption(e.target.value)}
-                      placeholder="Describe what you want to see in your video. Be creative and specific!"
-                      className="min-h-[120px] resize-none"
-                      maxLength={mode === 'image' ? 500 : 1000}
-                    />
-                    <div className="flex justify-between items-center text-xs text-muted-foreground">
-                      <span>Tip: Be descriptive for better results</span>
-                      <span>{caption.length}/{mode === 'image' ? 500 : 1000}</span>
-                    </div>
+                  <Textarea
+                    value={caption}
+                    onChange={(e) => setCaption(e.target.value)}
+                    placeholder="Describe what you want to see in your video. Be creative and specific!"
+                    className="min-h-[120px] resize-none"
+                    maxLength={1000}
+                  />
+                  <div className="flex justify-between items-center text-xs text-muted-foreground">
+                    <span>Tip: Be descriptive for better results</span>
+                    <span>{caption.length}/1000</span>
+                  </div>
                   </div>
 
                   <div className="p-4 bg-muted/50 rounded-lg">
@@ -1114,11 +1114,11 @@ export const VideoGenerator: React.FC = () => {
                     onChange={(e) => setCaption(e.target.value)}
                     placeholder="Describe what you want to see in your video. Be creative and specific!"
                     className="min-h-[120px] resize-none"
-                    maxLength={mode === 'image' ? 500 : 1000}
+                    maxLength={1000}
                   />
                   <div className="flex justify-between items-center text-xs text-muted-foreground">
                     <span>Tip: Be descriptive for better results</span>
-                    <span>{caption.length}/{mode === 'image' ? 500 : 1000}</span>
+                    <span>{caption.length}/1000</span>
                   </div>
                 </div>
 
