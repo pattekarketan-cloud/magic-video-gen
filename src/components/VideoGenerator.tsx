@@ -776,13 +776,14 @@ export const VideoGenerator: React.FC = () => {
 
         {/* Video Duration Selection - Moved to top */}
         <div className="mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-foreground">Video Duration</h3>
-            <div className="flex gap-2">
+          <div className="mb-4">
+            <h3 className="text-lg font-semibold text-foreground mb-4">Video Duration</h3>
+            <div className="flex flex-col md:flex-row gap-3">
               <Button
                 type="button"
                 variant={mode === 'text' ? 'default' : 'outline'}
                 size="sm"
+                className="w-full md:w-auto"
                 onClick={() => {
                   setMode('text');
                   setVideoDuration('10sec');
@@ -795,6 +796,7 @@ export const VideoGenerator: React.FC = () => {
                 type="button"
                 variant={mode === 'image' ? 'default' : 'outline'}
                 size="sm"
+                className="w-full md:w-auto"
                 onClick={() => {
                   setMode('image');
                   if (videoDuration === '10sec') {
@@ -808,6 +810,7 @@ export const VideoGenerator: React.FC = () => {
                 type="button"
                 variant={mode === 'cgi-ads' ? 'default' : 'outline'}
                 size="sm"
+                className="w-full md:w-auto"
                 onClick={() => {
                   setMode('cgi-ads');
                   setVideoDuration('10sec');
