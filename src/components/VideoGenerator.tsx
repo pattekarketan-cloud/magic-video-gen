@@ -33,6 +33,7 @@ export const VideoGenerator: React.FC = () => {
   const [currentGenerationId, setCurrentGenerationId] = useState<string | null>(null);
   const [videoDuration, setVideoDuration] = useState<VideoDuration>(null);
   const [mode, setMode] = useState<'text' | 'image' | 'cgi-ads'>('text');
+  const [selectedCgiTemplate, setSelectedCgiTemplate] = useState<'template1' | 'template2'>('template1');
   const [aspectRatio, setAspectRatio] = useState<'9:16' | '16:9'>('9:16');
   const [socialPostingOption, setSocialPostingOption] = useState<'immediate' | 'dashboard' | 'none'>('none');
   const [hasConnectedAccounts, setHasConnectedAccounts] = useState(false);
@@ -645,9 +646,13 @@ export const VideoGenerator: React.FC = () => {
         duration: videoDuration
       };
 
-      // For CGI Ads, use predefined caption
+      // For CGI Ads, use predefined caption based on selected template
       if (mode === 'cgi-ads') {
-        requestBody.prompt = "Generate a cinematic CGI commercial video featuring the uploaded product image as the hero object. The product should float gently in mid-air inside a dark luxury studio environment with premium golden lighting and reflective floor surface. Start with a slow close-up reveal — camera smoothly dollying toward the product while soft light streaks move across the frame. Around 3 seconds, introduce a burst of elegant motion — shimmering liquid splash or mist particles swirling dynamically around the product in slow motion, reacting to light. Maintain realistic physics and glossy reflections. Continue with macro close-ups showing highlights and surface details, enhanced by cinematic depth of field and subtle lens flares. End with a hero reveal shot — camera orbiting 360° around the product, light sweeping dramatically before fading out to black. Background: deep black-to-charcoal gradient with soft volumetric glow and gold specular accents. Lighting: three-point setup — key light warm golden hue, rim light cool white, subtle bounce for contour. Visual tone: hyper-realistic CGI, ultra-smooth motion, premium commercial aesthetic. No text, no watermark, no human models — only the product showcased in 3D animated CGI environment. Style: modern luxury brand (similar to Dior, Chanel, or Gucci fragrance commercials).";
+        if (selectedCgiTemplate === 'template1') {
+          requestBody.prompt = "Generate a cinematic CGI commercial video featuring the uploaded product image as the hero object. The product should float gently in mid-air inside a dark luxury studio environment with premium golden lighting and reflective floor surface. Start with a slow close-up reveal — camera smoothly dollying toward the product while soft light streaks move across the frame. Around 3 seconds, introduce a burst of elegant motion — shimmering liquid splash or mist particles swirling dynamically around the product in slow motion, reacting to light. Maintain realistic physics and glossy reflections. Continue with macro close-ups showing highlights and surface details, enhanced by cinematic depth of field and subtle lens flares. End with a hero reveal shot — camera orbiting 360° around the product, light sweeping dramatically before fading out to black. Background: deep black-to-charcoal gradient with soft volumetric glow and gold specular accents. Lighting: three-point setup — key light warm golden hue, rim light cool white, subtle bounce for contour. Visual tone: hyper-realistic CGI, ultra-smooth motion, premium commercial aesthetic. No text, no watermark, no human models — only the product showcased in 3D animated CGI environment. Style: modern luxury brand (similar to Dior, Chanel, or Gucci fragrance commercials).";
+        } else {
+          requestBody.prompt = "Create a 17-second cinematic CGI commercial video featuring the uploaded product image as the hero object. The product should float gracefully in mid-air inside a dark luxury studio environment with a reflective glossy floor and volumetric golden-blue lighting. Phase 1 (0–4 s): Begin with a slow dolly-in camera movement revealing the product emerging from shadows. Add soft moving light streaks across its surface. Phase 2 (4–10 s): Introduce dynamic liquid splash and particle mist swirling elegantly around the product in slow motion. Maintain realistic reflections and refracted lighting. Camera begins a smooth orbit movement. Phase 3 (10–17 s): Transition to macro close-ups of the product's texture and surface. Add cinematic lens flares, glowing edges, and golden highlight passes. End with a centered hero shot as the light fades out to black. Environment: Dark luxury studio with black and gold reflections, subtle haze, and depth of field. Lighting: Key golden light, cool blue rim, soft volumetric glow behind product. Tone: Premium, realistic CGI, suitable for perfume or skincare brands. Camera style: cinematic slow dolly → orbit → macro → fade. No text, no watermark, no people. Consistent motion and lighting — only replace the product image each time.";
+        }
         requestBody.aspectRatio = aspectRatio;
       }
       // For 25sec, send all 5 prompts (works for both text-to-video and image-to-video)
@@ -951,21 +956,56 @@ export const VideoGenerator: React.FC = () => {
         {/* CGI Ads Mode - Showcase and Upload */}
         {mode === 'cgi-ads' && (
           <div className="space-y-6">
-            {/* Showcase Video */}
+            {/* Template Selection */}
             <div className="space-y-4">
-              <h3 className="text-lg font-semibold text-foreground">Preview Example</h3>
-              <div className="relative rounded-xl overflow-hidden border-2 border-border">
-                <video 
-                  src="/videos/cgi-ads-showcase.mp4" 
-                  controls 
-                  className="w-full h-auto"
-                  poster="/videos/cgi-ads-showcase.mp4"
+              <h3 className="text-lg font-semibold text-foreground">Select CGI Template</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Template 1 */}
+                <div 
+                  className={`relative rounded-xl overflow-hidden border-2 cursor-pointer transition-all ${
+                    selectedCgiTemplate === 'template1' 
+                      ? 'border-primary ring-2 ring-primary/50' 
+                      : 'border-border hover:border-primary/50'
+                  }`}
+                  onClick={() => setSelectedCgiTemplate('template1')}
                 >
-                  Your browser does not support the video tag.
-                </video>
+                  <video 
+                    src="/videos/cgi-ads-showcase.mp4" 
+                    controls 
+                    className="w-full h-auto"
+                    poster="/videos/cgi-ads-showcase.mp4"
+                  >
+                    Your browser does not support the video tag.
+                  </video>
+                  <div className="absolute top-2 right-2 bg-background/80 backdrop-blur-sm px-3 py-1 rounded-full">
+                    <span className="text-xs font-medium">Template 1</span>
+                  </div>
+                </div>
+
+                {/* Template 2 */}
+                <div 
+                  className={`relative rounded-xl overflow-hidden border-2 cursor-pointer transition-all ${
+                    selectedCgiTemplate === 'template2' 
+                      ? 'border-primary ring-2 ring-primary/50' 
+                      : 'border-border hover:border-primary/50'
+                  }`}
+                  onClick={() => setSelectedCgiTemplate('template2')}
+                >
+                  <video 
+                    src="/videos/cgi-ads-showcase-2.mp4" 
+                    controls 
+                    className="w-full h-auto"
+                    poster="/videos/cgi-ads-showcase-2.mp4"
+                  >
+                    Your browser does not support the video tag.
+                  </video>
+                  <div className="absolute top-2 right-2 bg-background/80 backdrop-blur-sm px-3 py-1 rounded-full">
+                    <span className="text-xs font-medium">Template 2</span>
+                  </div>
+                </div>
               </div>
               <p className="text-sm text-muted-foreground text-center">
-                Example of CGI Commercial Video Output
+                Select a template style for your CGI commercial video
               </p>
             </div>
 
