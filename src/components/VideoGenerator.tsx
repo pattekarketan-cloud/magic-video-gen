@@ -32,7 +32,7 @@ export const VideoGenerator: React.FC = () => {
   const [showModal, setShowModal] = useState(false);
   const [currentGenerationId, setCurrentGenerationId] = useState<string | null>(null);
   const [videoDuration, setVideoDuration] = useState<VideoDuration>(null);
-  const [mode, setMode] = useState<'text' | 'image'>('text');
+  const [mode, setMode] = useState<'text' | 'image' | 'cgi-ads'>('text');
   const [aspectRatio, setAspectRatio] = useState<'9:16' | '16:9'>('9:16');
   const [socialPostingOption, setSocialPostingOption] = useState<'immediate' | 'dashboard' | 'none'>('none');
   const [hasConnectedAccounts, setHasConnectedAccounts] = useState(false);
@@ -264,7 +264,7 @@ export const VideoGenerator: React.FC = () => {
     }
 
     // Validate inputs based on mode
-    if (mode === 'image') {
+    if (mode === 'image' || mode === 'cgi-ads') {
       if (!selectedImage) {
         toast({
           title: "Missing Information",
@@ -573,8 +573,8 @@ export const VideoGenerator: React.FC = () => {
 
       let imageUrl = '';
       
-      // Upload image if in image-to-video mode
-      if (mode === 'image') {
+      // Upload image if in image-to-video mode or cgi-ads mode
+      if (mode === 'image' || mode === 'cgi-ads') {
         if (!selectedImage) {
           toast({
             title: "Image Required",
@@ -603,11 +603,12 @@ export const VideoGenerator: React.FC = () => {
       }
 
       // Deduct rupees
+      const modeDescription = mode === 'text' ? 'text-to-video' : mode === 'cgi-ads' ? 'cgi-ads' : 'image-to-video';
       const { error: updateError } = await supabase.rpc('update_user_credits', {
         p_user_id: user!.id,
         p_amount: requiredRupees,
         p_type: 'deduction',
-        p_description: `Video generation (${videoDuration} - ${mode === 'text' ? 'text-to-video' : 'image-to-video'})`
+        p_description: `Video generation (${videoDuration} - ${modeDescription})`
       });
 
       if (updateError) throw updateError;
@@ -644,8 +645,13 @@ export const VideoGenerator: React.FC = () => {
         duration: videoDuration
       };
 
+      // For CGI Ads, use predefined caption
+      if (mode === 'cgi-ads') {
+        requestBody.prompt = "Generate a cinematic CGI commercial video featuring the uploaded product image as the hero object. The product should float gently in mid-air inside a dark luxury studio environment with premium golden lighting and reflective floor surface. Start with a slow close-up reveal — camera smoothly dollying toward the product while soft light streaks move across the frame. Around 3 seconds, introduce a burst of elegant motion — shimmering liquid splash or mist particles swirling dynamically around the product in slow motion, reacting to light. Maintain realistic physics and glossy reflections. Continue with macro close-ups showing highlights and surface details, enhanced by cinematic depth of field and subtle lens flares. End with a hero reveal shot — camera orbiting 360° around the product, light sweeping dramatically before fading out to black. Background: deep black-to-charcoal gradient with soft volumetric glow and gold specular accents. Lighting: three-point setup — key light warm golden hue, rim light cool white, subtle bounce for contour. Visual tone: hyper-realistic CGI, ultra-smooth motion, premium commercial aesthetic. No text, no watermark, no human models — only the product showcased in 3D animated CGI environment. Style: modern luxury brand (similar to Dior, Chanel, or Gucci fragrance commercials).";
+        requestBody.aspectRatio = aspectRatio;
+      }
       // For 25sec, send all 5 prompts (works for both text-to-video and image-to-video)
-      if (videoDuration === '25sec') {
+      else if (videoDuration === '25sec') {
         requestBody.prompts = captions;
         requestBody.aspectRatio = aspectRatio; // Send aspect ratio for 25sec as well
       } else {
@@ -786,9 +792,21 @@ export const VideoGenerator: React.FC = () => {
               >
                 Image to Video
               </Button>
+              <Button
+                type="button"
+                variant={mode === 'cgi-ads' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => {
+                  setMode('cgi-ads');
+                  setVideoDuration('10sec');
+                  setSelectedImage(null);
+                }}
+              >
+                CGI Ads
+              </Button>
             </div>
           </div>
-          <div className={`${mode === 'text' ? 'grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 max-w-2xl mx-auto' : 'grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4'}`}>
+          <div className={`${mode === 'text' ? 'grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 max-w-2xl mx-auto' : mode === 'cgi-ads' ? 'hidden' : 'grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4'}`}>
             {mode === 'image' && (
               <>
                 <button
@@ -930,7 +948,137 @@ export const VideoGenerator: React.FC = () => {
           )}
         </div>
 
-        <div className={`grid gap-6 ${mode === 'text' ? 'md:grid-cols-1' : 'md:grid-cols-2'}`}>
+        {/* CGI Ads Mode - Showcase and Upload */}
+        {mode === 'cgi-ads' && (
+          <div className="space-y-6">
+            {/* Showcase Video */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold text-foreground">Preview Example</h3>
+              <div className="relative rounded-xl overflow-hidden border-2 border-border">
+                <video 
+                  src="/videos/cgi-ads-showcase.mp4" 
+                  controls 
+                  className="w-full h-auto"
+                  poster="/videos/cgi-ads-showcase.mp4"
+                >
+                  Your browser does not support the video tag.
+                </video>
+              </div>
+              <p className="text-sm text-muted-foreground text-center">
+                Example of CGI Commercial Video Output
+              </p>
+            </div>
+
+            {/* Image Upload for CGI Ads */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold text-foreground">Upload Product Image</h3>
+              <div 
+                className="relative border-2 border-dashed border-border rounded-xl p-8 text-center hover:border-primary/50 transition-colors cursor-pointer group"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileSelect}
+                  className="hidden"
+                />
+                
+                {selectedImage ? (
+                  <div className="space-y-3">
+                    <div className="mx-auto w-20 h-20 bg-green-500/20 rounded-full flex items-center justify-center">
+                      <ImageIcon className="h-10 w-10 text-green-500" />
+                    </div>
+                    <div>
+                      <p className="font-medium text-foreground">Image Selected</p>
+                      <p className="text-sm text-muted-foreground truncate">{selectedImage.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {(selectedImage.size / 1024 / 1024).toFixed(2)} MB
+                      </p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedImage(null);
+                        if (fileInputRef.current) {
+                          fileInputRef.current.value = '';
+                        }
+                      }}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="mx-auto w-20 h-20 bg-primary/20 rounded-full flex items-center justify-center group-hover:bg-primary/30 transition-colors">
+                      <Upload className="h-10 w-10 text-primary" />
+                    </div>
+                    <div>
+                      <p className="font-medium text-foreground">Drop your product image here</p>
+                      <p className="text-sm text-muted-foreground">or click to browse</p>
+                      <p className="text-xs text-muted-foreground mt-2">
+                        Supports JPG, PNG (max 10MB)
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Aspect Ratio Selection */}
+            <div className="flex items-center justify-center gap-2">
+              <span className="text-sm font-medium">Aspect Ratio:</span>
+              <Button
+                type="button"
+                variant={aspectRatio === '9:16' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setAspectRatio('9:16')}
+              >
+                9:16 (Portrait)
+              </Button>
+              <Button
+                type="button"
+                variant={aspectRatio === '16:9' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setAspectRatio('16:9')}
+              >
+                16:9 (Landscape)
+              </Button>
+            </div>
+
+            {/* Generate Button */}
+            <Button
+              onClick={handleGenerate}
+              disabled={isGenerating || !selectedImage}
+              className="w-full"
+              size="lg"
+            >
+              {isGenerating ? (
+                <>
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  Generating CGI Ad...
+                </>
+              ) : (
+                <>Generate CGI Commercial (₹30)</>
+              )}
+            </Button>
+
+            <div className="p-4 bg-muted/50 rounded-lg">
+              <h4 className="font-medium text-sm mb-2">ℹ️ About CGI Ads:</h4>
+              <ul className="text-xs text-muted-foreground space-y-1">
+                <li>• Creates cinematic commercial-style videos</li>
+                <li>• Features your product in a luxury studio environment</li>
+                <li>• Includes dynamic lighting, reflections, and motion effects</li>
+                <li>• 10-second duration with premium CGI aesthetics</li>
+                <li>• Perfect for product launches and social media ads</li>
+              </ul>
+            </div>
+          </div>
+        )}
+
+        <div className={`grid gap-6 ${mode === 'text' ? 'md:grid-cols-1' : mode === 'cgi-ads' ? 'hidden' : 'md:grid-cols-2'}`}>
           {/* Image Upload Section - Only for Image to Video mode */}
           {mode === 'image' && (
             <div className="space-y-4">
