@@ -1060,11 +1060,11 @@ export const VideoGenerator: React.FC = () => {
                     onChange={(e) => setCaption(e.target.value)}
                     placeholder="Describe what you want to see in your video. Be creative and specific!"
                     className="min-h-[120px] resize-none"
-                    maxLength={1000}
+                    maxLength={2000}
                   />
                   <div className="flex justify-between items-center text-xs text-muted-foreground">
                     <span>Tip: Be descriptive for better results</span>
-                    <span>{caption.length}/1000</span>
+                    <span>{caption.length}/2000</span>
                   </div>
                   </div>
 
@@ -1114,11 +1114,11 @@ export const VideoGenerator: React.FC = () => {
                     onChange={(e) => setCaption(e.target.value)}
                     placeholder="Describe what you want to see in your video. Be creative and specific!"
                     className="min-h-[120px] resize-none"
-                    maxLength={1000}
+                    maxLength={2000}
                   />
                   <div className="flex justify-between items-center text-xs text-muted-foreground">
                     <span>Tip: Be descriptive for better results</span>
-                    <span>{caption.length}/1000</span>
+                    <span>{caption.length}/2000</span>
                   </div>
                 </div>
 
