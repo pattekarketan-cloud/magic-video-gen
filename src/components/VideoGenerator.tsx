@@ -255,7 +255,10 @@ export const VideoGenerator: React.FC = () => {
       return;
     }
 
-    if (!videoDuration) {
+    // For CGI Ads, auto-set video duration to 10sec
+    const effectiveDuration = mode === 'cgi-ads' ? '10sec' : videoDuration;
+
+    if (!effectiveDuration) {
       toast({
         title: "Duration Required",
         description: "Please select video duration first",
@@ -274,24 +277,27 @@ export const VideoGenerator: React.FC = () => {
         });
         return;
       }
-      // For 25sec image-to-video, check captions array; otherwise check caption
-      if (videoDuration === '25sec') {
-        if (!captions.every(c => c.trim())) {
-          toast({
-            title: "All Captions Required",
-            description: "Please fill in all 5 caption fields for the 25-second storyboard video.",
-            variant: "destructive",
-          });
-          return;
-        }
-      } else {
-        if (!caption.trim()) {
-          toast({
-            title: "Missing Information",
-            description: "Please enter a caption",
-            variant: "destructive",
-          });
-          return;
+      // For CGI ads, caption is auto-generated, so skip validation
+      if (mode !== 'cgi-ads') {
+        // For 25sec image-to-video, check captions array; otherwise check caption
+        if (videoDuration === '25sec') {
+          if (!captions.every(c => c.trim())) {
+            toast({
+              title: "All Captions Required",
+              description: "Please fill in all 5 caption fields for the 25-second storyboard video.",
+              variant: "destructive",
+            });
+            return;
+          }
+        } else {
+          if (!caption.trim()) {
+            toast({
+              title: "Missing Information",
+              description: "Please enter a caption",
+              variant: "destructive",
+            });
+            return;
+          }
         }
       }
     } else {
@@ -317,22 +323,22 @@ export const VideoGenerator: React.FC = () => {
       }
     }
 
-    const requiredRupees = videoDuration === '1min' ? 150 : 
-                           videoDuration === '25sec' ? 150 : 
-                           videoDuration === '15sec' ? 50 :
-                           videoDuration === '10sec' ? 30 : 100;
+    const requiredRupees = effectiveDuration === '1min' ? 150 : 
+                           effectiveDuration === '25sec' ? 150 : 
+                           effectiveDuration === '15sec' ? 50 :
+                           effectiveDuration === '10sec' ? 30 : 100;
     
     if (userCredits < requiredRupees) {
       toast({
         title: "Insufficient Balance",
-        description: `You need at least ₹${requiredRupees} to generate a ${videoDuration} video. Please recharge your wallet.`,
+        description: `You need at least ₹${requiredRupees} to generate a ${effectiveDuration} video. Please recharge your wallet.`,
         variant: "destructive",
       });
       return;
     }
 
     // Check server availability if needed
-    if (videoDuration === '1min') {
+    if (effectiveDuration === '1min') {
       const isServerAvailable = await check30secServerAvailability();
       if (!isServerAvailable) {
         toast({
@@ -342,7 +348,7 @@ export const VideoGenerator: React.FC = () => {
         });
         return;
       }
-    } else if (videoDuration === '8sec') {
+    } else if (effectiveDuration === '8sec') {
       // Check server capacity for 8sec
       const stats = get8secWebhookStats();
       
@@ -354,9 +360,9 @@ export const VideoGenerator: React.FC = () => {
         });
         return;
       }
-    } else if (videoDuration === '10sec' || videoDuration === '15sec' || videoDuration === '25sec') {
+    } else if (effectiveDuration === '10sec' || effectiveDuration === '15sec' || effectiveDuration === '25sec') {
       // For 10sec, 15sec and 25sec, use kie.ai - no server capacity check needed
-      await handleKieAiGeneration(requiredRupees);
+      await handleKieAiGeneration(requiredRupees, effectiveDuration);
       return;
     }
 
@@ -552,13 +558,14 @@ export const VideoGenerator: React.FC = () => {
   };
 
   // Handle kie.ai video generation (10sec and 25sec)
-  const handleKieAiGeneration = async (requiredRupees: number) => {
+  const handleKieAiGeneration = async (requiredRupees: number, effectiveDuration?: string) => {
+    const duration = effectiveDuration || videoDuration;
     requestInProgressRef.current = true;
     setIsGenerating(true);
 
     try {
       // Validate 25sec captions
-      if (videoDuration === '25sec') {
+      if (duration === '25sec') {
         const allCaptionsFilled = captions.every(c => c.trim().length > 0);
         if (!allCaptionsFilled) {
           toast({
@@ -609,7 +616,7 @@ export const VideoGenerator: React.FC = () => {
         p_user_id: user!.id,
         p_amount: requiredRupees,
         p_type: 'deduction',
-        p_description: `Video generation (${videoDuration} - ${modeDescription})`
+        p_description: `Video generation (${duration} - ${modeDescription})`
       });
 
       if (updateError) throw updateError;
@@ -643,7 +650,7 @@ export const VideoGenerator: React.FC = () => {
         mode: mode === 'text' ? 'text-to-video' : 'image-to-video',
         imageUrl: imageUrl || undefined,
         userId: user!.id,
-        duration: videoDuration
+        duration: duration
       };
 
       // For CGI Ads, use predefined caption based on selected template
@@ -656,7 +663,7 @@ export const VideoGenerator: React.FC = () => {
         requestBody.aspectRatio = aspectRatio;
       }
       // For 25sec, send all 5 prompts (works for both text-to-video and image-to-video)
-      else if (videoDuration === '25sec') {
+      else if (duration === '25sec') {
         requestBody.prompts = captions;
         requestBody.aspectRatio = aspectRatio; // Send aspect ratio for 25sec as well
       } else {
@@ -1333,28 +1340,30 @@ export const VideoGenerator: React.FC = () => {
           />
         </div>
 
-        {/* Generate Button */}
-        <div className="mt-8 flex justify-center">
-          <Button
-            onClick={handleGenerate}
-            disabled={!user || (mode === 'image' && !selectedImage) || 
-              (videoDuration === '25sec' ? !captions.every(c => c.trim()) : !caption.trim()) || 
-              !videoDuration ||
-              userCredits < (videoDuration === '1min' ? 150 : videoDuration === '25sec' ? 150 : videoDuration === '15sec' ? 50 : videoDuration === '10sec' ? 30 : 100) || 
-              isGenerating}
-            size="lg"
-            className="px-12 py-6 text-lg font-semibold"
-          >
-            {isGenerating ? (
-              <>
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                Generating Video...
-              </>
-            ) : (
-              <>Generate Video {videoDuration ? `(₹${videoDuration === '1min' ? '150' : videoDuration === '25sec' ? '150' : videoDuration === '15sec' ? '50' : videoDuration === '10sec' ? '30' : '100'})` : ''}</>
-            )}
-          </Button>
-        </div>
+        {/* Generate Button - Hidden for CGI Ads mode (has its own button) */}
+        {mode !== 'cgi-ads' && (
+          <div className="mt-8 flex justify-center">
+            <Button
+              onClick={handleGenerate}
+              disabled={!user || (mode === 'image' && !selectedImage) || 
+                (videoDuration === '25sec' ? !captions.every(c => c.trim()) : !caption.trim()) || 
+                !videoDuration ||
+                userCredits < (videoDuration === '1min' ? 150 : videoDuration === '25sec' ? 150 : videoDuration === '15sec' ? 50 : videoDuration === '10sec' ? 30 : 100) || 
+                isGenerating}
+              size="lg"
+              className="px-12 py-6 text-lg font-semibold"
+            >
+              {isGenerating ? (
+                <>
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  Generating Video...
+                </>
+              ) : (
+                <>Generate Video {videoDuration ? `(₹${videoDuration === '1min' ? '150' : videoDuration === '25sec' ? '150' : videoDuration === '15sec' ? '50' : videoDuration === '10sec' ? '30' : '100'})` : ''}</>
+              )}
+            </Button>
+          </div>
+        )}
 
         {!user && (
           <div className="mt-4 text-center">
