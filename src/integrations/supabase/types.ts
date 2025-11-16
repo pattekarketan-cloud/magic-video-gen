@@ -171,6 +171,8 @@ export type Database = {
           email: string
           full_name: string | null
           id: string
+          referral_balance: number | null
+          referral_code: string | null
           updated_at: string
           user_id: string
         }
@@ -180,6 +182,8 @@ export type Database = {
           email: string
           full_name?: string | null
           id?: string
+          referral_balance?: number | null
+          referral_code?: string | null
           updated_at?: string
           user_id: string
         }
@@ -189,7 +193,48 @@ export type Database = {
           email?: string
           full_name?: string | null
           id?: string
+          referral_balance?: number | null
+          referral_code?: string | null
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      referral_credits: {
+        Row: {
+          amount: number
+          created_at: string
+          description: string
+          earned_from_generation_id: string | null
+          earned_from_user_id: string | null
+          expires_at: string
+          id: string
+          is_expired: boolean | null
+          transaction_type: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          description: string
+          earned_from_generation_id?: string | null
+          earned_from_user_id?: string | null
+          expires_at?: string
+          id?: string
+          is_expired?: boolean | null
+          transaction_type: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          description?: string
+          earned_from_generation_id?: string | null
+          earned_from_user_id?: string | null
+          expires_at?: string
+          id?: string
+          is_expired?: boolean | null
+          transaction_type?: string
           user_id?: string
         }
         Relationships: []
@@ -230,6 +275,33 @@ export type Database = {
           token_expires_at?: string | null
           updated_at?: string | null
           user_id?: string
+        }
+        Relationships: []
+      }
+      user_referrals: {
+        Row: {
+          created_at: string
+          id: string
+          referral_code: string
+          referred_user_id: string
+          referrer_user_id: string
+          signup_bonus_paid: boolean | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          referral_code: string
+          referred_user_id: string
+          referrer_user_id: string
+          signup_bonus_paid?: boolean | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          referral_code?: string
+          referred_user_id?: string
+          referrer_user_id?: string
+          signup_bonus_paid?: boolean | null
         }
         Relationships: []
       }
@@ -296,11 +368,43 @@ export type Database = {
         }
         Relationships: []
       }
+      withdrawal_requests: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          processed_at: string | null
+          status: string
+          upi_id: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          processed_at?: string | null
+          status?: string
+          upi_id: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          processed_at?: string | null
+          status?: string
+          upi_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      expire_old_referral_credits: { Args: never; Returns: undefined }
+      generate_referral_code: { Args: never; Returns: string }
       get_current_user_email: { Args: never; Returns: string }
       redeem_coupon: {
         Args: { p_coupon_code: string; p_email: string; p_user_id?: string }

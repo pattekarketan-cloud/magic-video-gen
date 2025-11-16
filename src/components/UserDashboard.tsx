@@ -8,6 +8,7 @@ import { Coins, Video, Calendar, TrendingUp, Image } from 'lucide-react';
 import { VideoHistory } from './VideoHistory';
 import { SocialMediaConnections } from './SocialMediaConnections';
 import { PendingSocialPosts } from './PendingSocialPosts';
+import { AffiliateTab } from './AffiliateTab';
 
 interface UserProfile {
   credits: number;
@@ -171,8 +172,9 @@ export const UserDashboard = () => {
 
       {/* Tabs for Dashboard Sections */}
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="affiliate">Affiliate</TabsTrigger>
           <TabsTrigger value="social">Social Media</TabsTrigger>
           <TabsTrigger value="pending">Pending Posts</TabsTrigger>
         </TabsList>
@@ -354,6 +356,10 @@ export const UserDashboard = () => {
           </CardContent>
         </Card>
       </div>
+        </TabsContent>
+
+        <TabsContent value="affiliate">
+          <AffiliateTab />
         </TabsContent>
 
         <TabsContent value="social">

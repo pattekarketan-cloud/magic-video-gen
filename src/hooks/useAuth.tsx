@@ -67,7 +67,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setLoading(true);
     const redirectUrl = `${window.location.origin}/`;
     
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -77,6 +77,26 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         }
       }
     });
+    
+    // Check for referral code in URL and process it
+    if (!error && data.user) {
+      const urlParams = new URLSearchParams(window.location.search);
+      const referralCode = urlParams.get('ref');
+      
+      if (referralCode) {
+        try {
+          await supabase.functions.invoke('process-referral-signup', {
+            body: {
+              referralCode: referralCode,
+              newUserId: data.user.id
+            }
+          });
+        } catch (refError) {
+          console.error('Error processing referral:', refError);
+          // Don't fail the signup if referral processing fails
+        }
+      }
+    }
     
     setLoading(false);
     return { error };

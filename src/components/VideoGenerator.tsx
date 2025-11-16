@@ -641,6 +641,21 @@ export const VideoGenerator: React.FC = () => {
 
       if (generationError) throw generationError;
 
+      // Process referral commission
+      try {
+        await supabase.functions.invoke('process-referral-commission', {
+          body: {
+            userId: user!.id,
+            generationId: generationData.id,
+            amount: requiredRupees,
+            generationType: 'video'
+          }
+        });
+      } catch (commissionError) {
+        console.error('Error processing commission:', commissionError);
+        // Don't fail the generation if commission processing fails
+      }
+
       setCurrentGenerationId(generationData.id);
       setShowModal(true);
 
