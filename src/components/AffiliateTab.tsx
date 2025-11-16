@@ -312,7 +312,7 @@ export const AffiliateTab = () => {
         <CardHeader>
           <CardTitle>Your Referral Link</CardTitle>
           <CardDescription>
-            Share this link to earn ₹10 per signup + 10% commission on all their generations
+            Share this link - New users get ₹10 signup bonus + You earn 10% commission on all their generations
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -323,8 +323,8 @@ export const AffiliateTab = () => {
             </Button>
           </div>
           <div className="text-sm text-muted-foreground">
-            <p>• Get ₹10 when someone signs up using your link</p>
-            <p>• Earn 10% commission on every video/image they generate</p>
+            <p>• New users get ₹10 when they sign up using your link</p>
+            <p>• You earn 10% commission on every video/image they generate</p>
             <p>• Credits valid for 1 year from earning date</p>
             <p>• Minimum ₹100 required to withdraw or transfer</p>
           </div>
