@@ -24,6 +24,7 @@ interface ReferredUser {
   referred_user_id: string;
   created_at: string;
   referred_user_email: string;
+  referred_user_name: string;
   total_commission: number;
 }
 
@@ -87,7 +88,7 @@ export const AffiliateTab = () => {
           referrals.map(async (ref) => {
             const { data: profile } = await supabase
               .from("profiles")
-              .select("email")
+              .select("email, full_name")
               .eq("user_id", ref.referred_user_id)
               .single();
 
@@ -103,6 +104,7 @@ export const AffiliateTab = () => {
             return {
               ...ref,
               referred_user_email: profile?.email || "Unknown",
+              referred_user_name: profile?.full_name || profile?.email || "Unknown",
               total_commission: totalCommission,
             };
           })
@@ -369,7 +371,7 @@ export const AffiliateTab = () => {
               {referredUsers.map((user) => (
                 <div key={user.id} className="flex items-center justify-between p-3 border rounded-lg">
                   <div>
-                    <p className="font-medium">{user.referred_user_email}</p>
+                    <p className="font-medium">{user.referred_user_name}</p>
                     <p className="text-sm text-muted-foreground">
                       Joined: {new Date(user.created_at).toLocaleDateString()}
                     </p>
