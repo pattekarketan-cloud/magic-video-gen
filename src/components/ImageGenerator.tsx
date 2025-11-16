@@ -240,6 +240,22 @@ export const ImageGenerator = () => {
 
       console.log('✅ Image generation record created:', generation.id);
 
+      // Process referral commission
+      try {
+        const costForGeneration = mode === "remix-model-product" ? COST_REMIX_MODE : COST_PER_IMAGE;
+        await supabase.functions.invoke('process-referral-commission', {
+          body: {
+            userId: user.id,
+            generationId: generation.id,
+            amount: costForGeneration,
+            generationType: 'image'
+          }
+        });
+      } catch (commissionError) {
+        console.error('Error processing commission:', commissionError);
+        // Don't fail the generation if commission processing fails
+      }
+
       // Call appropriate edge function based on mode
       if (mode === "remix-model-product") {
         const { data: functionData, error: functionError } = await supabase.functions.invoke(
