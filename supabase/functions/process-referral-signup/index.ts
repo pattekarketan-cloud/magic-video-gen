@@ -64,16 +64,14 @@ Deno.serve(async (req) => {
       throw referralError;
     }
 
-    // Add 10rs signup bonus to NEW USER (the one who signed up)
-    const { error: creditError } = await supabase
-      .from('referral_credits')
-      .insert({
-        user_id: newUserId,
-        amount: 10,
-        earned_from_user_id: referrerProfile.user_id,
-        transaction_type: 'signup_bonus',
-        description: `Signup bonus for joining via referral code ${referralCode}`
-      });
+    // Add 10rs signup bonus to NEW USER's main credits (not referral balance)
+    const { error: creditError } = await supabase.rpc('update_user_credits', {
+      p_user_id: newUserId,
+      p_amount: 10,
+      p_type: 'purchase',
+      p_description: `Signup bonus for joining via referral code ${referralCode}`,
+      p_package_type: 'signup_bonus'
+    });
 
     if (creditError) {
       console.error('Error adding signup bonus:', creditError);
