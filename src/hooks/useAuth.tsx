@@ -65,6 +65,20 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const signUp = async (email: string, password: string, fullName?: string) => {
     setLoading(true);
+    
+    // Validate email - block temporary email services
+    const tempEmailDomains = [
+      'tempmail.com', 'guerrillamail.com', '10minutemail.com', 'throwaway.email',
+      'mailinator.com', 'trashmail.com', 'maildrop.cc', 'temp-mail.org',
+      'getnada.com', 'fakeinbox.com', 'sharklasers.com', 'guerrillamailblock.com'
+    ];
+    
+    const emailDomain = email.split('@')[1]?.toLowerCase();
+    if (tempEmailDomains.includes(emailDomain)) {
+      setLoading(false);
+      return { error: { message: 'Temporary email addresses are not allowed. Please use a valid email address.' } as any };
+    }
+    
     const redirectUrl = `${window.location.origin}/`;
     
     const { data, error } = await supabase.auth.signUp({
