@@ -53,3 +53,6 @@ verify_jwt = true
 
 [functions.generate-social-metadata]
 verify_jwt = true
+
+[functions.fix-user-balance]
+verify_jwt = false
