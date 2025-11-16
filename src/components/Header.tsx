@@ -104,7 +104,7 @@ export const Header = () => {
         </div>
       </header>
       
-      <AuthDialog open={authDialogOpen} onOpenChange={setAuthDialogOpen} />
+      <AuthDialog open={authDialogOpen} onOpenChange={setAuthDialogOpen} defaultTab="signin" />
     </>
   );
 };

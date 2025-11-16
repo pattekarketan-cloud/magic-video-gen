@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Header } from '@/components/Header';
 import { VideoGenerator } from '@/components/VideoGenerator';
 import { ImageGenerator } from '@/components/ImageGenerator';
@@ -6,6 +6,7 @@ import { UserDashboard } from '@/components/UserDashboard';
 import { CreditPurchase } from '@/components/CreditPurchase';
 import { PasswordResetForm } from '@/components/PasswordResetForm';
 import { GenerationShowcase } from '@/components/GenerationShowcase';
+import { AuthDialog } from '@/components/AuthDialog';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/useAuth';
@@ -16,6 +17,23 @@ import { Video, Image } from 'lucide-react';
 const Index = () => {
   const { user, isPasswordReset, clearPasswordReset } = useAuth();
   const [activeTab, setActiveTab] = useState<'generator' | 'dashboard' | 'credits'>('generator');
+  const [authDialogOpen, setAuthDialogOpen] = useState(false);
+
+  // Check for referral code in URL and show auth dialog for non-authenticated users
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const referralCode = urlParams.get('ref');
+    
+    if (referralCode && !user) {
+      // Automatically open auth dialog when there's a referral code
+      setAuthDialogOpen(true);
+    }
+  }, [user]);
+
+  const hasReferralCode = () => {
+    const urlParams = new URLSearchParams(window.location.search);
+    return urlParams.get('ref') !== null;
+  };
 
   // Show password reset form if user clicked on password reset link
   if (isPasswordReset) {
@@ -92,27 +110,42 @@ const Index = () => {
               {activeTab === 'credits' && <CreditPurchase />}
             </>
           ) : (
-            <Tabs defaultValue="video" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-8">
-                <TabsTrigger value="video" className="flex items-center gap-2">
-                  <Video className="h-4 w-4" />
-                  Video Generation
-                </TabsTrigger>
-                <TabsTrigger value="image" className="flex items-center gap-2">
-                  <Image className="h-4 w-4" />
-                  Image Generation
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="video" className="w-full">
-                <VideoGenerator />
-              </TabsContent>
-              <TabsContent value="image" className="w-full">
-                <ImageGenerator />
-              </TabsContent>
-            </Tabs>
+            <>
+              <div className="text-center mb-8 p-6 bg-card/50 rounded-lg border border-border/50">
+                <h2 className="text-2xl font-semibold mb-3">Create Your Free Account</h2>
+                <p className="text-muted-foreground mb-4">Sign up now to start generating amazing content with AI</p>
+                <Button onClick={() => setAuthDialogOpen(true)} size="lg" className="bg-accent hover:bg-accent/90">
+                  Get Started - It's Free!
+                </Button>
+              </div>
+              <Tabs defaultValue="video" className="w-full">
+                <TabsList className="grid w-full grid-cols-2 mb-8">
+                  <TabsTrigger value="video" className="flex items-center gap-2">
+                    <Video className="h-4 w-4" />
+                    Video Generation
+                  </TabsTrigger>
+                  <TabsTrigger value="image" className="flex items-center gap-2">
+                    <Image className="h-4 w-4" />
+                    Image Generation
+                  </TabsTrigger>
+                </TabsList>
+                <TabsContent value="video" className="w-full">
+                  <VideoGenerator />
+                </TabsContent>
+                <TabsContent value="image" className="w-full">
+                  <ImageGenerator />
+                </TabsContent>
+              </Tabs>
+            </>
           )}
         </div>
       </section>
+      
+      <AuthDialog 
+        open={authDialogOpen} 
+        onOpenChange={setAuthDialogOpen}
+        defaultTab={hasReferralCode() ? 'signup' : 'signin'}
+      />
 
       {/* Showcase Section */}
       <GenerationShowcase />
