@@ -6,7 +6,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-const KIE_API_KEY = "0c31ea2609f73c912469be82af989578";
+const KIE_API_KEY = Deno.env.get('KIE_API_KEY');
 const KIE_API_BASE = "https://api.kie.ai/api/v1/jobs";
 
 serve(async (req) => {

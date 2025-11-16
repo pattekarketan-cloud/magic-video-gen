@@ -1,4 +1,5 @@
 import { Resend } from 'npm:resend@2.0.0';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const resend = new Resend(Deno.env.get('RESEND_API_KEY'));
 
@@ -13,9 +14,115 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { userEmail, userName, amount, upiId } = await req.json();
+    // Get authenticated user from JWT
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: 'Missing authorization header' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
-    console.log('Sending withdrawal request email:', { userEmail, userName, amount, upiId });
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseKey, {
+      global: { headers: { Authorization: authHeader } }
+    });
+
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    
+    if (authError || !user) {
+      console.error('Authentication error:', authError);
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const { amount, upiId } = await req.json();
+
+    // Validate input types
+    if (typeof amount !== 'number' || typeof upiId !== 'string') {
+      return new Response(
+        JSON.stringify({ error: 'Invalid input types' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Validate amount range
+    if (amount < 100 || amount > 100000) {
+      return new Response(
+        JSON.stringify({ error: 'Amount must be between ₹100 and ₹100,000' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Validate UPI ID format (basic check)
+    if (!upiId.trim() || upiId.length < 3) {
+      return new Response(
+        JSON.stringify({ error: 'Invalid UPI ID' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Get user profile and verify balance using service role key
+    const supabaseAdmin = createClient(
+      supabaseUrl,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    );
+
+    const { data: profile, error: profileError } = await supabaseAdmin
+      .from('profiles')
+      .select('email, full_name, referral_balance')
+      .eq('user_id', user.id)
+      .single();
+
+    if (profileError || !profile) {
+      console.error('Profile fetch error:', profileError);
+      return new Response(
+        JSON.stringify({ error: 'Profile not found' }),
+        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Verify user has sufficient balance
+    const currentBalance = Number(profile.referral_balance || 0);
+    if (currentBalance < amount) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Insufficient balance',
+          currentBalance,
+          requestedAmount: amount
+        }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Create withdrawal request
+    const { error: insertError } = await supabaseAdmin
+      .from('withdrawal_requests')
+      .insert({
+        user_id: user.id,
+        amount,
+        upi_id: upiId,
+        status: 'pending'
+      });
+
+    if (insertError) {
+      console.error('Withdrawal request insert error:', insertError);
+      return new Response(
+        JSON.stringify({ error: 'Failed to create withdrawal request' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    console.log('Sending withdrawal request email:', { 
+      userEmail: profile.email, 
+      userName: profile.full_name, 
+      amount, 
+      upiId,
+      userId: user.id
+    });
 
     const emailResponse = await resend.emails.send({
       from: 'Withdrawals <onboarding@resend.dev>',
@@ -147,15 +254,30 @@ Deno.serve(async (req) => {
     console.log('Email sent successfully:', emailResponse);
 
     return new Response(
-      JSON.stringify({ success: true, messageId: emailResponse }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+      JSON.stringify({ 
+        success: true,
+        message: 'Withdrawal request submitted successfully',
+        emailSent: true
+      }), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json',
+          ...corsHeaders,
+        },
+      }
     );
 
   } catch (error: any) {
-    console.error('Error in send-withdrawal-request:', error);
+    console.error('Error in send-withdrawal-request function:', error);
     return new Response(
-      JSON.stringify({ error: error.message }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
+      JSON.stringify({ 
+        error: error.message || 'Internal server error',
+        details: error.toString()
+      }),
+      {
+        status: 500,
+        headers: { 'Content-Type': 'application/json', ...corsHeaders },
+      }
     );
   }
 });

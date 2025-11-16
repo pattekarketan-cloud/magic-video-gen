@@ -16,7 +16,7 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.send-withdrawal-request]
-verify_jwt = false
+verify_jwt = true
 
 [functions.cashfree-payment]
 verify_jwt = true
