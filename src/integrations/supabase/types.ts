@@ -425,6 +425,10 @@ export type Database = {
     }
     Functions: {
       expire_old_referral_credits: { Args: never; Returns: undefined }
+      fix_signup_bonus_balance: {
+        Args: { p_amount: number; p_user_id: string }
+        Returns: Json
+      }
       generate_referral_code: { Args: never; Returns: string }
       get_current_user_email: { Args: never; Returns: string }
       has_role: {
