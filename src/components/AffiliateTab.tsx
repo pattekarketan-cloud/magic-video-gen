@@ -38,7 +38,7 @@ export const AffiliateTab = () => {
   const [upiId, setUpiId] = useState("");
   const [processing, setProcessing] = useState(false);
 
-  const referralLink = referralCode ? `${window.location.origin}/?ref=${referralCode}` : "";
+  const referralLink = referralCode ? `https://ailearners.tech/?ref=${referralCode}` : "";
 
   useEffect(() => {
     fetchAffiliateData();
