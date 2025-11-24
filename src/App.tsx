@@ -12,6 +12,8 @@ import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsAndConditions from "./pages/TermsAndConditions";
 import RefundPolicy from "./pages/RefundPolicy";
 import { SocialCallback } from "./pages/SocialCallback";
+import AudioToVideo from "./pages/AudioToVideo";
+import AudioToVideoGenerate from "./pages/AudioToVideoGenerate";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -32,6 +34,8 @@ const App = () => (
             <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
             <Route path="/refund-policy" element={<RefundPolicy />} />
             <Route path="/social-callback" element={<SocialCallback />} />
+            <Route path="/audio-to-video" element={<AudioToVideo />} />
+            <Route path="/audio-to-video/generate" element={<AudioToVideoGenerate />} />
             
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
