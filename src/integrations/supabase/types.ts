@@ -116,6 +116,57 @@ export type Database = {
         }
         Relationships: []
       }
+      generations: {
+        Row: {
+          audio_url: string | null
+          avatar_url: string | null
+          cost: number | null
+          created_at: string | null
+          duration: number | null
+          error_message: string | null
+          id: string
+          model: string
+          prompt: string
+          result_url: string | null
+          status: string | null
+          task_id: string | null
+          type: string
+          user_id: string
+        }
+        Insert: {
+          audio_url?: string | null
+          avatar_url?: string | null
+          cost?: number | null
+          created_at?: string | null
+          duration?: number | null
+          error_message?: string | null
+          id?: string
+          model: string
+          prompt: string
+          result_url?: string | null
+          status?: string | null
+          task_id?: string | null
+          type: string
+          user_id: string
+        }
+        Update: {
+          audio_url?: string | null
+          avatar_url?: string | null
+          cost?: number | null
+          created_at?: string | null
+          duration?: number | null
+          error_message?: string | null
+          id?: string
+          model?: string
+          prompt?: string
+          result_url?: string | null
+          status?: string | null
+          task_id?: string | null
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       image_generations: {
         Row: {
           aspect_ratio: string
@@ -175,6 +226,7 @@ export type Database = {
           referral_code: string
           updated_at: string
           user_id: string
+          whatsapp_number: string | null
         }
         Insert: {
           created_at?: string
@@ -186,6 +238,7 @@ export type Database = {
           referral_code: string
           updated_at?: string
           user_id: string
+          whatsapp_number?: string | null
         }
         Update: {
           created_at?: string
@@ -197,6 +250,7 @@ export type Database = {
           referral_code?: string
           updated_at?: string
           user_id?: string
+          whatsapp_number?: string | null
         }
         Relationships: []
       }
@@ -278,6 +332,36 @@ export type Database = {
         }
         Relationships: []
       }
+      transactions: {
+        Row: {
+          amount: number
+          created_at: string | null
+          description: string
+          generation_id: string | null
+          id: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string | null
+          description: string
+          generation_id?: string | null
+          id?: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string | null
+          description?: string
+          generation_id?: string | null
+          id?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_referrals: {
         Row: {
           created_at: string
@@ -322,6 +406,33 @@ export type Database = {
           created_at?: string | null
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_wallets: {
+        Row: {
+          balance: number | null
+          created_at: string | null
+          email: string | null
+          id: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          balance?: number | null
+          created_at?: string | null
+          email?: string | null
+          id?: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          balance?: number | null
+          created_at?: string | null
+          email?: string | null
+          id?: string
+          updated_at?: string | null
           user_id?: string
         }
         Relationships: []
@@ -424,6 +535,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      deduct_user_balance: {
+        Args: { p_amount: number; p_user_id: string }
+        Returns: number
+      }
       expire_old_referral_credits: { Args: never; Returns: undefined }
       fix_signup_bonus_balance: {
         Args: { p_amount: number; p_user_id: string }

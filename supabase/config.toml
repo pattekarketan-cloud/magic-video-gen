@@ -1,5 +1,11 @@
 project_id = "tfotndzuhrdwpgwtspma"
 
+[functions.generate-video-kie]
+verify_jwt = true
+
+[functions.check-video-status-kie]
+verify_jwt = true
+
 [functions.video-webhook-proxy]
 verify_jwt = false
 

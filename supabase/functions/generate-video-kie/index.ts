@@ -1,0 +1,195 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
+const KIE_API_BASE = "https://api.kie.ai/api/v1/jobs";
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { avatarFile, audioFile, prompt, userId } = await req.json();
+
+    console.log('🎬 Starting video generation for user:', userId);
+
+    if (!KIE_API_KEY) {
+      throw new Error("KIE_API_KEY not configured");
+    }
+
+    // Initialize Supabase client
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    // Check user balance
+    const { data: wallet, error: walletError } = await supabase
+      .from('user_wallets')
+      .select('balance')
+      .eq('user_id', userId)
+      .single();
+
+    if (walletError || !wallet) {
+      throw new Error('Failed to fetch wallet balance');
+    }
+
+    if (wallet.balance < 40) {
+      return new Response(
+        JSON.stringify({ error: 'Insufficient balance. Required: ₹40' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Convert avatar to base64
+    const avatarBase64 = avatarFile.startsWith('data:') 
+      ? avatarFile.split(',')[1] 
+      : avatarFile;
+
+    // Convert audio to base64
+    const audioBase64 = audioFile.startsWith('data:') 
+      ? audioFile.split(',')[1] 
+      : audioFile;
+
+    // Upload avatar to Kie.ai
+    console.log('📤 Uploading avatar to Kie.ai');
+    const avatarUploadResponse = await fetch(`${KIE_API_BASE}/uploadFile`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${KIE_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        file: avatarBase64,
+        fileName: `avatar_${userId}_${Date.now()}.png`
+      })
+    });
+
+    if (!avatarUploadResponse.ok) {
+      throw new Error('Failed to upload avatar to Kie.ai');
+    }
+
+    const avatarData = await avatarUploadResponse.json();
+    const avatarUrl = avatarData.data?.url || avatarData.url;
+    console.log('✅ Avatar uploaded:', avatarUrl);
+
+    // Upload audio to Kie.ai
+    console.log('📤 Uploading audio to Kie.ai');
+    const audioUploadResponse = await fetch(`${KIE_API_BASE}/uploadFile`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${KIE_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        file: audioBase64,
+        fileName: `audio_${userId}_${Date.now()}.mp3`
+      })
+    });
+
+    if (!audioUploadResponse.ok) {
+      throw new Error('Failed to upload audio to Kie.ai');
+    }
+
+    const audioData = await audioUploadResponse.json();
+    const audioUrl = audioData.data?.url || audioData.url;
+    console.log('✅ Audio uploaded:', audioUrl);
+
+    // Create video generation task
+    console.log('🎥 Creating video generation task');
+    const taskPayload = {
+      model: "kie-infinitalk",
+      input: {
+        image: avatarUrl,
+        audio: audioUrl,
+        prompt: prompt || "A person talking naturally.",
+        resolution: "480p"
+      }
+    };
+
+    const taskResponse = await fetch(`${KIE_API_BASE}/createTask`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${KIE_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(taskPayload)
+    });
+
+    if (!taskResponse.ok) {
+      const errorText = await taskResponse.text();
+      console.error('❌ Kie.ai task creation error:', errorText);
+      throw new Error('Failed to create video generation task');
+    }
+
+    const taskData = await taskResponse.json();
+    const taskId = taskData.data?.taskId || taskData.taskId;
+    console.log('✅ Task created:', taskId);
+
+    // Deduct balance
+    const { error: deductError } = await supabase.rpc('deduct_user_balance', {
+      p_user_id: userId,
+      p_amount: 40
+    });
+
+    if (deductError) {
+      console.error('❌ Failed to deduct balance:', deductError);
+      throw new Error('Failed to deduct balance');
+    }
+
+    // Create generation record
+    const { data: generation, error: genError } = await supabase
+      .from('generations')
+      .insert({
+        user_id: userId,
+        type: 'audio-to-video',
+        model: 'kie-infinitalk',
+        prompt: prompt || "A person talking naturally.",
+        task_id: taskId,
+        cost: 40,
+        status: 'processing',
+        avatar_url: avatarUrl,
+        audio_url: audioUrl
+      })
+      .select()
+      .single();
+
+    if (genError) {
+      console.error('❌ Failed to create generation record:', genError);
+      throw new Error('Failed to create generation record');
+    }
+
+    // Create transaction record
+    await supabase.from('transactions').insert({
+      user_id: userId,
+      type: 'deduction',
+      amount: 40,
+      description: 'Audio-to-video generation',
+      generation_id: generation.id
+    });
+
+    console.log('✅ Generation started:', generation.id);
+
+    return new Response(
+      JSON.stringify({ 
+        success: true, 
+        taskId, 
+        generationId: generation.id,
+        message: 'Video generation started successfully'
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error) {
+    console.error('❌ Error in generate-video-kie:', error);
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+});
