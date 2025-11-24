@@ -10,11 +10,12 @@ import { AuthDialog } from '@/components/AuthDialog';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/useAuth';
-import { Link } from 'react-router-dom';
-import { Video, Image } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Video, Image, Mic } from 'lucide-react';
 
 
 const Index = () => {
+  const navigate = useNavigate();
   const { user, isPasswordReset, clearPasswordReset } = useAuth();
   const [activeTab, setActiveTab] = useState<'generator' | 'dashboard' | 'credits'>('generator');
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
@@ -88,7 +89,7 @@ const Index = () => {
             <>
               {activeTab === 'generator' && (
                 <Tabs defaultValue="video" className="w-full">
-                  <TabsList className="grid w-full grid-cols-2 mb-8">
+                  <TabsList className="grid w-full grid-cols-3 mb-8">
                     <TabsTrigger value="video" className="flex items-center gap-2">
                       <Video className="h-4 w-4" />
                       Video Generation
@@ -96,6 +97,10 @@ const Index = () => {
                     <TabsTrigger value="image" className="flex items-center gap-2">
                       <Image className="h-4 w-4" />
                       Image Generation
+                    </TabsTrigger>
+                    <TabsTrigger value="audio-video" className="flex items-center gap-2" onClick={() => navigate('/audio-to-video')}>
+                      <Mic className="h-4 w-4" />
+                      Audio to Video
                     </TabsTrigger>
                   </TabsList>
                   <TabsContent value="video" className="w-full">
@@ -119,7 +124,7 @@ const Index = () => {
                 </Button>
               </div>
               <Tabs defaultValue="video" className="w-full">
-                <TabsList className="grid w-full grid-cols-2 mb-8">
+                <TabsList className="grid w-full grid-cols-3 mb-8">
                   <TabsTrigger value="video" className="flex items-center gap-2">
                     <Video className="h-4 w-4" />
                     Video Generation
@@ -127,6 +132,10 @@ const Index = () => {
                   <TabsTrigger value="image" className="flex items-center gap-2">
                     <Image className="h-4 w-4" />
                     Image Generation
+                  </TabsTrigger>
+                  <TabsTrigger value="audio-video" className="flex items-center gap-2" onClick={() => navigate('/audio-to-video')}>
+                    <Mic className="h-4 w-4" />
+                    Audio to Video
                   </TabsTrigger>
                 </TabsList>
                 <TabsContent value="video" className="w-full">
