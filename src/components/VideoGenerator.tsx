@@ -983,17 +983,9 @@ export const VideoGenerator: React.FC = () => {
           <div className="space-y-6">
             {/* Template Selection */}
             <div className="space-y-4">
-              <h3 className="text-lg font-semibold text-foreground">Select CGI Template</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Template 1 */}
-                <div 
-                  className={`relative rounded-xl overflow-hidden border-2 cursor-pointer transition-all ${
-                    selectedCgiTemplate === 'template1' 
-                      ? 'border-primary ring-2 ring-primary/50' 
-                      : 'border-border hover:border-primary/50'
-                  }`}
-                  onClick={() => setSelectedCgiTemplate('template1')}
-                >
+              <h3 className="text-lg font-semibold text-foreground">CGI Template Preview</h3>
+              <div className="max-w-2xl mx-auto">
+                <div className="relative rounded-xl overflow-hidden border-2 border-primary">
                   <video 
                     src="/videos/cgi-ads-showcase.mp4" 
                     controls 
@@ -1002,35 +994,10 @@ export const VideoGenerator: React.FC = () => {
                   >
                     Your browser does not support the video tag.
                   </video>
-                  <div className="absolute top-2 right-2 bg-background/80 backdrop-blur-sm px-3 py-1 rounded-full">
-                    <span className="text-xs font-medium">Template 1</span>
-                  </div>
-                </div>
-
-                {/* Template 2 */}
-                <div 
-                  className={`relative rounded-xl overflow-hidden border-2 cursor-pointer transition-all ${
-                    selectedCgiTemplate === 'template2' 
-                      ? 'border-primary ring-2 ring-primary/50' 
-                      : 'border-border hover:border-primary/50'
-                  }`}
-                  onClick={() => setSelectedCgiTemplate('template2')}
-                >
-                  <video 
-                    src="/videos/cgi-ads-showcase-2.mp4" 
-                    controls 
-                    className="w-full h-auto"
-                    poster="/videos/cgi-ads-showcase-2.mp4"
-                  >
-                    Your browser does not support the video tag.
-                  </video>
-                  <div className="absolute top-2 right-2 bg-background/80 backdrop-blur-sm px-3 py-1 rounded-full">
-                    <span className="text-xs font-medium">Template 2</span>
-                  </div>
                 </div>
               </div>
               <p className="text-sm text-muted-foreground text-center">
-                Select a template style for your CGI commercial video
+                Preview of your CGI commercial video style
               </p>
             </div>
 
