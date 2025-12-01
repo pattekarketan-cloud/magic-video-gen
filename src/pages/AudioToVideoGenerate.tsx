@@ -156,7 +156,7 @@ export default function AudioToVideoGenerate() {
       // Convert files to base64
       const avatarBase64 = avatarSrc.startsWith("data:") 
         ? avatarSrc 
-        : await fetch(avatarSrc).then(r => r.blob()).then(blob => convertFileToBase64(new File([blob], "avatar.png")));
+        : await fetch(avatarSrc).then(r => r.blob()).then(blob => convertFileToBase64(new File([blob], "avatar.png", { type: "image/png" })));
       
       const audioBase64 = await convertFileToBase64(audioFile);
 
