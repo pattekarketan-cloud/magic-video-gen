@@ -45,13 +45,13 @@ export default function AudioToVideoGenerate() {
     if (!user) return;
 
     const { data, error } = await supabase
-      .from("user_wallets")
-      .select("balance")
+      .from("profiles")
+      .select("credits")
       .eq("user_id", user.id)
       .single();
 
     if (!error && data) {
-      setBalance(data.balance);
+      setBalance(data.credits || 0);
     }
   };
 

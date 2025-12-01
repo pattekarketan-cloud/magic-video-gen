@@ -59,22 +59,12 @@ serve(async (req) => {
         })
         .eq('id', generationId);
 
-      // Refund user balance
-      await supabase
-        .from('user_wallets')
-        .update({
-          balance: supabase.raw('balance + 40'),
-          updated_at: new Date().toISOString()
-        })
-        .eq('user_id', userId);
-
-      // Create refund transaction
-      await supabase.from('transactions').insert({
-        user_id: userId,
-        type: 'refund',
-        amount: 40,
-        description: 'Refund for failed video generation',
-        generation_id: generationId
+      // Refund user balance using update_user_credits
+      await supabase.rpc('update_user_credits', {
+        p_user_id: userId,
+        p_amount: 40,
+        p_type: 'purchase',
+        p_description: 'Refund for failed video generation'
       });
 
       return new Response(

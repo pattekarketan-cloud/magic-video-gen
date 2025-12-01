@@ -29,17 +29,17 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     // Check user balance
-    const { data: wallet, error: walletError } = await supabase
-      .from('user_wallets')
-      .select('balance')
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('credits')
       .eq('user_id', userId)
       .single();
 
-    if (walletError || !wallet) {
-      throw new Error('Failed to fetch wallet balance');
+    if (profileError || !profile) {
+      throw new Error('Failed to fetch user balance');
     }
 
-    if (wallet.balance < 40) {
+    if (profile.credits < 40) {
       return new Response(
         JSON.stringify({ error: 'Insufficient balance. Required: ₹40' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -131,13 +131,15 @@ serve(async (req) => {
     const taskId = taskData.data?.taskId || taskData.taskId;
     console.log('✅ Task created:', taskId);
 
-    // Deduct balance
-    const { error: deductError } = await supabase.rpc('deduct_user_balance', {
+    // Deduct balance using update_user_credits
+    const { data: updateResult, error: deductError } = await supabase.rpc('update_user_credits', {
       p_user_id: userId,
-      p_amount: 40
+      p_amount: 40,
+      p_type: 'deduction',
+      p_description: 'Audio-to-video generation'
     });
 
-    if (deductError) {
+    if (deductError || !updateResult) {
       console.error('❌ Failed to deduct balance:', deductError);
       throw new Error('Failed to deduct balance');
     }
