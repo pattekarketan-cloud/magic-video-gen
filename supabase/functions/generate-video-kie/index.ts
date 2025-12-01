@@ -8,6 +8,7 @@ const corsHeaders = {
 
 const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
 const KIE_API_BASE = "https://api.kie.ai/api/v1/jobs";
+const KIE_FILE_UPLOAD_URL = "https://kieai.redpandaai.co/api/file-base64-upload";
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -46,30 +47,33 @@ serve(async (req) => {
       );
     }
 
-    // Convert avatar to base64
-    const avatarBase64 = avatarFile.startsWith('data:') 
-      ? avatarFile.split(',')[1] 
-      : avatarFile;
+    // Convert avatar to base64 (keep data URL format for Kie.ai)
+    const avatarBase64Data = avatarFile.startsWith('data:') 
+      ? avatarFile 
+      : `data:image/png;base64,${avatarFile}`;
 
-    // Convert audio to base64
-    const audioBase64 = audioFile.startsWith('data:') 
-      ? audioFile.split(',')[1] 
-      : audioFile;
+    // Convert audio to base64 (keep data URL format for Kie.ai)
+    const audioBase64Data = audioFile.startsWith('data:') 
+      ? audioFile 
+      : `data:audio/mpeg;base64,${audioFile}`;
 
     // Log file sizes for debugging
+    const avatarBase64 = avatarBase64Data.split(',')[1] || avatarBase64Data;
+    const audioBase64 = audioBase64Data.split(',')[1] || audioBase64Data;
     console.log(`📊 Avatar size: ${(avatarBase64.length * 0.75 / 1024).toFixed(2)} KB`);
     console.log(`📊 Audio size: ${(audioBase64.length * 0.75 / 1024).toFixed(2)} KB`);
 
     // Upload avatar to Kie.ai
     console.log('📤 Uploading avatar to Kie.ai');
-    const avatarUploadResponse = await fetch(`${KIE_API_BASE}/uploadFile`, {
+    const avatarUploadResponse = await fetch(KIE_FILE_UPLOAD_URL, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${KIE_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        file: avatarBase64,
+        base64Data: avatarBase64Data,
+        uploadPath: 'avatars',
         fileName: `avatar_${userId}_${Date.now()}.png`
       })
     });
@@ -82,25 +86,26 @@ serve(async (req) => {
 
     const avatarData = await avatarUploadResponse.json();
     console.log('📦 Avatar upload response:', JSON.stringify(avatarData));
-    const avatarUrl = avatarData.data?.url || avatarData.url;
     
-    if (!avatarUrl) {
+    if (!avatarData.success || !avatarData.data?.downloadUrl) {
       console.error('❌ No avatar URL in response:', avatarData);
-      throw new Error('Avatar uploaded but no URL returned');
+      throw new Error(`Avatar upload failed: ${avatarData.msg || 'No URL returned'}`);
     }
     
+    const avatarUrl = avatarData.data.downloadUrl;
     console.log('✅ Avatar uploaded:', avatarUrl);
 
     // Upload audio to Kie.ai
     console.log('📤 Uploading audio to Kie.ai');
-    const audioUploadResponse = await fetch(`${KIE_API_BASE}/uploadFile`, {
+    const audioUploadResponse = await fetch(KIE_FILE_UPLOAD_URL, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${KIE_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        file: audioBase64,
+        base64Data: audioBase64Data,
+        uploadPath: 'audio',
         fileName: `audio_${userId}_${Date.now()}.mp3`
       })
     });
@@ -113,12 +118,13 @@ serve(async (req) => {
 
     const audioData = await audioUploadResponse.json();
     console.log('📦 Audio upload response:', JSON.stringify(audioData));
-    const audioUrl = audioData.data?.url || audioData.url;
     
-    if (!audioUrl) {
+    if (!audioData.success || !audioData.data?.downloadUrl) {
       console.error('❌ No audio URL in response:', audioData);
-      throw new Error('Audio uploaded but no URL returned');
+      throw new Error(`Audio upload failed: ${audioData.msg || 'No URL returned'}`);
     }
+    
+    const audioUrl = audioData.data.downloadUrl;
     console.log('✅ Audio uploaded:', audioUrl);
 
     // Create video generation task
