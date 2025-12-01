@@ -56,6 +56,10 @@ serve(async (req) => {
       ? audioFile.split(',')[1] 
       : audioFile;
 
+    // Log file sizes for debugging
+    console.log(`📊 Avatar size: ${(avatarBase64.length * 0.75 / 1024).toFixed(2)} KB`);
+    console.log(`📊 Audio size: ${(audioBase64.length * 0.75 / 1024).toFixed(2)} KB`);
+
     // Upload avatar to Kie.ai
     console.log('📤 Uploading avatar to Kie.ai');
     const avatarUploadResponse = await fetch(`${KIE_API_BASE}/uploadFile`, {
@@ -71,11 +75,20 @@ serve(async (req) => {
     });
 
     if (!avatarUploadResponse.ok) {
-      throw new Error('Failed to upload avatar to Kie.ai');
+      const errorText = await avatarUploadResponse.text();
+      console.error('❌ Avatar upload failed:', avatarUploadResponse.status, errorText);
+      throw new Error(`Failed to upload avatar to Kie.ai: ${avatarUploadResponse.status} - ${errorText}`);
     }
 
     const avatarData = await avatarUploadResponse.json();
+    console.log('📦 Avatar upload response:', JSON.stringify(avatarData));
     const avatarUrl = avatarData.data?.url || avatarData.url;
+    
+    if (!avatarUrl) {
+      console.error('❌ No avatar URL in response:', avatarData);
+      throw new Error('Avatar uploaded but no URL returned');
+    }
+    
     console.log('✅ Avatar uploaded:', avatarUrl);
 
     // Upload audio to Kie.ai
@@ -93,11 +106,19 @@ serve(async (req) => {
     });
 
     if (!audioUploadResponse.ok) {
-      throw new Error('Failed to upload audio to Kie.ai');
+      const errorText = await audioUploadResponse.text();
+      console.error('❌ Audio upload failed:', audioUploadResponse.status, errorText);
+      throw new Error(`Failed to upload audio to Kie.ai: ${audioUploadResponse.status} - ${errorText}`);
     }
 
     const audioData = await audioUploadResponse.json();
+    console.log('📦 Audio upload response:', JSON.stringify(audioData));
     const audioUrl = audioData.data?.url || audioData.url;
+    
+    if (!audioUrl) {
+      console.error('❌ No audio URL in response:', audioData);
+      throw new Error('Audio uploaded but no URL returned');
+    }
     console.log('✅ Audio uploaded:', audioUrl);
 
     // Create video generation task
