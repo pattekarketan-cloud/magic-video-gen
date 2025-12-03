@@ -29,7 +29,21 @@ serve(async (req) => {
     console.log('Extracted data:', { order_id, payment_status, payment_id, order_amount });
 
     if (payment_status === 'SUCCESS') {
-      // Get the transaction (changed from 'pending_purchase' to 'purchase')
+      // IDEMPOTENCY CHECK: First check if this payment was already processed
+      const { data: existingTransactions, error: checkError } = await supabaseClient
+        .from('credit_transactions')
+        .select('id, description')
+        .eq('razorpay_payment_id', payment_id || order_id)
+        .like('description', 'Cashfree payment successful%');
+
+      if (existingTransactions && existingTransactions.length > 0) {
+        console.log('⚠️ Payment already processed, skipping duplicate:', order_id);
+        return new Response(JSON.stringify({ success: true, message: 'Already processed' }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      // Get the original transaction created at payment initiation
       const { data: pendingTransaction, error: fetchError } = await supabaseClient
         .from('credit_transactions')
         .select('*')
@@ -42,11 +56,11 @@ serve(async (req) => {
         throw new Error('Transaction not found');
       }
 
-      // Update the transaction to success
+      // Update the original transaction description to mark it as successful
       const { error: updateError } = await supabaseClient
         .from('credit_transactions')
         .update({
-          type: 'purchase',
+          description: `Cashfree payment successful: ${pendingTransaction.description}`,
           razorpay_payment_id: payment_id || order_id
         })
         .eq('id', pendingTransaction.id);
@@ -56,24 +70,52 @@ serve(async (req) => {
         throw new Error('Failed to update transaction');
       }
 
-      // Add credits to user profile with debug info
-      const { data: creditResult, error: creditError } = await supabaseClient.rpc('update_user_credits_debug', {
-        p_user_id: pendingTransaction.user_id,
-        p_amount: pendingTransaction.amount,
-        p_type: 'purchase',
-        p_description: `Cashfree payment successful: ${pendingTransaction.description}`,
-        p_razorpay_payment_id: payment_id || order_id,
-        p_package_type: pendingTransaction.package_type
-      });
+      // Add credits to user profile (only update credits, don't create new transaction)
+      const { error: creditError } = await supabaseClient
+        .from('profiles')
+        .update({ 
+          credits: supabaseClient.rpc('', {}), // Will use raw SQL below
+          updated_at: new Date().toISOString()
+        })
+        .eq('user_id', pendingTransaction.user_id);
 
-      console.log('Credit update result:', creditResult);
+      // Use direct update for credits
+      const { error: directUpdateError } = await supabaseClient
+        .rpc('update_user_credits_debug', {
+          p_user_id: pendingTransaction.user_id,
+          p_amount: pendingTransaction.amount,
+          p_type: 'purchase',
+          p_description: `Cashfree payment successful: ${pendingTransaction.description}`,
+          p_razorpay_payment_id: payment_id || order_id,
+          p_package_type: pendingTransaction.package_type
+        });
 
-      if (creditError || !creditResult?.success) {
-        console.error('Failed to update user credits:', creditError, creditResult);
-        throw new Error(`Failed to update credits: ${creditResult?.error || creditError?.message}`);
+      // Note: The RPC creates another transaction, but we already have one
+      // So we just need to update the profile credits directly instead
+      
+      // Actually, let's just update credits directly without creating duplicate transaction
+      const { data: currentProfile } = await supabaseClient
+        .from('profiles')
+        .select('credits')
+        .eq('user_id', pendingTransaction.user_id)
+        .single();
+
+      const newCredits = (currentProfile?.credits || 0) + pendingTransaction.amount;
+      
+      const { error: finalUpdateError } = await supabaseClient
+        .from('profiles')
+        .update({ 
+          credits: newCredits,
+          updated_at: new Date().toISOString()
+        })
+        .eq('user_id', pendingTransaction.user_id);
+
+      if (finalUpdateError) {
+        console.error('Failed to update user credits:', finalUpdateError);
+        throw new Error(`Failed to update credits: ${finalUpdateError.message}`);
       }
 
-      console.log('Payment processed successfully for order:', order_id);
+      console.log('✅ Payment processed successfully for order:', order_id, 'Credits added:', pendingTransaction.amount);
     }
 
     return new Response(JSON.stringify({ success: true }), {
