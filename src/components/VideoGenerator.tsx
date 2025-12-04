@@ -713,13 +713,30 @@ export const VideoGenerator: React.FC = () => {
 
     } catch (error: any) {
       console.error('Error starting kie.ai generation:', error);
+      
+      // Close modal and reset state when edge function fails
+      setShowModal(false);
+      setCurrentGenerationId(null);
+      requestInProgressRef.current = false;
+      setIsGenerating(false);
+      
+      // Update database status to failed if generation was created
+      if (currentGenerationId) {
+        try {
+          await supabase
+            .from('video_generations')
+            .update({ status: 'failed' })
+            .eq('id', currentGenerationId);
+        } catch (updateError) {
+          console.error('Error updating generation status:', updateError);
+        }
+      }
+      
       toast({
         title: "Generation Failed",
         description: error.message || "Failed to start video generation.",
         variant: "destructive",
       });
-      requestInProgressRef.current = false;
-      setIsGenerating(false);
     }
   };
 
