@@ -137,28 +137,33 @@ export const VideoHistory = () => {
 
   const handleDownload = async (videoUrl: string, caption: string) => {
     try {
-      const response = await fetch(videoUrl);
-      const blob = await response.blob();
-      
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `video-${caption.substring(0, 30).replace(/[^a-zA-Z0-9]/g, '-')}.mp4`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-      
-      toast({
-        title: "Download Started",
-        description: "Your video download has started",
-      });
+      // First try fetch approach for same-origin or CORS-enabled URLs
+      const response = await fetch(videoUrl, { mode: 'cors' });
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `video-${caption.substring(0, 30).replace(/[^a-zA-Z0-9]/g, '-')}.mp4`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
+        
+        toast({
+          title: "Download Started",
+          description: "Your video download has started",
+        });
+        return;
+      }
+      throw new Error('Fetch failed');
     } catch (error) {
-      console.error('Download error:', error);
+      console.log('Fetch download failed, opening in new tab:', error);
+      // Fallback: open in new tab for CORS-restricted URLs
+      window.open(videoUrl, '_blank');
       toast({
-        title: "Download Failed",
-        description: "Failed to download video",
-        variant: "destructive",
+        title: "Video Opened",
+        description: "Video opened in new tab. Right-click and 'Save video as' to download.",
       });
     }
   };

@@ -241,28 +241,34 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
     if (!videoUrl) return;
     
     try {
-      const response = await fetch(videoUrl);
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.style.display = 'none';
-      a.href = url;
-      a.download = `video_${generationId}.mp4`;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-      
-      toast({
-        title: "Download Started",
-        description: "Your video download has begun.",
-      });
+      // First try fetch approach for same-origin or CORS-enabled URLs
+      const response = await fetch(videoUrl, { mode: 'cors' });
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        a.download = `video_${generationId}.mp4`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+        
+        toast({
+          title: "Download Started",
+          description: "Your video download has begun.",
+        });
+        return;
+      }
+      throw new Error('Fetch failed');
     } catch (error) {
-      console.error('Download error:', error);
+      console.log('Fetch download failed, opening in new tab:', error);
+      // Fallback: open in new tab for CORS-restricted URLs
+      window.open(videoUrl, '_blank');
       toast({
-        title: "Download Failed",
-        description: "There was an error downloading your video.",
-        variant: "destructive",
+        title: "Video Opened",
+        description: "Video opened in new tab. Right-click and 'Save video as' to download.",
       });
     }
   };
