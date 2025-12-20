@@ -65,3 +65,6 @@ verify_jwt = false
 
 [functions.firecrawl-scrape]
 verify_jwt = true
+
+[functions.merge-videos-shotstack]
+verify_jwt = true

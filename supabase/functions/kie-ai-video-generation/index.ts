@@ -28,10 +28,11 @@ serve(async (req) => {
       imageUrl, 
       aspectRatio,
       userId,
-      duration // Video duration for credit tracking
+      duration, // Video duration for credit tracking
+      clipNumber // For 30-sec videos: 1 or 2
     } = await req.json();
 
-    console.log('🎬 Kie AI video generation request:', { generationId, mode, aspectRatio, duration });
+    console.log('🎬 Kie AI video generation request:', { generationId, mode, aspectRatio, duration, clipNumber });
 
     // Check if this is a 25sec storyboard request
     const is25secStoryboard = duration === '25sec' && prompts && Array.isArray(prompts) && prompts.length === 5;
@@ -180,18 +181,40 @@ serve(async (req) => {
         throw new Error(`Failed to create kie.ai task: ${result.msg || 'Unknown error'}`);
       }
 
-      // Store job ID in database
-      await supabaseClient
-        .from('video_generations')
-        .update({ 
-          webhook_response: { 
-            kieJobId: taskId,
-            mode: 'text-to-video',
-            aspectRatio,
-            duration
-          } 
-        })
-        .eq('id', generationId);
+      // Store job ID in database - handle clip-specific storage for 30-sec videos
+      if (clipNumber) {
+        // Get existing webhook data for 30-sec merge
+        const { data: existingGen } = await supabaseClient
+          .from('video_generations')
+          .select('webhook_response')
+          .eq('id', generationId)
+          .single();
+
+        const existingData = existingGen?.webhook_response || {};
+        
+        await supabaseClient
+          .from('video_generations')
+          .update({ 
+            webhook_response: { 
+              ...existingData,
+              [`clip${clipNumber}JobId`]: taskId,
+              [`clip${clipNumber}Status`]: 'processing'
+            } 
+          })
+          .eq('id', generationId);
+      } else {
+        await supabaseClient
+          .from('video_generations')
+          .update({ 
+            webhook_response: { 
+              kieJobId: taskId,
+              mode: 'text-to-video',
+              aspectRatio,
+              duration
+            } 
+          })
+          .eq('id', generationId);
+      }
 
       return new Response(
         JSON.stringify({ success: true, jobId: taskId }),

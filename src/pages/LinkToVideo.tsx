@@ -17,6 +17,7 @@ const LinkToVideo = () => {
   const [loading, setLoading] = useState(true);
   const [linkUrl, setLinkUrl] = useState("");
   const [orientation, setOrientation] = useState<"landscape" | "portrait">("landscape");
+  const [duration, setDuration] = useState<"15sec" | "30sec">("15sec");
   const [audioLanguage, setAudioLanguage] = useState("Indian Male Hindi");
   const [generating, setGenerating] = useState(false);
   const [showProgressModal, setShowProgressModal] = useState(false);
@@ -24,8 +25,11 @@ const LinkToVideo = () => {
   const [generatedVideo, setGeneratedVideo] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const COST = 50;
-  const MAX_TIME = 420;
+  const COST_15SEC = 50;
+  const COST_30SEC = 100;
+  const MAX_TIME = 600; // 10 minutes for 30-sec videos
+
+  const currentCost = duration === "30sec" ? COST_30SEC : COST_15SEC;
 
   const audioLanguages = [
     { value: "Indian Male Hindi", label: "Indian Male Hindi" },
@@ -82,7 +86,7 @@ const LinkToVideo = () => {
     return text.slice(0, max - 1).trimEnd() + "…";
   };
 
-  const generatePrompt = (
+  const generatePrompt15sec = (
     scrapedContent: { title: string; description: string; markdown: string; sourceURL: string },
     language: string
   ) => {
@@ -117,6 +121,77 @@ Rules:
     return clamp(prompt, 1900);
   };
 
+  // Generate two prompts for 30-sec video that will merge seamlessly
+  const generatePrompts30sec = (
+    scrapedContent: { title: string; description: string; markdown: string; sourceURL: string },
+    language: string
+  ): { prompt1: string; prompt2: string } => {
+    const { title, description, markdown, sourceURL } = scrapedContent;
+    const excerpt = clamp(cleanText(markdown || ""), 600);
+
+    const prompt1 = `Create PART 1 of a 2-part promotional video sequence (this is seconds 0-15 of a 30-second video).
+
+Source URL: ${sourceURL}
+Title: ${title || "Not available"}
+Description: ${description || "Not available"}
+Key content excerpt: ${excerpt || "Not available"}
+
+IMPORTANT: This clip must END with a scene that can smoothly transition to Part 2.
+
+Structure for Part 1 (0-15 seconds):
+1) 0–4s: Attention-grabbing hook with the main problem/pain point
+2) 4–10s: Introduce the product/service as the solution
+3) 10–15s: Show 1-2 key benefits with visual demonstrations - END with a zoom out or wide establishing shot
+
+Voiceover:
+- Language: ${language}
+- Tone: Professional, building anticipation
+- End with a transitional phrase like "But that's not all..." or "And there's more..."
+
+Visual style:
+- High resolution, studio-quality lighting
+- Consistent color grading throughout
+- End on a neutral/wide shot for smooth transition
+
+Rules:
+- Do NOT invent features not in the excerpt
+- MUST end on a scene that transitions smoothly`;
+
+    const prompt2 = `Create PART 2 of a 2-part promotional video sequence (this is seconds 15-30 of a 30-second video).
+
+Source URL: ${sourceURL}
+Title: ${title || "Not available"}
+Description: ${description || "Not available"}
+Key content excerpt: ${excerpt || "Not available"}
+
+IMPORTANT: This clip continues from Part 1. Start with a scene that flows from the previous clip's ending.
+
+Structure for Part 2 (15-30 seconds):
+1) 0–3s: Smooth continuation - START with a similar wide/establishing shot or zoom in
+2) 3–10s: Show additional 2-3 benefits, testimonials, or use cases
+3) 10–15s: Strong closing CTA (Visit website / Buy now / Learn more) with brand elements
+
+Voiceover:
+- Language: ${language}
+- Tone: Professional, confident, building to climax
+- Start naturally as if continuing the previous narration
+- End with a clear call-to-action
+
+Visual style:
+- High resolution, studio-quality lighting
+- SAME color grading as Part 1 for consistency
+- Start on a complementary establishing shot
+
+Rules:
+- Do NOT invent features not in the excerpt
+- MUST feel like a natural continuation of Part 1`;
+
+    return {
+      prompt1: clamp(prompt1, 1900),
+      prompt2: clamp(prompt2, 1900)
+    };
+  };
+
   const handleGenerate = async () => {
     if (!userId) {
       toast.error("Please login to generate videos");
@@ -135,7 +210,7 @@ Rules:
       return;
     }
 
-    if (balance < COST) {
+    if (balance < currentCost) {
       toast.error("Insufficient balance. Please recharge your account.");
       return;
     }
@@ -167,131 +242,179 @@ Rules:
 
       setProgressValue(10);
 
-      const prompt = generatePrompt(scrapedContent, audioLanguage);
       const aspectRatio = orientation === "portrait" ? "9:16" : "16:9";
 
-      // First, deduct credits
+      // Deduct credits
       const { error: deductError } = await supabase.rpc('update_user_credits', {
         p_user_id: userId,
-        p_amount: COST,
+        p_amount: currentCost,
         p_type: 'deduction',
-        p_description: 'Link-to-video generation'
+        p_description: `Link-to-video generation (${duration})`
       });
 
       if (deductError) {
         throw new Error('Failed to deduct credits');
       }
 
-      // Create a video generation record
-      const { data: genRecord, error: genError } = await supabase
-        .from('video_generations')
-        .insert({
-          user_id: userId,
-          image_url: linkUrl, // Store the link URL
-          caption: prompt,
-          status: 'processing',
-          title: scrapedContent.title || 'Link to Video',
-          description: scrapedContent.description
-        })
-        .select()
-        .single();
+      if (duration === "15sec") {
+        // Single 15-sec video generation
+        const prompt = generatePrompt15sec(scrapedContent, audioLanguage);
 
-      if (genError || !genRecord) {
-        // Refund credits if record creation fails
-        await supabase.rpc('update_user_credits', {
-          p_user_id: userId,
-          p_amount: COST,
-          p_type: 'purchase',
-          p_description: 'Refund for failed link-to-video generation'
+        const { data: genRecord, error: genError } = await supabase
+          .from('video_generations')
+          .insert({
+            user_id: userId,
+            image_url: linkUrl,
+            caption: prompt,
+            status: 'processing',
+            title: scrapedContent.title || 'Link to Video',
+            description: scrapedContent.description
+          })
+          .select()
+          .single();
+
+        if (genError || !genRecord) {
+          await supabase.rpc('update_user_credits', {
+            p_user_id: userId,
+            p_amount: currentCost,
+            p_type: 'purchase',
+            p_description: 'Refund for failed link-to-video generation'
+          });
+          throw new Error('Failed to create generation record');
+        }
+
+        const generationId = genRecord.id;
+
+        const { data, error } = await supabase.functions.invoke("kie-ai-video-generation", {
+          body: {
+            generationId,
+            mode: 'text-to-video',
+            prompt,
+            aspectRatio,
+            userId,
+            duration: '15sec'
+          },
         });
-        throw new Error('Failed to create generation record');
-      }
 
-      const generationId = genRecord.id;
+        if (error || !data?.success) {
+          await supabase.from('video_generations').update({ status: 'failed' }).eq('id', generationId);
+          await supabase.rpc('update_user_credits', {
+            p_user_id: userId,
+            p_amount: currentCost,
+            p_type: 'purchase',
+            p_description: 'Refund for failed link-to-video generation'
+          });
+          throw new Error(data?.error || error?.message || "Failed to generate video");
+        }
 
-      // Call the kie-ai-video-generation function
-      const { data, error } = await supabase.functions.invoke("kie-ai-video-generation", {
-        body: {
-          generationId,
-          mode: 'text-to-video',
-          prompt,
-          aspectRatio,
-          userId,
-          duration: '15sec'
-        },
-      });
+        setProgressValue(15);
+        pollVideoStatus(generationId);
 
-      if (error || !data?.success) {
-        // Update status to failed
+      } else {
+        // 30-sec video: Generate 2 clips and merge
+        const { prompt1, prompt2 } = generatePrompts30sec(scrapedContent, audioLanguage);
+
+        // Create generation record for 30-sec video
+        const { data: genRecord, error: genError } = await supabase
+          .from('video_generations')
+          .insert({
+            user_id: userId,
+            image_url: linkUrl,
+            caption: `30sec: ${prompt1.substring(0, 200)}...`,
+            status: 'processing',
+            title: scrapedContent.title || 'Link to Video (30s)',
+            description: scrapedContent.description,
+            webhook_response: {
+              mode: '30sec-merge',
+              prompt1,
+              prompt2,
+              aspectRatio,
+              clip1Status: 'pending',
+              clip2Status: 'pending',
+              clip1Url: null,
+              clip2Url: null
+            }
+          })
+          .select()
+          .single();
+
+        if (genError || !genRecord) {
+          await supabase.rpc('update_user_credits', {
+            p_user_id: userId,
+            p_amount: currentCost,
+            p_type: 'purchase',
+            p_description: 'Refund for failed 30-sec link-to-video generation'
+          });
+          throw new Error('Failed to create generation record');
+        }
+
+        const generationId = genRecord.id;
+        setProgressValue(15);
+
+        toast.info("Generating 2 clips for 30-second video...");
+
+        // Start both clip generations in parallel
+        const [clip1Result, clip2Result] = await Promise.all([
+          supabase.functions.invoke("kie-ai-video-generation", {
+            body: {
+              generationId,
+              mode: 'text-to-video',
+              prompt: prompt1,
+              aspectRatio,
+              userId,
+              duration: '15sec',
+              clipNumber: 1
+            },
+          }),
+          supabase.functions.invoke("kie-ai-video-generation", {
+            body: {
+              generationId,
+              mode: 'text-to-video',
+              prompt: prompt2,
+              aspectRatio,
+              userId,
+              duration: '15sec',
+              clipNumber: 2
+            },
+          })
+        ]);
+
+        if (clip1Result.error || !clip1Result.data?.success) {
+          console.error('Clip 1 failed:', clip1Result.error);
+        }
+        if (clip2Result.error || !clip2Result.data?.success) {
+          console.error('Clip 2 failed:', clip2Result.error);
+        }
+
+        // Update with job IDs
+        const webhookData = genRecord.webhook_response as any;
         await supabase
           .from('video_generations')
-          .update({ status: 'failed' })
+          .update({
+            webhook_response: {
+              ...webhookData,
+              clip1JobId: clip1Result.data?.jobId,
+              clip2JobId: clip2Result.data?.jobId,
+              clip1Status: clip1Result.data?.success ? 'processing' : 'failed',
+              clip2Status: clip2Result.data?.success ? 'processing' : 'failed'
+            }
+          })
           .eq('id', generationId);
-          
-        // Refund credits
-        await supabase.rpc('update_user_credits', {
-          p_user_id: userId,
-          p_amount: COST,
-          p_type: 'purchase',
-          p_description: 'Refund for failed link-to-video generation'
-        });
-        
-        throw new Error(data?.error || error?.message || "Failed to generate video");
+
+        if (!clip1Result.data?.success || !clip2Result.data?.success) {
+          await supabase.from('video_generations').update({ status: 'failed' }).eq('id', generationId);
+          await supabase.rpc('update_user_credits', {
+            p_user_id: userId,
+            p_amount: currentCost,
+            p_type: 'purchase',
+            p_description: 'Refund for failed 30-sec link-to-video generation'
+          });
+          throw new Error("Failed to start video generation for both clips");
+        }
+
+        setProgressValue(20);
+        poll30secVideoStatus(generationId);
       }
-
-      setProgressValue(15);
-
-      // Poll for video status
-      const startTime = Date.now();
-      
-      const pollInterval = setInterval(async () => {
-        const elapsed = Math.floor((Date.now() - startTime) / 1000);
-        
-        const progressPercent = Math.min(15 + (elapsed / MAX_TIME) * 80, 95);
-        setProgressValue(progressPercent);
-        
-        if (elapsed >= MAX_TIME) {
-          clearInterval(pollInterval);
-          setShowProgressModal(false);
-          toast.info("Generation is taking longer than expected. Check your dashboard for status.");
-          setGenerating(false);
-          return;
-        }
-
-        try {
-          // Check database for status
-          const { data: statusData, error: statusError } = await supabase
-            .from('video_generations')
-            .select('status, video_url')
-            .eq('id', generationId)
-            .single();
-
-          if (statusError) {
-            console.error('Status check error:', statusError);
-            return;
-          }
-
-          if (statusData?.status === 'failed') {
-            clearInterval(pollInterval);
-            setGenerating(false);
-            setErrorMessage("Video generation failed");
-            setProgressValue(100);
-            return;
-          }
-
-          if (statusData?.status === 'completed' && statusData?.video_url) {
-            clearInterval(pollInterval);
-            setGeneratedVideo(statusData.video_url);
-            setProgressValue(100);
-            setGenerating(false);
-            await fetchBalance(userId);
-            toast.success("Video generated successfully!");
-            return;
-          }
-        } catch (err) {
-          console.error("Status check error:", err);
-        }
-      }, 5000);
 
     } catch (error: any) {
       console.error("Generation error:", error);
@@ -299,6 +422,111 @@ Rules:
       setProgressValue(100);
       setGenerating(false);
     }
+  };
+
+  const pollVideoStatus = (generationId: string) => {
+    const startTime = Date.now();
+    
+    const pollInterval = setInterval(async () => {
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      const progressPercent = Math.min(15 + (elapsed / MAX_TIME) * 80, 95);
+      setProgressValue(progressPercent);
+      
+      if (elapsed >= MAX_TIME) {
+        clearInterval(pollInterval);
+        setShowProgressModal(false);
+        toast.info("Generation is taking longer than expected. Check your dashboard for status.");
+        setGenerating(false);
+        return;
+      }
+
+      try {
+        const { data: statusData, error: statusError } = await supabase
+          .from('video_generations')
+          .select('status, video_url')
+          .eq('id', generationId)
+          .single();
+
+        if (statusError) return;
+
+        if (statusData?.status === 'failed') {
+          clearInterval(pollInterval);
+          setGenerating(false);
+          setErrorMessage("Video generation failed");
+          setProgressValue(100);
+          return;
+        }
+
+        if (statusData?.status === 'completed' && statusData?.video_url) {
+          clearInterval(pollInterval);
+          setGeneratedVideo(statusData.video_url);
+          setProgressValue(100);
+          setGenerating(false);
+          await fetchBalance(userId!);
+          toast.success("Video generated successfully!");
+          return;
+        }
+      } catch (err) {
+        console.error("Status check error:", err);
+      }
+    }, 5000);
+  };
+
+  const poll30secVideoStatus = (generationId: string) => {
+    const startTime = Date.now();
+    
+    const pollInterval = setInterval(async () => {
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      const progressPercent = Math.min(20 + (elapsed / MAX_TIME) * 75, 95);
+      setProgressValue(progressPercent);
+      
+      if (elapsed >= MAX_TIME) {
+        clearInterval(pollInterval);
+        setShowProgressModal(false);
+        toast.info("Generation is taking longer than expected. Check your dashboard for status.");
+        setGenerating(false);
+        return;
+      }
+
+      try {
+        const { data: statusData, error: statusError } = await supabase
+          .from('video_generations')
+          .select('status, video_url, webhook_response')
+          .eq('id', generationId)
+          .single();
+
+        if (statusError) return;
+
+        if (statusData?.status === 'failed') {
+          clearInterval(pollInterval);
+          setGenerating(false);
+          setErrorMessage("Video generation failed");
+          setProgressValue(100);
+          return;
+        }
+
+        if (statusData?.status === 'completed' && statusData?.video_url) {
+          clearInterval(pollInterval);
+          setGeneratedVideo(statusData.video_url);
+          setProgressValue(100);
+          setGenerating(false);
+          await fetchBalance(userId!);
+          toast.success("30-second video generated and merged successfully!");
+          return;
+        }
+
+        // Check clip status for progress updates
+        const webhookData = statusData?.webhook_response as any;
+        if (webhookData?.clip1Status === 'completed' && webhookData?.clip2Status !== 'completed') {
+          setProgressValue(Math.max(progressPercent, 60));
+        }
+        if (webhookData?.mergeStatus === 'processing') {
+          setProgressValue(Math.max(progressPercent, 85));
+        }
+      } catch (err) {
+        console.error("Status check error:", err);
+      }
+    }, 5000);
   };
 
   if (loading) {
@@ -354,6 +582,31 @@ Rules:
                 </div>
               </div>
 
+              {/* Duration Selection */}
+              <div className="space-y-3">
+                <Label className="text-white">Select Duration</Label>
+                <RadioGroup 
+                  value={duration} 
+                  onValueChange={(val) => setDuration(val as "15sec" | "30sec")} 
+                  className="grid grid-cols-2 gap-3"
+                >
+                  <Label className="flex flex-col gap-1 p-4 bg-[#1F1F2E] border border-[#4A4A5E] rounded-lg cursor-pointer hover:border-primary transition-colors [&:has(:checked)]:border-primary [&:has(:checked)]:bg-primary/10 text-white">
+                    <div className="flex items-center gap-3">
+                      <RadioGroupItem value="15sec" className="text-primary" />
+                      <span className="font-semibold">15 Seconds</span>
+                    </div>
+                    <span className="text-primary font-bold ml-7">₹{COST_15SEC}</span>
+                  </Label>
+                  <Label className="flex flex-col gap-1 p-4 bg-[#1F1F2E] border border-[#4A4A5E] rounded-lg cursor-pointer hover:border-primary transition-colors [&:has(:checked)]:border-primary [&:has(:checked)]:bg-primary/10 text-white">
+                    <div className="flex items-center gap-3">
+                      <RadioGroupItem value="30sec" className="text-primary" />
+                      <span className="font-semibold">30 Seconds</span>
+                    </div>
+                    <span className="text-primary font-bold ml-7">₹{COST_30SEC}</span>
+                  </Label>
+                </RadioGroup>
+              </div>
+
               <div className="space-y-3">
                 <Label className="text-white">Select Orientation</Label>
                 <RadioGroup 
@@ -387,17 +640,17 @@ Rules:
               <div className="flex items-center justify-between p-4 bg-[#1F1F2E] rounded-lg">
                 <div className="text-white/60">
                   <span className="block text-sm">Video Duration:</span>
-                  <span className="text-white font-semibold">15 Seconds</span>
+                  <span className="text-white font-semibold">{duration === "30sec" ? "30 Seconds" : "15 Seconds"}</span>
                 </div>
                 <div className="text-right">
                   <span className="block text-white/60 text-sm">Cost:</span>
-                  <span className="text-primary font-bold text-xl">₹{COST}</span>
+                  <span className="text-primary font-bold text-xl">₹{currentCost}</span>
                 </div>
               </div>
 
               <Button
                 onClick={handleGenerate}
-                disabled={generating || balance < COST || !linkUrl.trim()}
+                disabled={generating || balance < currentCost || !linkUrl.trim()}
                 className="w-full h-14 text-lg font-semibold bg-primary hover:bg-primary/90"
               >
                 {generating ? (
@@ -406,11 +659,11 @@ Rules:
                     Generating...
                   </>
                 ) : (
-                  <>Generate Video - ₹{COST}</>
+                  <>Generate Video - ₹{currentCost}</>
                 )}
               </Button>
 
-              {balance < COST && (
+              {balance < currentCost && (
                 <p className="text-center text-destructive text-sm">
                   Insufficient balance. Please recharge to continue.
                 </p>
