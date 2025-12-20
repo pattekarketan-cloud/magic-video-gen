@@ -15,6 +15,7 @@ import { SocialCallback } from "./pages/SocialCallback";
 import AudioToVideo from "./pages/AudioToVideo";
 import AudioToVideoGenerate from "./pages/AudioToVideoGenerate";
 import NotFound from "./pages/NotFound";
+import LinkToVideo from "./pages/LinkToVideo";
 
 const queryClient = new QueryClient();
 
@@ -36,6 +37,7 @@ const App = () => (
             <Route path="/social-callback" element={<SocialCallback />} />
             <Route path="/audio-to-video" element={<AudioToVideo />} />
             <Route path="/audio-to-video/generate" element={<AudioToVideoGenerate />} />
+            <Route path="/link-to-video" element={<LinkToVideo />} />
             
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
