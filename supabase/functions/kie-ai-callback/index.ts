@@ -6,9 +6,6 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-const KIE_API_KEY = Deno.env.get('KIE_API_KEY');
-const KIE_API_BASE = "https://api.kie.ai/api/v1/jobs";
-
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -35,11 +32,37 @@ serve(async (req) => {
       );
     }
 
-    // Find the generation record by job ID
-    const { data: generations, error: findError } = await supabaseClient
+    // Find the generation record by job ID - check both main kieJobId and clip job IDs
+    let { data: generations, error: findError } = await supabaseClient
       .from('video_generations')
       .select('*')
       .contains('webhook_response', { kieJobId: taskId });
+
+    // If not found, check for clip1 or clip2 job IDs
+    let clipNumber = 0;
+    if (!generations || generations.length === 0) {
+      const { data: clip1Gens } = await supabaseClient
+        .from('video_generations')
+        .select('*')
+        .contains('webhook_response', { clip1JobId: taskId });
+      
+      if (clip1Gens && clip1Gens.length > 0) {
+        generations = clip1Gens;
+        clipNumber = 1;
+      }
+    }
+
+    if (!generations || generations.length === 0) {
+      const { data: clip2Gens } = await supabaseClient
+        .from('video_generations')
+        .select('*')
+        .contains('webhook_response', { clip2JobId: taskId });
+      
+      if (clip2Gens && clip2Gens.length > 0) {
+        generations = clip2Gens;
+        clipNumber = 2;
+      }
+    }
 
     if (findError || !generations || generations.length === 0) {
       console.error('❌ Generation not found for taskId:', taskId);
@@ -56,11 +79,12 @@ serve(async (req) => {
       generationId: generation.id, 
       mode: webhookData.mode,
       state,
-      code
+      code,
+      clipNumber
     });
 
+    // Handle failure
     if (state === 'fail' || code === 501) {
-      // Handle failure - refund credits
       console.log('❌ Kie AI job failed:', taskId, 'Reason:', data?.failMsg);
       
       await supabaseClient
@@ -68,18 +92,23 @@ serve(async (req) => {
         .update({ status: 'failed' })
         .eq('id', generation.id);
 
-      // Refund credits based on video duration
-      // Determine rupees from webhook_response or default to 30
-      const duration = webhookData.duration || '10sec';
-      const rupees = duration === '8sec' ? 100 :
-                          duration === '10sec' ? 30 :
-                          duration === '30sec' ? 90 : 150;
+      // Refund credits based on mode
+      let refundAmount = 50;
+      if (webhookData.mode === '30sec-merge') {
+        refundAmount = 100;
+      } else {
+        const duration = webhookData.duration || '10sec';
+        refundAmount = duration === '8sec' ? 100 :
+                       duration === '10sec' ? 30 :
+                       duration === '15sec' ? 50 :
+                       duration === '30sec' ? 90 : 150;
+      }
       
       await supabaseClient.rpc('update_user_credits', {
         p_user_id: generation.user_id,
-        p_amount: rupees,
+        p_amount: refundAmount,
         p_type: 'purchase',
-        p_description: `Refund for failed ${duration} video generation`
+        p_description: `Refund for failed video generation`
       });
 
       return new Response(
@@ -89,9 +118,6 @@ serve(async (req) => {
     }
 
     if (state === 'success' && code === 200) {
-      // Both text-to-video and image-to-video complete in single step
-      console.log('✅ Video generation completed for mode:', webhookData.mode);
-      
       // Parse resultJson to extract video URL
       let videoUrl = null;
       if (data?.resultJson) {
@@ -110,17 +136,12 @@ serve(async (req) => {
           .update({ status: 'failed' })
           .eq('id', generation.id);
 
-        // Refund credits based on video duration
-        const duration = webhookData.duration || '10sec';
-        const rupees = duration === '8sec' ? 100 :
-                            duration === '10sec' ? 30 :
-                            duration === '30sec' ? 90 : 150;
-        
+        const refundAmount = webhookData.mode === '30sec-merge' ? 100 : 50;
         await supabaseClient.rpc('update_user_credits', {
           p_user_id: generation.user_id,
-          p_amount: rupees,
+          p_amount: refundAmount,
           p_type: 'purchase',
-          p_description: `Refund for failed ${duration} video generation`
+          p_description: `Refund for failed video generation`
         });
 
         return new Response(
@@ -128,8 +149,99 @@ serve(async (req) => {
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
-      
+
       console.log('📹 Video URL extracted:', videoUrl);
+
+      // Handle 30-sec merge mode
+      if (webhookData.mode === '30sec-merge' && clipNumber > 0) {
+        console.log(`✅ Clip ${clipNumber} completed for 30-sec video`);
+
+        // Update the specific clip status and URL
+        const updateData: any = {
+          [`clip${clipNumber}Status`]: 'completed',
+          [`clip${clipNumber}Url`]: videoUrl
+        };
+
+        const newWebhookData = { ...webhookData, ...updateData };
+        
+        await supabaseClient
+          .from('video_generations')
+          .update({ webhook_response: newWebhookData })
+          .eq('id', generation.id);
+
+        // Check if both clips are now completed
+        const clip1Done = clipNumber === 1 ? true : webhookData.clip1Status === 'completed';
+        const clip2Done = clipNumber === 2 ? true : webhookData.clip2Status === 'completed';
+        const clip1Url = clipNumber === 1 ? videoUrl : webhookData.clip1Url;
+        const clip2Url = clipNumber === 2 ? videoUrl : webhookData.clip2Url;
+
+        console.log('📊 Clip status check:', { clip1Done, clip2Done, clip1Url, clip2Url });
+
+        if (clip1Done && clip2Done && clip1Url && clip2Url) {
+          console.log('🔗 Both clips ready, initiating merge...');
+          
+          // Update webhook data with merge status
+          await supabaseClient
+            .from('video_generations')
+            .update({ 
+              webhook_response: {
+                ...newWebhookData,
+                clip1Url,
+                clip2Url,
+                mergeStatus: 'initiating'
+              }
+            })
+            .eq('id', generation.id);
+
+          // Call the merge function
+          try {
+            const mergeResponse = await fetch(
+              `${Deno.env.get('SUPABASE_URL')}/functions/v1/merge-videos-shotstack`,
+              {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`
+                },
+                body: JSON.stringify({
+                  generationId: generation.id,
+                  videoUrl1: clip1Url,
+                  videoUrl2: clip2Url,
+                  aspectRatio: webhookData.aspectRatio
+                })
+              }
+            );
+
+            const mergeResult = await mergeResponse.json();
+            console.log('🔗 Merge initiated:', mergeResult);
+
+            if (!mergeResult.success) {
+              throw new Error(mergeResult.error || 'Merge failed');
+            }
+          } catch (mergeError) {
+            console.error('❌ Merge error:', mergeError);
+            await supabaseClient
+              .from('video_generations')
+              .update({ status: 'failed' })
+              .eq('id', generation.id);
+
+            await supabaseClient.rpc('update_user_credits', {
+              p_user_id: generation.user_id,
+              p_amount: 100,
+              p_type: 'purchase',
+              p_description: 'Refund for failed 30-sec video merge'
+            });
+          }
+        }
+
+        return new Response(
+          JSON.stringify({ success: true, message: `Clip ${clipNumber} completed` }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      // Standard single-video completion
+      console.log('✅ Video generation completed for mode:', webhookData.mode);
       
       await supabaseClient
         .from('video_generations')
@@ -144,7 +256,6 @@ serve(async (req) => {
         console.log('Post immediately flag detected, generating metadata and posting...');
         
         try {
-          // Generate metadata using AI
           const metadataResponse = await fetch(
             `${Deno.env.get('SUPABASE_URL')}/functions/v1/generate-social-metadata`,
             {
@@ -161,7 +272,6 @@ serve(async (req) => {
             const metadata = await metadataResponse.json();
             console.log('Generated metadata:', metadata);
 
-            // Update video record with metadata
             await supabaseClient
               .from('video_generations')
               .update({
@@ -171,7 +281,6 @@ serve(async (req) => {
               })
               .eq('id', generation.id);
 
-            // Post to social media
             await fetch(
               `${Deno.env.get('SUPABASE_URL')}/functions/v1/post-to-social`,
               {
@@ -193,7 +302,6 @@ serve(async (req) => {
           }
         } catch (postError) {
           console.error('Error in immediate posting:', postError);
-          // Don't fail the entire request for posting errors
         }
       }
     }
