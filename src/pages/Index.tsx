@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/useAuth';
 import { Link, useNavigate } from 'react-router-dom';
-import { Video, Image, Mic } from 'lucide-react';
+import { Video, Image, Mic, Link as LinkIcon } from 'lucide-react';
 
 
 const Index = () => {
@@ -89,7 +89,7 @@ const Index = () => {
             <>
               {activeTab === 'generator' && (
                 <Tabs defaultValue="video" className="w-full">
-                  <TabsList className="grid w-full grid-cols-3 mb-8">
+                  <TabsList className="grid w-full grid-cols-4 mb-8">
                     <TabsTrigger value="video" className="flex items-center gap-2">
                       <Video className="h-4 w-4" />
                       Video Generation
@@ -101,6 +101,10 @@ const Index = () => {
                     <TabsTrigger value="audio-video" className="flex items-center gap-2" onClick={() => navigate('/audio-to-video')}>
                       <Mic className="h-4 w-4" />
                       Audio to Video
+                    </TabsTrigger>
+                    <TabsTrigger value="link-video" className="flex items-center gap-2" onClick={() => navigate('/link-to-video')}>
+                      <LinkIcon className="h-4 w-4" />
+                      Link to Video
                     </TabsTrigger>
                   </TabsList>
                   <TabsContent value="video" className="w-full">
@@ -124,7 +128,7 @@ const Index = () => {
                 </Button>
               </div>
               <Tabs defaultValue="video" className="w-full">
-                <TabsList className="grid w-full grid-cols-3 mb-8">
+                <TabsList className="grid w-full grid-cols-4 mb-8">
                   <TabsTrigger value="video" className="flex items-center gap-2">
                     <Video className="h-4 w-4" />
                     Video Generation
@@ -136,6 +140,10 @@ const Index = () => {
                   <TabsTrigger value="audio-video" className="flex items-center gap-2" onClick={() => navigate('/audio-to-video')}>
                     <Mic className="h-4 w-4" />
                     Audio to Video
+                  </TabsTrigger>
+                  <TabsTrigger value="link-video" className="flex items-center gap-2" onClick={() => navigate('/link-to-video')}>
+                    <LinkIcon className="h-4 w-4" />
+                    Link to Video
                   </TabsTrigger>
                 </TabsList>
                 <TabsContent value="video" className="w-full">
