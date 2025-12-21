@@ -86,116 +86,117 @@ const LinkToVideo = () => {
     return text.slice(0, max - 1).trimEnd() + "…";
   };
 
-  const generatePrompt15sec = (
+  // AI-powered prompt generation that analyzes website type
+  const generateAIPrompt = async (
     scrapedContent: { title: string; description: string; markdown: string; sourceURL: string },
-    language: string
-  ) => {
-    const { title, description, markdown, sourceURL } = scrapedContent;
-    const excerpt = clamp(cleanText(markdown || ""), 900);
+    language: string,
+    videoDuration: '15sec' | '30sec',
+    videoAspectRatio: string
+  ): Promise<{ prompt?: string; prompt1?: string; prompt2?: string; websiteType?: string }> => {
+    try {
+      toast.info("Analyzing website to create perfect video prompt...");
+      
+      const { data, error } = await supabase.functions.invoke("generate-video-prompt", {
+        body: {
+          scrapedContent,
+          language,
+          duration: videoDuration,
+          aspectRatio: videoAspectRatio
+        },
+      });
 
-    const prompt = `Create a high-quality promotional video for the product/service described below.
+      if (error || !data?.success) {
+        console.error("AI prompt generation failed:", error || data?.error);
+        // Fallback to basic prompt
+        return getFallbackPrompt(scrapedContent, language, videoDuration);
+      }
 
-Source URL: ${sourceURL}
-Title: ${title || "Not available"}
-Description: ${description || "Not available"}
-Key content excerpt: ${excerpt || "Not available"}
-
-Create a short, engaging promotional video with this structure:
-1) 0–3s: Hook + main value proposition (on-screen text)
-2) 3–10s: Show product/service + 2–3 benefits explicitly found in the excerpt
-3) 10–15s: Strong CTA (Visit website / Buy now / Learn more)
-
-Voiceover:
-- Language: ${language}
-- Tone: Professional, confident, promotional
-- Use ONLY product name/features that are present in the excerpt/title/description.
-
-Visual style:
-- High resolution, studio-quality lighting
-- No real people unless required by the product
-
-Rules:
-- Do NOT invent features
-- Do NOT use anything not present in the excerpt/title/description`;
-
-    return clamp(prompt, 1900);
+      if (videoDuration === '15sec') {
+        return { prompt: data.prompt };
+      } else {
+        toast.info(`Detected website type: ${data.websiteType || 'General'}`);
+        return { 
+          prompt1: data.prompt1, 
+          prompt2: data.prompt2,
+          websiteType: data.websiteType
+        };
+      }
+    } catch (err) {
+      console.error("Error in AI prompt generation:", err);
+      return getFallbackPrompt(scrapedContent, language, videoDuration);
+    }
   };
 
-  // Generate two prompts for 30-sec video that will merge seamlessly as ONE continuous video
-  const generatePrompts30sec = (
+  // Fallback prompt if AI generation fails
+  const getFallbackPrompt = (
     scrapedContent: { title: string; description: string; markdown: string; sourceURL: string },
-    language: string
-  ): { prompt1: string; prompt2: string } => {
+    language: string,
+    videoDuration: '15sec' | '30sec'
+  ): { prompt?: string; prompt1?: string; prompt2?: string } => {
     const { title, description, markdown, sourceURL } = scrapedContent;
-    const excerpt = clamp(cleanText(markdown || ""), 500);
+    const excerpt = clamp(cleanText(markdown || ""), 800);
+    const businessName = title || "this business";
 
-    // Create a shared visual identity to ensure consistency
-    const sharedVisualIdentity = `
-CRITICAL VISUAL CONTINUITY REQUIREMENTS:
-- Background: Pure white or soft gradient (#ffffff to #f5f5f5) studio backdrop
-- Lighting: Bright, even, professional studio lighting with soft shadows
-- Color palette: Use ONLY the brand colors visible in the product/logo
-- Camera style: Static or slow cinematic movements only
-- No text overlays except subtle product name/logo
-- Product should always be centered and prominent
-- Maintain EXACT same visual style, lighting, and color grading as the other clip`;
+    if (videoDuration === '15sec') {
+      const prompt = `Create a professional promotional video for: ${businessName}
+Website: ${sourceURL}
+About: ${description || excerpt}
 
-    const productName = title || "the product";
+IMPORTANT: Analyze the content to determine if this is a SERVICE (agency, consulting, SaaS) or PRODUCT (physical item).
+- For SERVICES: Show abstract concepts, professional environments, happy customers, workflows
+- For PRODUCTS: Show the actual product, packaging, usage
 
-    const prompt1 = `Create a 15-SECOND promotional video clip. This is PART 1 of a 2-part video that will be merged together.
+Structure:
+0-3s: Engaging hook with main value proposition
+3-10s: Showcase 2-3 key benefits/features mentioned in the content
+10-15s: Strong call-to-action
 
-Product: ${productName}
-Source: ${sourceURL}
-Details: ${excerpt || description || "Premium product"}
+Voiceover: ${language}, professional and confident tone
+DO NOT invent features not mentioned in the content.`;
 
-STRUCTURE (0-15 seconds):
-0-4s: Open with the product elegantly appearing/rotating on white backdrop. Smooth zoom in.
-4-10s: Show the product from multiple angles. Highlight 2 key features with subtle motion.
-10-15s: IMPORTANT - End with a wide shot of the product, camera slowly pulling back. The product should be centered and stable for seamless transition.
+      return { prompt: clamp(prompt, 1900) };
+    } else {
+      const sharedStyle = `
+VISUAL STYLE:
+- Clean, professional background matching the business type
+- Consistent lighting and color grading across both clips
+- Smooth camera movements
+- No abrupt scene changes at clip boundaries`;
 
-VOICEOVER (${language}):
-- Professional, warm, confident tone
-- Introduce the product name clearly
-- Mention 2 key benefits
-- END the voiceover with a pause or transitional word like "and..." or leave a brief silence
+      const prompt1 = `Create Part 1 of a 2-part promotional video for: ${businessName}
+Website: ${sourceURL}
+About: ${description || excerpt}
 
-${sharedVisualIdentity}
+This is a ${excerpt.toLowerCase().includes('service') || excerpt.toLowerCase().includes('agency') || excerpt.toLowerCase().includes('consult') ? 'SERVICE-BASED' : 'BUSINESS'} website.
 
-CRITICAL FOR SEAMLESS MERGE:
-- Last 2 seconds must show product on clean white/neutral background
-- Camera must be stable or slowly moving outward
-- No abrupt movements or scene changes at the end
-- Audio should fade slightly or have a natural pause at 15 seconds`;
+Structure (0-15s):
+0-4s: Professional opening with business name/logo
+4-12s: Introduce the main offering and 2 key benefits
+12-15s: Transition scene - camera slowly pulls back, scene fades slightly
 
-    const prompt2 = `Create a 15-SECOND promotional video clip. This is PART 2 of a 2-part video that will be merged together.
+Voiceover (${language}): Introduce the business warmly, end with "and that's just the beginning..." or similar transition phrase.
 
-Product: ${productName}
-Source: ${sourceURL}
-Details: ${excerpt || description || "Premium product"}
+${sharedStyle}
+CRITICAL: End with a stable, neutral scene for seamless transition to Part 2.`;
 
-STRUCTURE (0-15 seconds):
-0-3s: IMPORTANT - Start with the product on white backdrop, camera slowly zooming in from a wide shot. Match the ending of Part 1.
-3-10s: Continue showcasing the product. Show usage scenarios or additional 2-3 benefits.
-10-15s: Strong closing with product prominently displayed. Add call-to-action visually if appropriate.
+      const prompt2 = `Create Part 2 of a 2-part promotional video for: ${businessName}
+Website: ${sourceURL}
+About: ${description || excerpt}
 
-VOICEOVER (${language}):
-- SAME voice, tone, and style as Part 1
-- Continue naturally as if no break happened
-- Start mid-sentence or with a connecting word like "Plus..." or "And that's not all..."
-- End with clear call-to-action
+This is a ${excerpt.toLowerCase().includes('service') || excerpt.toLowerCase().includes('agency') || excerpt.toLowerCase().includes('consult') ? 'SERVICE-BASED' : 'BUSINESS'} website.
 
-${sharedVisualIdentity}
+Structure (0-15s):
+0-3s: Continue from Part 1's ending - same visual style, camera slowly zooms in
+3-10s: Show 2-3 additional benefits or customer success indicators
+10-15s: Strong closing with clear call-to-action
 
-CRITICAL FOR SEAMLESS MERGE:
-- First 2 seconds must match Part 1's ending (product on clean background, similar framing)
-- Camera movement should complement Part 1's ending (if Part 1 ended zooming out, start zooming in)
-- Audio should start smoothly, matching Part 1's volume and tone
-- Maintain IDENTICAL visual style - same lighting, colors, and backdrop`;
+Voiceover (${language}): Start with "What's more..." or "Plus...", end with compelling CTA.
 
-    return {
-      prompt1: clamp(prompt1, 1900),
-      prompt2: clamp(prompt2, 1900)
-    };
+${sharedStyle}
+CRITICAL: Match Part 1's visual style exactly. Start where Part 1 ended.`;
+
+      return { prompt1: clamp(prompt1, 1900), prompt2: clamp(prompt2, 1900) };
+    }
   };
 
   const handleGenerate = async () => {
@@ -263,8 +264,13 @@ CRITICAL FOR SEAMLESS MERGE:
       }
 
       if (duration === "15sec") {
-        // Single 15-sec video generation
-        const prompt = generatePrompt15sec(scrapedContent, audioLanguage);
+        // Single 15-sec video generation - use AI prompt generator
+        const promptResult = await generateAIPrompt(scrapedContent, audioLanguage, '15sec', aspectRatio);
+        const prompt = promptResult.prompt || '';
+
+        if (!prompt) {
+          throw new Error('Failed to generate video prompt');
+        }
 
         const { data: genRecord, error: genError } = await supabase
           .from('video_generations')
@@ -317,8 +323,16 @@ CRITICAL FOR SEAMLESS MERGE:
         pollVideoStatus(generationId);
 
       } else {
-        // 30-sec video: Generate 2 clips and merge
-        const { prompt1, prompt2 } = generatePrompts30sec(scrapedContent, audioLanguage);
+        // 30-sec video: Generate 2 clips and merge - use AI prompt generator
+        const promptResult = await generateAIPrompt(scrapedContent, audioLanguage, '30sec', aspectRatio);
+        const prompt1 = promptResult.prompt1 || '';
+        const prompt2 = promptResult.prompt2 || '';
+
+        if (!prompt1 || !prompt2) {
+          throw new Error('Failed to generate video prompts for 30-sec video');
+        }
+
+        console.log('Website type detected:', promptResult.websiteType);
 
         // Create generation record for 30-sec video
         const { data: genRecord, error: genError } = await supabase
@@ -332,6 +346,7 @@ CRITICAL FOR SEAMLESS MERGE:
             description: scrapedContent.description,
             webhook_response: {
               mode: '30sec-merge',
+              websiteType: promptResult.websiteType,
               prompt1,
               prompt2,
               aspectRatio,
