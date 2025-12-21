@@ -7,6 +7,7 @@ const corsHeaders = {
 };
 
 const CREATOMATE_API_KEY = Deno.env.get('CREATOMATE_API_KEY');
+const CREATOMATE_TEMPLATE_ID = 'e40b56e6-0364-4588-a47a-d1554d9111ac';
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -19,7 +20,7 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
-    const { generationId, videoUrl1, videoUrl2, aspectRatio } = await req.json();
+    const { generationId, videoUrl1, videoUrl2 } = await req.json();
 
     console.log('🔗 Merging videos for generation:', generationId);
     console.log('📹 Video 1:', videoUrl1);
@@ -33,39 +34,19 @@ serve(async (req) => {
       throw new Error('Both video URLs are required');
     }
 
-    // Determine output dimensions based on aspect ratio
-    let width = 1280;
-    let height = 720;
-    if (aspectRatio === '9:16') {
-      width = 720;
-      height = 1280;
-    }
-
-    // Create Creatomate render request to concatenate videos
+    // Create Creatomate render request using template
     const renderPayload = {
-      output_format: 'mp4',
-      width,
-      height,
-      elements: [
-        {
-          type: 'video',
-          source: videoUrl1,
-          duration: null, // auto-detect
-          time: 0
-        },
-        {
-          type: 'video', 
-          source: videoUrl2,
-          duration: null, // auto-detect
-          time: 'end' // Start after first video ends
-        }
-      ]
+      template_id: CREATOMATE_TEMPLATE_ID,
+      modifications: {
+        "Video-1.source": videoUrl1,
+        "Video-2.source": videoUrl2
+      }
     };
 
     console.log('📤 Sending to Creatomate:', JSON.stringify(renderPayload, null, 2));
 
     // Submit render job to Creatomate
-    const renderResponse = await fetch('https://api.creatomate.com/v1/renders', {
+    const renderResponse = await fetch('https://api.creatomate.com/v2/renders', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${CREATOMATE_API_KEY}`,
@@ -128,7 +109,7 @@ async function pollCreatomateRender(supabaseClient: any, generationId: string, r
     attempts++;
 
     try {
-      const statusResponse = await fetch(`https://api.creatomate.com/v1/renders/${renderId}`, {
+      const statusResponse = await fetch(`https://api.creatomate.com/v2/renders/${renderId}`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${CREATOMATE_API_KEY!}`
