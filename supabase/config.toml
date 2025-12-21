@@ -68,3 +68,6 @@ verify_jwt = true
 
 [functions.merge-videos-shotstack]
 verify_jwt = true
+
+[functions.generate-video-prompt]
+verify_jwt = true
