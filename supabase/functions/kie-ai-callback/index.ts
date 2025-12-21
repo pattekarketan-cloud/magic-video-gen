@@ -169,13 +169,24 @@ serve(async (req) => {
           .update({ webhook_response: newWebhookData })
           .eq('id', generation.id);
 
-        // Check if both clips are now completed
-        const clip1Done = clipNumber === 1 ? true : webhookData.clip1Status === 'completed';
-        const clip2Done = clipNumber === 2 ? true : webhookData.clip2Status === 'completed';
-        const clip1Url = clipNumber === 1 ? videoUrl : webhookData.clip1Url;
-        const clip2Url = clipNumber === 2 ? videoUrl : webhookData.clip2Url;
+        // Check if both clips are now completed - IMPORTANT: Use the correct clip URLs based on clip number
+        // clipNumber corresponds to which clip this callback is for (1 = first part, 2 = second part)
+        const clip1Done = clipNumber === 1 ? true : (newWebhookData.clip1Status === 'completed');
+        const clip2Done = clipNumber === 2 ? true : (newWebhookData.clip2Status === 'completed');
+        
+        // Get the correct URLs - ensure clip1Url is always the first part and clip2Url is always the second part
+        const clip1Url = newWebhookData.clip1Url || (clipNumber === 1 ? videoUrl : webhookData.clip1Url);
+        const clip2Url = newWebhookData.clip2Url || (clipNumber === 2 ? videoUrl : webhookData.clip2Url);
 
-        console.log('📊 Clip status check:', { clip1Done, clip2Done, clip1Url, clip2Url });
+        console.log('📊 Clip status check:', { 
+          currentClipNumber: clipNumber,
+          clip1Done, 
+          clip2Done, 
+          clip1Url, 
+          clip2Url,
+          webhookDataClip1Url: webhookData.clip1Url,
+          webhookDataClip2Url: webhookData.clip2Url
+        });
 
         if (clip1Done && clip2Done && clip1Url && clip2Url) {
           console.log('🔗 Both clips ready, initiating merge...');

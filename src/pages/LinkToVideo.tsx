@@ -121,70 +121,76 @@ Rules:
     return clamp(prompt, 1900);
   };
 
-  // Generate two prompts for 30-sec video that will merge seamlessly
+  // Generate two prompts for 30-sec video that will merge seamlessly as ONE continuous video
   const generatePrompts30sec = (
     scrapedContent: { title: string; description: string; markdown: string; sourceURL: string },
     language: string
   ): { prompt1: string; prompt2: string } => {
     const { title, description, markdown, sourceURL } = scrapedContent;
-    const excerpt = clamp(cleanText(markdown || ""), 600);
+    const excerpt = clamp(cleanText(markdown || ""), 500);
 
-    const prompt1 = `Create PART 1 of a 2-part promotional video sequence (this is seconds 0-15 of a 30-second video).
+    // Create a shared visual identity to ensure consistency
+    const sharedVisualIdentity = `
+CRITICAL VISUAL CONTINUITY REQUIREMENTS:
+- Background: Pure white or soft gradient (#ffffff to #f5f5f5) studio backdrop
+- Lighting: Bright, even, professional studio lighting with soft shadows
+- Color palette: Use ONLY the brand colors visible in the product/logo
+- Camera style: Static or slow cinematic movements only
+- No text overlays except subtle product name/logo
+- Product should always be centered and prominent
+- Maintain EXACT same visual style, lighting, and color grading as the other clip`;
 
-Source URL: ${sourceURL}
-Title: ${title || "Not available"}
-Description: ${description || "Not available"}
-Key content excerpt: ${excerpt || "Not available"}
+    const productName = title || "the product";
 
-IMPORTANT: This clip must END with a scene that can smoothly transition to Part 2.
+    const prompt1 = `Create a 15-SECOND promotional video clip. This is PART 1 of a 2-part video that will be merged together.
 
-Structure for Part 1 (0-15 seconds):
-1) 0–4s: Attention-grabbing hook with the main problem/pain point
-2) 4–10s: Introduce the product/service as the solution
-3) 10–15s: Show 1-2 key benefits with visual demonstrations - END with a zoom out or wide establishing shot
+Product: ${productName}
+Source: ${sourceURL}
+Details: ${excerpt || description || "Premium product"}
 
-Voiceover:
-- Language: ${language}
-- Tone: Professional, building anticipation
-- End with a transitional phrase like "But that's not all..." or "And there's more..."
+STRUCTURE (0-15 seconds):
+0-4s: Open with the product elegantly appearing/rotating on white backdrop. Smooth zoom in.
+4-10s: Show the product from multiple angles. Highlight 2 key features with subtle motion.
+10-15s: IMPORTANT - End with a wide shot of the product, camera slowly pulling back. The product should be centered and stable for seamless transition.
 
-Visual style:
-- High resolution, studio-quality lighting
-- Consistent color grading throughout
-- End on a neutral/wide shot for smooth transition
+VOICEOVER (${language}):
+- Professional, warm, confident tone
+- Introduce the product name clearly
+- Mention 2 key benefits
+- END the voiceover with a pause or transitional word like "and..." or leave a brief silence
 
-Rules:
-- Do NOT invent features not in the excerpt
-- MUST end on a scene that transitions smoothly`;
+${sharedVisualIdentity}
 
-    const prompt2 = `Create PART 2 of a 2-part promotional video sequence (this is seconds 15-30 of a 30-second video).
+CRITICAL FOR SEAMLESS MERGE:
+- Last 2 seconds must show product on clean white/neutral background
+- Camera must be stable or slowly moving outward
+- No abrupt movements or scene changes at the end
+- Audio should fade slightly or have a natural pause at 15 seconds`;
 
-Source URL: ${sourceURL}
-Title: ${title || "Not available"}
-Description: ${description || "Not available"}
-Key content excerpt: ${excerpt || "Not available"}
+    const prompt2 = `Create a 15-SECOND promotional video clip. This is PART 2 of a 2-part video that will be merged together.
 
-IMPORTANT: This clip continues from Part 1. Start with a scene that flows from the previous clip's ending.
+Product: ${productName}
+Source: ${sourceURL}
+Details: ${excerpt || description || "Premium product"}
 
-Structure for Part 2 (15-30 seconds):
-1) 0–3s: Smooth continuation - START with a similar wide/establishing shot or zoom in
-2) 3–10s: Show additional 2-3 benefits, testimonials, or use cases
-3) 10–15s: Strong closing CTA (Visit website / Buy now / Learn more) with brand elements
+STRUCTURE (0-15 seconds):
+0-3s: IMPORTANT - Start with the product on white backdrop, camera slowly zooming in from a wide shot. Match the ending of Part 1.
+3-10s: Continue showcasing the product. Show usage scenarios or additional 2-3 benefits.
+10-15s: Strong closing with product prominently displayed. Add call-to-action visually if appropriate.
 
-Voiceover:
-- Language: ${language}
-- Tone: Professional, confident, building to climax
-- Start naturally as if continuing the previous narration
-- End with a clear call-to-action
+VOICEOVER (${language}):
+- SAME voice, tone, and style as Part 1
+- Continue naturally as if no break happened
+- Start mid-sentence or with a connecting word like "Plus..." or "And that's not all..."
+- End with clear call-to-action
 
-Visual style:
-- High resolution, studio-quality lighting
-- SAME color grading as Part 1 for consistency
-- Start on a complementary establishing shot
+${sharedVisualIdentity}
 
-Rules:
-- Do NOT invent features not in the excerpt
-- MUST feel like a natural continuation of Part 1`;
+CRITICAL FOR SEAMLESS MERGE:
+- First 2 seconds must match Part 1's ending (product on clean background, similar framing)
+- Camera movement should complement Part 1's ending (if Part 1 ended zooming out, start zooming in)
+- Audio should start smoothly, matching Part 1's volume and tone
+- Maintain IDENTICAL visual style - same lighting, colors, and backdrop`;
 
     return {
       prompt1: clamp(prompt1, 1900),
