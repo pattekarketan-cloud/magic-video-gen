@@ -6,8 +6,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-const SHOTSTACK_API_KEY = Deno.env.get('SHOTSTACK_API_KEY');
-const SHOTSTACK_API_BASE = 'https://api.shotstack.io/v1';
+const CREATOMATE_API_KEY = Deno.env.get('CREATOMATE_API_KEY');
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -26,8 +25,8 @@ serve(async (req) => {
     console.log('📹 Video 1:', videoUrl1);
     console.log('📹 Video 2:', videoUrl2);
 
-    if (!SHOTSTACK_API_KEY) {
-      throw new Error('SHOTSTACK_API_KEY is not configured');
+    if (!CREATOMATE_API_KEY) {
+      throw new Error('CREATOMATE_API_KEY is not configured');
     }
 
     if (!videoUrl1 || !videoUrl2) {
@@ -42,69 +41,60 @@ serve(async (req) => {
       height = 1280;
     }
 
-    // Create Shotstack timeline to merge videos
-    const timeline = {
-      timeline: {
-        background: '#000000',
-        tracks: [
-          {
-            clips: [
-              {
-                asset: {
-                  type: 'video',
-                  src: videoUrl1
-                },
-                start: 0,
-                length: 15
-              },
-              {
-                asset: {
-                  type: 'video',
-                  src: videoUrl2
-                },
-                start: 15,
-                length: 15
-              }
-            ]
-          }
-        ]
-      },
-      output: {
-        format: 'mp4',
-        size: {
-          width,
-          height
+    // Create Creatomate render request to concatenate videos
+    const renderPayload = {
+      output_format: 'mp4',
+      width,
+      height,
+      elements: [
+        {
+          type: 'video',
+          source: videoUrl1,
+          duration: null, // auto-detect
+          time: 0
+        },
+        {
+          type: 'video', 
+          source: videoUrl2,
+          duration: null, // auto-detect
+          time: 'end' // Start after first video ends
         }
-      }
+      ]
     };
 
-    console.log('📤 Sending to Shotstack:', JSON.stringify(timeline, null, 2));
+    console.log('📤 Sending to Creatomate:', JSON.stringify(renderPayload, null, 2));
 
-    // Submit render job to Shotstack
-    const renderResponse = await fetch(`${SHOTSTACK_API_BASE}/render`, {
+    // Submit render job to Creatomate
+    const renderResponse = await fetch('https://api.creatomate.com/v1/renders', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': SHOTSTACK_API_KEY
+        'Authorization': `Bearer ${CREATOMATE_API_KEY}`,
+        'Content-Type': 'application/json'
       },
-      body: JSON.stringify(timeline)
+      body: JSON.stringify(renderPayload)
     });
 
     const renderResult = await renderResponse.json();
-    console.log('✅ Shotstack render response:', renderResult);
+    console.log('✅ Creatomate render response:', renderResult);
 
-    if (!renderResult.success || !renderResult.response?.id) {
-      throw new Error(`Shotstack render failed: ${renderResult.message || 'Unknown error'}`);
+    if (!renderResponse.ok) {
+      throw new Error(`Creatomate render failed: ${renderResult.message || JSON.stringify(renderResult)}`);
     }
 
-    const renderId = renderResult.response.id;
+    // Creatomate returns an array of renders
+    const render = Array.isArray(renderResult) ? renderResult[0] : renderResult;
+    const renderId = render.id;
+
+    if (!renderId) {
+      throw new Error('No render ID returned from Creatomate');
+    }
 
     // Store the render ID in the generation record
     await supabaseClient
       .from('video_generations')
       .update({
         webhook_response: {
-          shotstackRenderId: renderId,
+          creatomateRenderId: renderId,
           mergeStatus: 'processing',
           clip1Url: videoUrl1,
           clip2Url: videoUrl2
@@ -113,7 +103,7 @@ serve(async (req) => {
       .eq('id', generationId);
 
     // Start polling for completion in background
-    EdgeRuntime.waitUntil(pollShotstackRender(supabaseClient, generationId, renderId));
+    EdgeRuntime.waitUntil(pollCreatomateRender(supabaseClient, generationId, renderId));
 
     return new Response(
       JSON.stringify({ success: true, renderId }),
@@ -129,7 +119,7 @@ serve(async (req) => {
   }
 });
 
-async function pollShotstackRender(supabaseClient: any, generationId: string, renderId: string) {
+async function pollCreatomateRender(supabaseClient: any, generationId: string, renderId: string) {
   const maxAttempts = 60; // 5 minutes max (5 seconds * 60)
   let attempts = 0;
 
@@ -138,20 +128,20 @@ async function pollShotstackRender(supabaseClient: any, generationId: string, re
     attempts++;
 
     try {
-      const statusResponse = await fetch(`${SHOTSTACK_API_BASE}/render/${renderId}`, {
+      const statusResponse = await fetch(`https://api.creatomate.com/v1/renders/${renderId}`, {
         method: 'GET',
         headers: {
-          'x-api-key': SHOTSTACK_API_KEY!
+          'Authorization': `Bearer ${CREATOMATE_API_KEY!}`
         }
       });
 
       const statusResult = await statusResponse.json();
-      console.log(`📊 Shotstack poll ${attempts}:`, statusResult.response?.status);
+      console.log(`📊 Creatomate poll ${attempts}:`, statusResult.status);
 
-      const status = statusResult.response?.status;
+      const status = statusResult.status;
 
-      if (status === 'done') {
-        const mergedVideoUrl = statusResult.response?.url;
+      if (status === 'succeeded') {
+        const mergedVideoUrl = statusResult.url;
         console.log('✅ Merged video ready:', mergedVideoUrl);
 
         await supabaseClient
@@ -166,7 +156,7 @@ async function pollShotstackRender(supabaseClient: any, generationId: string, re
       }
 
       if (status === 'failed') {
-        console.error('❌ Shotstack render failed');
+        console.error('❌ Creatomate render failed:', statusResult.error_message);
         
         // Get generation to refund
         const { data: gen } = await supabaseClient
@@ -197,7 +187,7 @@ async function pollShotstackRender(supabaseClient: any, generationId: string, re
   }
 
   // Timeout - mark as failed
-  console.error('❌ Shotstack render timeout');
+  console.error('❌ Creatomate render timeout');
   const { data: gen } = await supabaseClient
     .from('video_generations')
     .select('user_id')
