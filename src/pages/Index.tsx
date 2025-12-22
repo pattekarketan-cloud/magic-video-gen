@@ -89,22 +89,26 @@ const Index = () => {
             <>
               {activeTab === 'generator' && (
                 <Tabs defaultValue="video" className="w-full">
-                  <TabsList className="grid w-full grid-cols-4 mb-8">
-                    <TabsTrigger value="video" className="flex items-center gap-2">
-                      <Video className="h-4 w-4" />
-                      Video Generation
+                  <TabsList className="flex flex-wrap justify-center gap-2 md:grid md:grid-cols-4 mb-8 h-auto p-2">
+                    <TabsTrigger value="video" className="flex items-center gap-2 text-xs md:text-sm px-3 py-2 whitespace-nowrap">
+                      <Video className="h-4 w-4 shrink-0" />
+                      <span className="hidden sm:inline">Video Generation</span>
+                      <span className="sm:hidden">Video</span>
                     </TabsTrigger>
-                    <TabsTrigger value="image" className="flex items-center gap-2">
-                      <Image className="h-4 w-4" />
-                      Image Generation
+                    <TabsTrigger value="image" className="flex items-center gap-2 text-xs md:text-sm px-3 py-2 whitespace-nowrap">
+                      <Image className="h-4 w-4 shrink-0" />
+                      <span className="hidden sm:inline">Image Generation</span>
+                      <span className="sm:hidden">Image</span>
                     </TabsTrigger>
-                    <TabsTrigger value="audio-video" className="flex items-center gap-2" onClick={() => navigate('/audio-to-video')}>
-                      <Mic className="h-4 w-4" />
-                      Audio to Video
+                    <TabsTrigger value="audio-video" className="flex items-center gap-2 text-xs md:text-sm px-3 py-2 whitespace-nowrap" onClick={() => navigate('/audio-to-video')}>
+                      <Mic className="h-4 w-4 shrink-0" />
+                      <span className="hidden sm:inline">Audio to Video</span>
+                      <span className="sm:hidden">Audio</span>
                     </TabsTrigger>
-                    <TabsTrigger value="link-video" className="flex items-center gap-2" onClick={() => navigate('/link-to-video')}>
-                      <LinkIcon className="h-4 w-4" />
-                      Link to Video
+                    <TabsTrigger value="link-video" className="flex items-center gap-2 text-xs md:text-sm px-3 py-2 whitespace-nowrap" onClick={() => navigate('/link-to-video')}>
+                      <LinkIcon className="h-4 w-4 shrink-0" />
+                      <span className="hidden sm:inline">Link to Video</span>
+                      <span className="sm:hidden">Link</span>
                     </TabsTrigger>
                   </TabsList>
                   <TabsContent value="video" className="w-full">
@@ -128,22 +132,26 @@ const Index = () => {
                 </Button>
               </div>
               <Tabs defaultValue="video" className="w-full">
-                <TabsList className="grid w-full grid-cols-4 mb-8">
-                  <TabsTrigger value="video" className="flex items-center gap-2">
-                    <Video className="h-4 w-4" />
-                    Video Generation
+                <TabsList className="flex flex-wrap justify-center gap-2 md:grid md:grid-cols-4 mb-8 h-auto p-2">
+                  <TabsTrigger value="video" className="flex items-center gap-2 text-xs md:text-sm px-3 py-2 whitespace-nowrap">
+                    <Video className="h-4 w-4 shrink-0" />
+                    <span className="hidden sm:inline">Video Generation</span>
+                    <span className="sm:hidden">Video</span>
                   </TabsTrigger>
-                  <TabsTrigger value="image" className="flex items-center gap-2">
-                    <Image className="h-4 w-4" />
-                    Image Generation
+                  <TabsTrigger value="image" className="flex items-center gap-2 text-xs md:text-sm px-3 py-2 whitespace-nowrap">
+                    <Image className="h-4 w-4 shrink-0" />
+                    <span className="hidden sm:inline">Image Generation</span>
+                    <span className="sm:hidden">Image</span>
                   </TabsTrigger>
-                  <TabsTrigger value="audio-video" className="flex items-center gap-2" onClick={() => navigate('/audio-to-video')}>
-                    <Mic className="h-4 w-4" />
-                    Audio to Video
+                  <TabsTrigger value="audio-video" className="flex items-center gap-2 text-xs md:text-sm px-3 py-2 whitespace-nowrap" onClick={() => navigate('/audio-to-video')}>
+                    <Mic className="h-4 w-4 shrink-0" />
+                    <span className="hidden sm:inline">Audio to Video</span>
+                    <span className="sm:hidden">Audio</span>
                   </TabsTrigger>
-                  <TabsTrigger value="link-video" className="flex items-center gap-2" onClick={() => navigate('/link-to-video')}>
-                    <LinkIcon className="h-4 w-4" />
-                    Link to Video
+                  <TabsTrigger value="link-video" className="flex items-center gap-2 text-xs md:text-sm px-3 py-2 whitespace-nowrap" onClick={() => navigate('/link-to-video')}>
+                    <LinkIcon className="h-4 w-4 shrink-0" />
+                    <span className="hidden sm:inline">Link to Video</span>
+                    <span className="sm:hidden">Link</span>
                   </TabsTrigger>
                 </TabsList>
                 <TabsContent value="video" className="w-full">
