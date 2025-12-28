@@ -5,10 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { ArrowLeft, Link, Loader2 } from "lucide-react";
+import { Link, Loader2 } from "lucide-react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import ProgressModal from "@/components/ProgressModal";
-import { Header } from "@/components/Header";
+import { MobileAppLayout } from "@/components/MobileAppLayout";
 
 const LinkToVideo = () => {
   const navigate = useNavigate();
@@ -559,140 +559,127 @@ CRITICAL: Match Part 1's visual style exactly. Start where Part 1 ended.`;
   }
 
   return (
-    <div className="min-h-screen bg-[#0A0A0F]">
-      <Header />
+    <>
+      <MobileAppLayout activeTab="link" onTabChange={(tab) => {
+        if (tab === 'video' || tab === 'image' || tab === 'dashboard' || tab === 'credits') navigate('/');
+        else if (tab === 'audio') navigate('/audio-to-video');
+      }}>
+        <div className="px-4 py-4">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold text-foreground">Link to Video</h2>
+            <p className="text-sm text-muted-foreground">Create video from any website</p>
+          </div>
 
-      <div className="container mx-auto px-4 pt-24 pb-12">
-        <div className="max-w-2xl mx-auto">
-          <Button
-            variant="ghost"
-            onClick={() => navigate('/')}
-            className="mb-6 text-white hover:bg-white/10"
-          >
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Dashboard
-          </Button>
-
-          <div className="bg-[#14141F] border border-[#2A2A3E] rounded-2xl p-8">
-            <div className="flex items-center justify-between mb-8">
+          {/* Balance Card */}
+          <div className="app-card mb-4">
+            <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-2xl font-bold text-white">Link To Video</h1>
-                <p className="text-white/60 mt-1">
-                  Paste a website link and we'll create a promotional video for it
-                </p>
+                <span className="text-xs text-muted-foreground uppercase tracking-wider">Balance</span>
+                <p className="text-2xl font-bold text-primary">₹{balance}</p>
               </div>
-
               <div className="text-right">
-                <span className="text-white/60 text-sm">Your Balance:</span>
-                <p className="text-xl font-bold text-primary">₹{balance}</p>
+                <span className="text-xs text-muted-foreground">
+                  {duration === '15sec' ? '15s = ₹50' : '30s = ₹100'}
+                </span>
               </div>
-            </div>
-
-            <div className="space-y-6">
-              <div className="space-y-2">
-                <Label className="text-white">Website Link</Label>
-                <div className="relative">
-                  <Link className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-white/40" />
-                  <Input
-                    type="url"
-                    placeholder="https://example.com/product"
-                    value={linkUrl}
-                    onChange={(e) => setLinkUrl(e.target.value)}
-                    className="pl-10 bg-[#1F1F2E] border-[#4A4A5E] text-white placeholder:text-white/40 h-12"
-                  />
-                </div>
-              </div>
-
-              {/* Duration Selection */}
-              <div className="space-y-3">
-                <Label className="text-white">Select Duration</Label>
-                <RadioGroup 
-                  value={duration} 
-                  onValueChange={(val) => setDuration(val as "15sec" | "30sec")} 
-                  className="grid grid-cols-2 gap-3"
-                >
-                  <Label className="flex flex-col gap-1 p-4 bg-[#1F1F2E] border border-[#4A4A5E] rounded-lg cursor-pointer hover:border-primary transition-colors [&:has(:checked)]:border-primary [&:has(:checked)]:bg-primary/10 text-white">
-                    <div className="flex items-center gap-3">
-                      <RadioGroupItem value="15sec" className="text-primary" />
-                      <span className="font-semibold">15 Seconds</span>
-                    </div>
-                    <span className="text-primary font-bold ml-7">₹{COST_15SEC}</span>
-                  </Label>
-                  <Label className="flex flex-col gap-1 p-4 bg-[#1F1F2E] border border-[#4A4A5E] rounded-lg cursor-pointer hover:border-primary transition-colors [&:has(:checked)]:border-primary [&:has(:checked)]:bg-primary/10 text-white">
-                    <div className="flex items-center gap-3">
-                      <RadioGroupItem value="30sec" className="text-primary" />
-                      <span className="font-semibold">30 Seconds</span>
-                    </div>
-                    <span className="text-primary font-bold ml-7">₹{COST_30SEC}</span>
-                  </Label>
-                </RadioGroup>
-              </div>
-
-              <div className="space-y-3">
-                <Label className="text-white">Select Orientation</Label>
-                <RadioGroup 
-                  value={orientation} 
-                  onValueChange={(val) => setOrientation(val as "landscape" | "portrait")} 
-                  className="grid grid-cols-2 gap-3"
-                >
-                  <Label className="flex items-center gap-3 p-4 bg-[#1F1F2E] border border-[#4A4A5E] rounded-lg cursor-pointer hover:border-primary transition-colors [&:has(:checked)]:border-primary [&:has(:checked)]:bg-primary/10 text-white">
-                    <RadioGroupItem value="landscape" className="text-primary" />
-                    Landscape (16:9)
-                  </Label>
-                  <Label className="flex items-center gap-3 p-4 bg-[#1F1F2E] border border-[#4A4A5E] rounded-lg cursor-pointer hover:border-primary transition-colors [&:has(:checked)]:border-primary [&:has(:checked)]:bg-primary/10 text-white">
-                    <RadioGroupItem value="portrait" className="text-primary" />
-                    Portrait (9:16)
-                  </Label>
-                </RadioGroup>
-              </div>
-
-              <div className="space-y-3">
-                <Label className="text-white">Select Voice Language</Label>
-                <RadioGroup value={audioLanguage} onValueChange={setAudioLanguage} className="grid grid-cols-2 gap-3">
-                  {audioLanguages.map((lang) => (
-                    <Label key={lang.value} className="flex items-center gap-3 p-4 bg-[#1F1F2E] border border-[#4A4A5E] rounded-lg cursor-pointer hover:border-primary transition-colors [&:has(:checked)]:border-primary [&:has(:checked)]:bg-primary/10 text-white">
-                      <RadioGroupItem value={lang.value} className="text-primary" />
-                      {lang.label}
-                    </Label>
-                  ))}
-                </RadioGroup>
-              </div>
-
-              <div className="flex items-center justify-between p-4 bg-[#1F1F2E] rounded-lg">
-                <div className="text-white/60">
-                  <span className="block text-sm">Video Duration:</span>
-                  <span className="text-white font-semibold">{duration === "30sec" ? "30 Seconds" : "15 Seconds"}</span>
-                </div>
-                <div className="text-right">
-                  <span className="block text-white/60 text-sm">Cost:</span>
-                  <span className="text-primary font-bold text-xl">₹{currentCost}</span>
-                </div>
-              </div>
-
-              <Button
-                onClick={handleGenerate}
-                disabled={generating || balance < currentCost || !linkUrl.trim()}
-                className="w-full h-14 text-lg font-semibold bg-primary hover:bg-primary/90"
-              >
-                {generating ? (
-                  <>
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                    Generating...
-                  </>
-                ) : (
-                  <>Generate Video - ₹{currentCost}</>
-                )}
-              </Button>
-
-              {balance < currentCost && (
-                <p className="text-center text-destructive text-sm">
-                  Insufficient balance. Please recharge to continue.
-                </p>
-              )}
             </div>
           </div>
+
+          {/* Form */}
+          <div className="space-y-4">
+            {/* URL Input */}
+            <div className="app-card">
+              <span className="app-section-header">Website URL</span>
+              <div className="relative">
+                <Link className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input
+                  type="url"
+                  placeholder="https://example.com"
+                  value={linkUrl}
+                  onChange={(e) => setLinkUrl(e.target.value)}
+                  className="pl-12 h-12 rounded-xl"
+                />
+              </div>
+            </div>
+
+            {/* Duration Selection */}
+            <div className="app-card">
+              <span className="app-section-header">Duration</span>
+              <div className="flex gap-2">
+                <button 
+                  onClick={() => setDuration("15sec")}
+                  className={duration === "15sec" ? 'app-option-active' : 'app-option-inactive'}
+                >
+                  15 sec (₹{COST_15SEC})
+                </button>
+                <button 
+                  onClick={() => setDuration("30sec")}
+                  className={duration === "30sec" ? 'app-option-active' : 'app-option-inactive'}
+                >
+                  30 sec (₹{COST_30SEC})
+                </button>
+              </div>
+            </div>
+
+            {/* Orientation */}
+            <div className="app-card">
+              <span className="app-section-header">Orientation</span>
+              <div className="flex gap-2">
+                <button 
+                  onClick={() => setOrientation("landscape")}
+                  className={orientation === "landscape" ? 'app-option-active' : 'app-option-inactive'}
+                >
+                  16:9 Landscape
+                </button>
+                <button 
+                  onClick={() => setOrientation("portrait")}
+                  className={orientation === "portrait" ? 'app-option-active' : 'app-option-inactive'}
+                >
+                  9:16 Portrait
+                </button>
+              </div>
+            </div>
+
+            {/* Voice Language */}
+            <div className="app-card">
+              <span className="app-section-header">Voice Language</span>
+              <div className="grid grid-cols-2 gap-2">
+                {audioLanguages.map((lang) => (
+                  <button
+                    key={lang.value}
+                    onClick={() => setAudioLanguage(lang.value)}
+                    className={audioLanguage === lang.value ? 'app-option-active text-xs p-2' : 'app-option-inactive text-xs p-2'}
+                  >
+                    {lang.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Generate Button */}
+            <Button
+              onClick={handleGenerate}
+              disabled={generating || balance < currentCost || !linkUrl.trim()}
+              className="app-button-primary"
+            >
+              {generating ? (
+                <>
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  Generating...
+                </>
+              ) : (
+                `Generate Video (₹${currentCost})`
+              )}
+            </Button>
+
+            {balance < currentCost && (
+              <p className="text-center text-destructive text-sm">
+                Insufficient balance. Please recharge.
+              </p>
+            )}
+          </div>
         </div>
-      </div>
+      </MobileAppLayout>
 
       <ProgressModal
         open={showProgressModal}
@@ -702,7 +689,7 @@ CRITICAL: Match Part 1's visual style exactly. Start where Part 1 ended.`;
         errorMessage={errorMessage}
         generating={generating}
       />
-    </div>
+    </>
   );
 };
 

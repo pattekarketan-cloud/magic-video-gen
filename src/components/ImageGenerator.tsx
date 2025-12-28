@@ -363,31 +363,28 @@ export const ImageGenerator = () => {
   };
 
   const renderModeButtons = () => (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
-      <Button
-        variant={mode === "text-to-image" ? "default" : "outline"}
-        onClick={() => setMode("text-to-image")}
-        className="justify-start sm:justify-center"
-      >
-        <Sparkles className="mr-2 h-4 w-4 shrink-0" />
-        <span className="truncate">Text to Image (₹5)</span>
-      </Button>
-      <Button
-        variant={mode === "image-to-image" ? "default" : "outline"}
-        onClick={() => setMode("image-to-image")}
-        className="justify-start sm:justify-center"
-      >
-        <Image className="mr-2 h-4 w-4 shrink-0" />
-        <span className="truncate">Image to Image (₹5)</span>
-      </Button>
-      <Button
-        variant={mode === "remix-model-product" ? "default" : "outline"}
-        onClick={() => setMode("remix-model-product")}
-        className="justify-start sm:justify-center"
-      >
-        <Upload className="mr-2 h-4 w-4 shrink-0" />
-        <span className="truncate">Remix Model Product (₹25)</span>
-      </Button>
+    <div className="mb-4">
+      <span className="app-section-header">Mode</span>
+      <div className="flex gap-2">
+        <button
+          onClick={() => setMode("text-to-image")}
+          className={mode === "text-to-image" ? 'app-option-active' : 'app-option-inactive'}
+        >
+          Text (₹5)
+        </button>
+        <button
+          onClick={() => setMode("image-to-image")}
+          className={mode === "image-to-image" ? 'app-option-active' : 'app-option-inactive'}
+        >
+          Image (₹5)
+        </button>
+        <button
+          onClick={() => setMode("remix-model-product")}
+          className={mode === "remix-model-product" ? 'app-option-active' : 'app-option-inactive'}
+        >
+          Remix (₹25)
+        </button>
+      </div>
     </div>
   );
 
@@ -397,19 +394,17 @@ export const ImageGenerator = () => {
     const ratios: AspectRatio[] = ["1:1", "16:9", "9:16", "3:4", "4:3"];
 
     return (
-      <div className="mb-6">
-        <label className="block text-sm font-medium mb-2">Aspect Ratio</label>
-        <div className="grid grid-cols-5 gap-2">
+      <div className="mb-4">
+        <span className="app-section-header">Aspect Ratio</span>
+        <div className="flex gap-2 overflow-x-auto pb-1">
           {ratios.map((ratio) => (
-            <Button
+            <button
               key={ratio}
-              variant={aspectRatio === ratio ? "default" : "outline"}
               onClick={() => setAspectRatio(ratio)}
-              size="sm"
-              className="w-full"
+              className={aspectRatio === ratio ? 'app-option-active min-w-[60px]' : 'app-option-inactive min-w-[60px]'}
             >
               {ratio}
-            </Button>
+            </button>
           ))}
         </div>
       </div>
@@ -422,29 +417,19 @@ export const ImageGenerator = () => {
       {renderAspectRatioSelector()}
 
       {mode === "image-to-image" && (
-        <div className="mb-4">
-          <label className="block text-sm font-medium mb-2">Upload Image</label>
-          <div className="border-2 border-dashed border-muted rounded-lg p-6 text-center">
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleImageSelect}
-              className="hidden"
-              id="image-upload"
-            />
+        <div>
+          <span className="app-section-header">Upload Image</span>
+          <div className="app-upload">
+            <input type="file" accept="image/*" onChange={handleImageSelect} className="hidden" id="image-upload" />
             <label htmlFor="image-upload" className="cursor-pointer">
               {imagePreview ? (
-                <img
-                  src={imagePreview}
-                  alt="Preview"
-                  className="max-h-48 mx-auto rounded-lg"
-                />
+                <img src={imagePreview} alt="Preview" className="max-h-32 mx-auto rounded-xl" />
               ) : (
                 <div className="flex flex-col items-center">
-                  <Upload className="h-12 w-12 text-muted-foreground mb-2" />
-                  <p className="text-sm text-muted-foreground">
-                    Click to upload an image
-                  </p>
+                  <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-2">
+                    <Upload className="h-6 w-6 text-primary" />
+                  </div>
+                  <p className="text-sm text-muted-foreground">Tap to upload</p>
                 </div>
               )}
             </label>
@@ -453,60 +438,35 @@ export const ImageGenerator = () => {
       )}
 
       {mode === "remix-model-product" && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-sm font-medium mb-2">Model Image</label>
-            <div className="border-2 border-dashed border-muted rounded-lg p-6 text-center">
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleModelImageSelect}
-                className="hidden"
-                id="model-image-upload"
-              />
-              <label htmlFor="model-image-upload" className="cursor-pointer">
+            <span className="app-section-header">Model</span>
+            <div className="app-upload h-32">
+              <input type="file" accept="image/*" onChange={handleModelImageSelect} className="hidden" id="model-image-upload" />
+              <label htmlFor="model-image-upload" className="cursor-pointer flex flex-col items-center justify-center h-full">
                 {modelImagePreview ? (
-                  <img
-                    src={modelImagePreview}
-                    alt="Model Preview"
-                    className="max-h-48 mx-auto rounded-lg"
-                  />
+                  <img src={modelImagePreview} alt="Model" className="max-h-24 rounded-lg" />
                 ) : (
-                  <div className="flex flex-col items-center">
-                    <Upload className="h-12 w-12 text-muted-foreground mb-2" />
-                    <p className="text-sm text-muted-foreground">
-                      Upload model photo
-                    </p>
-                  </div>
+                  <>
+                    <Upload className="h-6 w-6 text-primary mb-1" />
+                    <p className="text-xs text-muted-foreground">Model photo</p>
+                  </>
                 )}
               </label>
             </div>
           </div>
-
           <div>
-            <label className="block text-sm font-medium mb-2">Garment Image</label>
-            <div className="border-2 border-dashed border-muted rounded-lg p-6 text-center">
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleGarmentImageSelect}
-                className="hidden"
-                id="garment-image-upload"
-              />
-              <label htmlFor="garment-image-upload" className="cursor-pointer">
+            <span className="app-section-header">Garment</span>
+            <div className="app-upload h-32">
+              <input type="file" accept="image/*" onChange={handleGarmentImageSelect} className="hidden" id="garment-image-upload" />
+              <label htmlFor="garment-image-upload" className="cursor-pointer flex flex-col items-center justify-center h-full">
                 {garmentImagePreview ? (
-                  <img
-                    src={garmentImagePreview}
-                    alt="Garment Preview"
-                    className="max-h-48 mx-auto rounded-lg"
-                  />
+                  <img src={garmentImagePreview} alt="Garment" className="max-h-24 rounded-lg" />
                 ) : (
-                  <div className="flex flex-col items-center">
-                    <Upload className="h-12 w-12 text-muted-foreground mb-2" />
-                    <p className="text-sm text-muted-foreground">
-                      Upload garment/dress
-                    </p>
-                  </div>
+                  <>
+                    <Upload className="h-6 w-6 text-primary mb-1" />
+                    <p className="text-xs text-muted-foreground">Garment</p>
+                  </>
                 )}
               </label>
             </div>
@@ -515,39 +475,33 @@ export const ImageGenerator = () => {
       )}
 
       <div>
-        <label className="block text-sm font-medium mb-2">
-          {mode === "remix-model-product" ? "Garment Description (Optional)" : "Prompt"}
-        </label>
+        <span className="app-section-header">
+          {mode === "remix-model-product" ? "Description (Optional)" : "Prompt"}
+        </span>
         <Textarea
           placeholder={
             mode === "remix-model-product" 
-              ? "Describe the garment (e.g., cute pink top, elegant blue dress)..."
-              : `Describe the ${activeSection === "youtube-thumbnail" ? "YouTube thumbnail" : "image"} you want to generate...`
+              ? "Describe the garment..."
+              : `Describe the ${activeSection === "youtube-thumbnail" ? "thumbnail" : "image"}...`
           }
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
-          rows={4}
-          className="resize-none"
+          rows={3}
+          className="rounded-xl"
         />
       </div>
 
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
-          Available Balance: ₹{userBalance}
-        </p>
-        <Button
-          onClick={handleGenerate}
-          disabled={isGenerating || userBalance < (mode === "remix-model-product" ? COST_REMIX_MODE : COST_PER_IMAGE)}
-          size="lg"
-          className="w-full sm:w-auto"
-        >
-          {isGenerating ? "Generating..." : `Generate (₹${mode === "remix-model-product" ? COST_REMIX_MODE : COST_PER_IMAGE})`}
-        </Button>
-      </div>
+      <Button
+        onClick={handleGenerate}
+        disabled={isGenerating || userBalance < (mode === "remix-model-product" ? COST_REMIX_MODE : COST_PER_IMAGE)}
+        className="app-button-primary"
+      >
+        {isGenerating ? "Generating..." : `Generate (₹${mode === "remix-model-product" ? COST_REMIX_MODE : COST_PER_IMAGE})`}
+      </Button>
 
       {userBalance < (mode === "remix-model-product" ? COST_REMIX_MODE : COST_PER_IMAGE) && (
         <p className="text-sm text-destructive text-center">
-          Insufficient balance. You need at least ₹{mode === "remix-model-product" ? COST_REMIX_MODE : COST_PER_IMAGE} to generate an image.
+          Insufficient balance.
         </p>
       )}
     </div>
@@ -555,56 +509,39 @@ export const ImageGenerator = () => {
 
   return (
     <>
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row gap-3 mb-6">
-          <Button
-            variant={activeSection === "image-generation" ? "default" : "outline"}
-            onClick={() => {
-              setActiveSection("image-generation");
-              setAspectRatio("1:1");
-            }}
-            className="flex-1 justify-start sm:justify-center"
+      <div className="space-y-4">
+        {/* Section Toggle */}
+        <div className="flex gap-2">
+          <button
+            onClick={() => { setActiveSection("image-generation"); setAspectRatio("1:1"); }}
+            className={activeSection === "image-generation" ? 'app-option-active' : 'app-option-inactive'}
           >
-            <Image className="mr-2 h-4 w-4 shrink-0" />
-            <span className="truncate">Image Generation</span>
-          </Button>
-          <Button
-            variant={activeSection === "youtube-thumbnail" ? "default" : "outline"}
-            onClick={() => {
-              setActiveSection("youtube-thumbnail");
-              setAspectRatio("16:9");
-            }}
-            className="flex-1 justify-start sm:justify-center"
+            Image
+          </button>
+          <button
+            onClick={() => { setActiveSection("youtube-thumbnail"); setAspectRatio("16:9"); }}
+            className={activeSection === "youtube-thumbnail" ? 'app-option-active' : 'app-option-inactive'}
           >
-            <Sparkles className="mr-2 h-4 w-4 shrink-0" />
-            <span className="truncate">Generate YouTube Thumbnail</span>
-          </Button>
+            Thumbnail
+          </button>
         </div>
 
-        {/* Scrolling Disclaimer */}
-        <div className="bg-destructive/10 border border-destructive/20 rounded-lg overflow-hidden mb-4">
+        {/* Disclaimer */}
+        <div className="bg-destructive/10 border border-destructive/20 rounded-xl overflow-hidden">
           <div className="animate-marquee whitespace-nowrap py-2">
-            <span className="text-destructive font-medium text-sm mx-4">
-              ⚠️ Generation of adult and sexual images is strictly prohibited. 
-              If any user generates such content, the owner is not responsible. 
-              All responsibility lies with the user who creates such content. ⚠️
+            <span className="text-destructive font-medium text-xs mx-4">
+              ⚠️ Adult content generation is prohibited. User is responsible for generated content. ⚠️
             </span>
-            <span className="text-destructive font-medium text-sm mx-4">
-              ⚠️ Generation of adult and sexual images is strictly prohibited. 
-              If any user generates such content, the owner is not responsible. 
-              All responsibility lies with the user who creates such content. ⚠️
+            <span className="text-destructive font-medium text-xs mx-4">
+              ⚠️ Adult content generation is prohibited. User is responsible for generated content. ⚠️
             </span>
           </div>
         </div>
 
-        <Card className="p-4 sm:p-6">
-          <h3 className="text-lg sm:text-xl font-semibold mb-4">
-            {activeSection === "youtube-thumbnail"
-              ? "YouTube Thumbnail Generation (16:9)"
-              : "Image Generation"}
-          </h3>
+        {/* Form Card */}
+        <div className="app-card">
           {renderGenerationForm()}
-        </Card>
+        </div>
       </div>
 
       <ImageGenerationModal
