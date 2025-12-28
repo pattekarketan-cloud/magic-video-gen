@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { useAuth } from '@/hooks/useAuth';
 import { AuthDialog } from './AuthDialog';
+import { NotificationCenter } from './NotificationCenter';
 import { Video, LogOut, User, ChevronDown } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from '@/hooks/use-toast';
@@ -77,9 +78,12 @@ export const AppHeader = () => {
           </Link>
           
           {/* Right Side */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             {user ? (
               <>
+                {/* Notification Center */}
+                <NotificationCenter />
+                
                 {/* Credits Badge */}
                 <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20">
                   <span className="text-primary">₹</span>
