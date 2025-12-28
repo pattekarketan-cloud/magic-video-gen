@@ -787,136 +787,128 @@ export const VideoGenerator: React.FC = () => {
         videoDuration={videoDuration}
       />
       
-      <div className="bg-gradient-card rounded-2xl p-6 shadow-xl border border-border/20 backdrop-blur-sm">
+      <div className="app-card mb-4">
         {/* Credits Display */}
         {user && (
-          <div className="mb-6 p-4 bg-primary/10 rounded-lg border border-primary/20">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-primary">Available Balance</span>
-              <span className="text-2xl font-bold text-primary">₹{userCredits}</span>
+          <div className="flex items-center justify-between">
+            <div>
+              <span className="text-xs text-muted-foreground uppercase tracking-wider">Balance</span>
+              <p className="text-2xl font-bold text-primary">₹{userCredits}</p>
             </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {!videoDuration ? 'Select a duration to see cost' :
-               videoDuration === '8sec' ? 'Each 8-second video costs ₹100' :
-               videoDuration === '10sec' ? 'Each 10-second video costs ₹30' : 
-               videoDuration === '15sec' ? 'Each 15-second video costs ₹50' :
-               videoDuration === '25sec' ? 'Each 25-second storyboard video costs ₹150' :
-               'Each 1-minute video costs ₹150'}
-            </p>
+            <div className="text-right">
+              <span className="text-xs text-muted-foreground">
+                {!videoDuration ? 'Select duration' :
+                 videoDuration === '8sec' ? '8s = ₹100' :
+                 videoDuration === '10sec' ? '10s = ₹30' : 
+                 videoDuration === '15sec' ? '15s = ₹50' :
+                 videoDuration === '25sec' ? '25s = ₹150' :
+                 '1min = ₹150'}
+              </span>
+            </div>
           </div>
         )}
 
         {/* Video Duration Selection - Moved to top */}
-        <div className="mb-6">
-          <div className="mb-4">
-            <h3 className="text-lg font-semibold text-foreground mb-4">Video Duration</h3>
-            <div className="flex flex-col md:flex-row gap-3">
-              <Button
-                type="button"
-                variant={mode === 'text' ? 'default' : 'outline'}
-                size="sm"
-                className="w-full md:w-auto"
-                onClick={() => {
-                  setMode('text');
-                  setVideoDuration('10sec');
-                  setSelectedImage(null);
-                }}
-              >
-                Text to Video
-              </Button>
-              <Button
-                type="button"
-                variant={mode === 'image' ? 'default' : 'outline'}
-                size="sm"
-                className="w-full md:w-auto"
-                onClick={() => {
-                  setMode('image');
-                  if (videoDuration === '10sec') {
-                    setVideoDuration('8sec');
-                  }
-                }}
-              >
-                Image to Video
-              </Button>
-              <Button
-                type="button"
-                variant={mode === 'cgi-ads' ? 'default' : 'outline'}
-                size="sm"
-                className="w-full md:w-auto"
-                onClick={() => {
-                  setMode('cgi-ads');
-                  setVideoDuration('10sec');
-                  setSelectedImage(null);
-                }}
-              >
-                CGI Ads
-              </Button>
-            </div>
+        <div className="mt-4">
+          <span className="app-section-header">Mode</span>
+          <div className="flex gap-2 mb-4">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('text');
+                setVideoDuration('10sec');
+                setSelectedImage(null);
+              }}
+              className={mode === 'text' ? 'app-option-active' : 'app-option-inactive'}
+            >
+              Text
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('image');
+                if (videoDuration === '10sec') {
+                  setVideoDuration('8sec');
+                }
+              }}
+              className={mode === 'image' ? 'app-option-active' : 'app-option-inactive'}
+            >
+              Image
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('cgi-ads');
+                setVideoDuration('10sec');
+                setSelectedImage(null);
+              }}
+              className={mode === 'cgi-ads' ? 'app-option-active' : 'app-option-inactive'}
+            >
+              CGI Ads
+            </button>
           </div>
-          <div className={`${mode === 'text' ? 'grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 max-w-2xl mx-auto' : mode === 'cgi-ads' ? 'hidden' : 'grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4'}`}>
+        </div>
+      </div>
+
+      {/* Duration Selection Card */}
+      {mode !== 'cgi-ads' && (
+        <div className="app-card mb-4">
+          <span className="app-section-header">Duration</span>
+          <div className="grid grid-cols-2 gap-2">
             {mode === 'image' && (
               <>
                 <button
                   type="button"
                   onClick={() => setVideoDuration('8sec')}
-                  className={`p-4 rounded-xl border-2 transition-all ${
+                  className={`p-3 rounded-xl border-2 transition-all text-center ${
                     videoDuration === '8sec'
-                      ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
-                      : 'border-border hover:border-primary/50 bg-card'
+                      ? 'border-primary bg-primary/10'
+                      : 'border-border/50 bg-secondary/30'
                   }`}
                 >
-                  <div className="text-center">
-                    <div className="flex items-center justify-center gap-1 mb-1">
-                      <Clock className="h-5 w-5 text-primary" />
-                      <span className="font-semibold">8 Seconds</span>
-                    </div>
-                    <p className="text-sm text-muted-foreground">₹100</p>
-                    <p className="text-sm text-muted-foreground mt-1">Quick & Fast</p>
-                  </div>
+                  <p className="font-semibold text-sm">8 sec</p>
+                  <p className="text-xs text-muted-foreground">₹100</p>
                 </button>
                 
                 <button
                   type="button"
                   onClick={() => setVideoDuration('10sec')}
-                  className={`relative p-4 rounded-xl border-2 transition-all ${
+                  className={`p-3 rounded-xl border-2 transition-all text-center relative ${
                     videoDuration === '10sec'
-                      ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
-                      : 'border-border hover:border-primary/50 bg-card'
+                      ? 'border-primary bg-primary/10'
+                      : 'border-border/50 bg-secondary/30'
                   }`}
                 >
-                  <div className="absolute top-2 right-2 text-lg">
-                    ⚡
-                  </div>
-                  <div className="text-center">
-                    <div className="flex items-center justify-center gap-1 mb-1">
-                      <Clock className="h-5 w-5 text-primary" />
-                      <span className="font-semibold">10 Seconds</span>
-                    </div>
-                    <p className="text-sm text-muted-foreground">₹30</p>
-                    <p className="text-sm text-muted-foreground mt-1">Balanced</p>
-                  </div>
+                  <span className="absolute -top-1 -right-1 text-xs">⚡</span>
+                  <p className="font-semibold text-sm">10 sec</p>
+                  <p className="text-xs text-muted-foreground">₹30</p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setVideoDuration('15sec')}
+                  className={`p-3 rounded-xl border-2 transition-all text-center ${
+                    videoDuration === '15sec'
+                      ? 'border-primary bg-primary/10'
+                      : 'border-border/50 bg-secondary/30'
+                  }`}
+                >
+                  <p className="font-semibold text-sm">15 sec</p>
+                  <p className="text-xs text-muted-foreground">₹50</p>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setVideoDuration('25sec')}
-                  className={`relative p-4 rounded-xl border-2 transition-all ${
+                  className={`p-3 rounded-xl border-2 transition-all text-center relative ${
                     videoDuration === '25sec'
-                      ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
-                      : 'border-border hover:border-primary/50 bg-card'
+                      ? 'border-primary bg-primary/10'
+                      : 'border-border/50 bg-secondary/30'
                   }`}
                 >
-                  <div className="absolute top-2 right-2 text-lg">
-                    🎬
-                  </div>
-                  <div className="text-center">
-                    <div className="flex items-center justify-center gap-1 mb-1">
-                      <Clock className="h-5 w-5 text-primary" />
-                      <span className="font-semibold">25 Seconds</span>
-                    </div>
-                    <p className="text-sm text-muted-foreground">₹150</p>
-                    <p className="text-sm text-muted-foreground mt-1">Storyboard</p>
-                  </div>
+                  <span className="absolute -top-1 -right-1 text-xs">🎬</span>
+                  <p className="font-semibold text-sm">25 sec</p>
+                  <p className="text-xs text-muted-foreground">₹150</p>
                 </button>
               </>
             )}
@@ -926,46 +918,28 @@ export const VideoGenerator: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setVideoDuration('10sec')}
-                  className={`relative p-4 rounded-xl border-2 transition-all ${
+                  className={`p-3 rounded-xl border-2 transition-all text-center relative ${
                     videoDuration === '10sec'
-                      ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
-                      : 'border-border hover:border-primary/50 bg-card'
+                      ? 'border-primary bg-primary/10'
+                      : 'border-border/50 bg-secondary/30'
                   }`}
                 >
-                  <div className="absolute top-2 right-2 text-lg">
-                    ⚡
-                  </div>
-                  <div className="text-center">
-                    <div className="flex items-center justify-center gap-1 mb-1">
-                      <Clock className="h-5 w-5 text-primary" />
-                      <span className="font-semibold">10 Seconds</span>
-                    </div>
-                    <p className="text-sm text-muted-foreground">₹30</p>
-                    <p className="text-sm text-muted-foreground mt-1">Balanced</p>
-                    <p className="text-sm text-muted-foreground font-medium">(recommended)</p>
-                  </div>
+                  <span className="absolute -top-1 -right-1 text-xs">⚡</span>
+                  <p className="font-semibold text-sm">10 sec</p>
+                  <p className="text-xs text-muted-foreground">₹30</p>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setVideoDuration('15sec')}
-                  className={`relative p-4 rounded-xl border-2 transition-all ${
+                  className={`p-3 rounded-xl border-2 transition-all text-center ${
                     videoDuration === '15sec'
-                      ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
-                      : 'border-border hover:border-primary/50 bg-card'
+                      ? 'border-primary bg-primary/10'
+                      : 'border-border/50 bg-secondary/30'
                   }`}
                 >
-                  <div className="absolute top-2 right-2 text-lg">
-                    🎥
-                  </div>
-                  <div className="text-center">
-                    <div className="flex items-center justify-center gap-1 mb-1">
-                      <Clock className="h-5 w-5 text-primary" />
-                      <span className="font-semibold">15 Seconds</span>
-                    </div>
-                    <p className="text-sm text-muted-foreground">₹50</p>
-                    <p className="text-sm text-muted-foreground mt-1">Extended</p>
-                  </div>
+                  <p className="font-semibold text-sm">15 sec</p>
+                  <p className="text-xs text-muted-foreground">₹50</p>
                 </button>
               </>
             )}
@@ -973,160 +947,73 @@ export const VideoGenerator: React.FC = () => {
 
           {/* Aspect Ratio Selection for 10sec, 15sec, and 25sec videos */}
           {(videoDuration === '10sec' || videoDuration === '15sec' || videoDuration === '25sec') && (
-            <div className="mt-4 flex items-center justify-center gap-2">
-              <span className="text-sm font-medium">Aspect Ratio:</span>
-              <Button
-                type="button"
-                variant={aspectRatio === '9:16' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setAspectRatio('9:16')}
-              >
-                9:16 (Portrait)
-              </Button>
-              <Button
-                type="button"
-                variant={aspectRatio === '16:9' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setAspectRatio('16:9')}
-              >
-                16:9 (Landscape)
-              </Button>
+            <div className="mt-4">
+              <span className="app-section-header">Aspect Ratio</span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAspectRatio('9:16')}
+                  className={aspectRatio === '9:16' ? 'app-option-active' : 'app-option-inactive'}
+                >
+                  9:16 Portrait
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAspectRatio('16:9')}
+                  className={aspectRatio === '16:9' ? 'app-option-active' : 'app-option-inactive'}
+                >
+                  16:9 Landscape
+                </button>
+              </div>
             </div>
           )}
         </div>
+      )}
 
-        {/* CGI Ads Mode - Showcase and Upload */}
-        {mode === 'cgi-ads' && (
-          <div className="space-y-6">
-            {/* Template Selection */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold text-foreground">CGI Template Preview</h3>
-              <div className="max-w-2xl mx-auto">
-                <div className="relative rounded-xl overflow-hidden border-2 border-primary">
-                  <video 
-                    src="/videos/cgi-ads-showcase.mp4" 
-                    controls 
-                    className="w-full h-auto"
-                    poster="/videos/cgi-ads-showcase.mp4"
-                  >
-                    Your browser does not support the video tag.
-                  </video>
-                </div>
-              </div>
-              <p className="text-sm text-muted-foreground text-center">
-                Preview of your CGI commercial video style
-              </p>
-            </div>
-
-            {/* Image Upload for CGI Ads */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold text-foreground">Upload Product Image</h3>
-              <div 
-                className="relative border-2 border-dashed border-border rounded-xl p-8 text-center hover:border-primary/50 transition-colors cursor-pointer group"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileSelect}
-                  className="hidden"
-                />
-                
-                {selectedImage ? (
-                  <div className="space-y-3">
-                    <div className="mx-auto w-20 h-20 bg-green-500/20 rounded-full flex items-center justify-center">
-                      <ImageIcon className="h-10 w-10 text-green-500" />
-                    </div>
-                    <div>
-                      <p className="font-medium text-foreground">Image Selected</p>
-                      <p className="text-sm text-muted-foreground truncate">{selectedImage.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {(selectedImage.size / 1024 / 1024).toFixed(2)} MB
-                      </p>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedImage(null);
-                        if (fileInputRef.current) {
-                          fileInputRef.current.value = '';
-                        }
-                      }}
-                    >
-                      Remove
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="mx-auto w-20 h-20 bg-primary/20 rounded-full flex items-center justify-center group-hover:bg-primary/30 transition-colors">
-                      <Upload className="h-10 w-10 text-primary" />
-                    </div>
-                    <div>
-                      <p className="font-medium text-foreground">Drop your product image here</p>
-                      <p className="text-sm text-muted-foreground">or click to browse</p>
-                      <p className="text-xs text-muted-foreground mt-2">
-                        Supports JPG, PNG (max 10MB)
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Aspect Ratio Selection */}
-            <div className="flex items-center justify-center gap-2">
-              <span className="text-sm font-medium">Aspect Ratio:</span>
-              <Button
-                type="button"
-                variant={aspectRatio === '9:16' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setAspectRatio('9:16')}
-              >
-                9:16 (Portrait)
-              </Button>
-              <Button
-                type="button"
-                variant={aspectRatio === '16:9' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setAspectRatio('16:9')}
-              >
-                16:9 (Landscape)
-              </Button>
-            </div>
-
-            {/* Generate Button */}
-            <Button
-              onClick={handleGenerate}
-              disabled={isGenerating || !selectedImage}
-              className="w-full"
-              size="lg"
-            >
-              {isGenerating ? (
-                <>
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                  Generating CGI Ad...
-                </>
-              ) : (
-                <>Generate CGI Commercial (₹30)</>
-              )}
-            </Button>
-
-            <div className="p-4 bg-muted/50 rounded-lg">
-              <h4 className="font-medium text-sm mb-2">ℹ️ About CGI Ads:</h4>
-              <ul className="text-xs text-muted-foreground space-y-1">
-                <li>• Creates cinematic commercial-style videos</li>
-                <li>• Features your product in a luxury studio environment</li>
-                <li>• Includes dynamic lighting, reflections, and motion effects</li>
-                <li>• 10-second duration with premium CGI aesthetics</li>
-                <li>• Perfect for product launches and social media ads</li>
-              </ul>
-            </div>
+      {/* CGI Ads Mode */}
+      {mode === 'cgi-ads' && (
+        <div className="app-card mb-4 space-y-4">
+          <span className="app-section-header">CGI Preview</span>
+          <div className="rounded-2xl overflow-hidden border border-border/30">
+            <video src="/videos/cgi-ads-showcase.mp4" controls className="w-full h-auto" />
           </div>
-        )}
+          
+          <span className="app-section-header">Upload Product</span>
+          <div className="app-upload" onClick={() => fileInputRef.current?.click()}>
+            <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileSelect} className="hidden" />
+            {selectedImage ? (
+              <div className="space-y-2">
+                <div className="mx-auto w-14 h-14 bg-green-500/20 rounded-2xl flex items-center justify-center">
+                  <ImageIcon className="h-7 w-7 text-green-500" />
+                </div>
+                <p className="font-medium text-foreground text-sm">{selectedImage.name}</p>
+                <Button variant="outline" size="sm" className="rounded-xl" onClick={(e) => { e.stopPropagation(); setSelectedImage(null); if (fileInputRef.current) fileInputRef.current.value = ''; }}>Remove</Button>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <div className="mx-auto w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center">
+                  <Upload className="h-7 w-7 text-primary" />
+                </div>
+                <p className="font-medium text-foreground text-sm">Tap to upload</p>
+                <p className="text-xs text-muted-foreground">JPG, PNG (max 10MB)</p>
+              </div>
+            )}
+          </div>
 
+          <span className="app-section-header">Aspect Ratio</span>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setAspectRatio('9:16')} className={aspectRatio === '9:16' ? 'app-option-active' : 'app-option-inactive'}>9:16 Portrait</button>
+            <button type="button" onClick={() => setAspectRatio('16:9')} className={aspectRatio === '16:9' ? 'app-option-active' : 'app-option-inactive'}>16:9 Landscape</button>
+          </div>
+
+          <Button onClick={handleGenerate} disabled={isGenerating || !selectedImage} className="app-button-primary">
+            {isGenerating ? (<><Loader2 className="mr-2 h-5 w-5 animate-spin" />Generating...</>) : 'Generate CGI Ad (₹30)'}
+          </Button>
+        </div>
+      )}
+
+      {/* Main Content Grid */}
+      <div className="app-card">
         <div className={`grid gap-6 ${mode === 'text' ? 'md:grid-cols-1' : mode === 'cgi-ads' ? 'hidden' : 'md:grid-cols-2'}`}>
           {/* Image Upload Section - Only for Image to Video mode */}
           {mode === 'image' && (

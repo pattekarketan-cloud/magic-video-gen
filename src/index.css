@@ -139,3 +139,57 @@ All colors MUST be HSL.
     padding-top: env(safe-area-inset-top, 0px);
   }
 }
+
+/* App-like component styles */
+@layer components {
+  /* App-style action button */
+  .app-button {
+    @apply w-full h-12 rounded-xl font-semibold text-base transition-all duration-200 active:scale-[0.98];
+  }
+  
+  .app-button-primary {
+    @apply app-button bg-primary text-primary-foreground hover:bg-primary/90;
+  }
+  
+  .app-button-secondary {
+    @apply app-button bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border;
+  }
+  
+  /* App-style card */
+  .app-card {
+    @apply rounded-2xl border border-border/30 bg-card/50 backdrop-blur-sm p-4;
+  }
+  
+  /* App-style input */
+  .app-input {
+    @apply h-12 rounded-xl border-border/50 bg-secondary/50 px-4 text-base;
+  }
+  
+  /* App-style option button (selectable) */
+  .app-option {
+    @apply flex-1 h-11 rounded-xl text-sm font-medium transition-all duration-200 border;
+  }
+  
+  .app-option-active {
+    @apply app-option bg-primary text-primary-foreground border-primary;
+  }
+  
+  .app-option-inactive {
+    @apply app-option bg-secondary/50 text-muted-foreground border-border/50 hover:bg-secondary;
+  }
+  
+  /* App-style section header */
+  .app-section-header {
+    @apply text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3;
+  }
+  
+  /* App-style upload area */
+  .app-upload {
+    @apply border-2 border-dashed border-border/50 rounded-2xl bg-secondary/30 p-6 text-center transition-all hover:border-primary/50 hover:bg-secondary/50 active:scale-[0.99];
+  }
+  
+  /* App-style modal */
+  .app-modal {
+    @apply rounded-3xl border-border/30 bg-card/95 backdrop-blur-xl shadow-2xl max-w-sm mx-auto;
+  }
+}

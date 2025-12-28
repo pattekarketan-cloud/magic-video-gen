@@ -2,10 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Card } from "@/components/ui/card";
-import { Download, Clock, CheckCircle, XCircle, X, Image } from "lucide-react";
+import { Download, Clock, CheckCircle, XCircle, Image } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 interface VideoGenerationModalProps {
   isOpen: boolean;
@@ -382,85 +382,78 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md" onInteractOutside={(e) => e.preventDefault()}>
+      <DialogContent className="max-w-sm" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
-          <div className="flex items-center justify-between">
-            <DialogTitle className="flex items-center gap-2">
+          <DialogTitle className="flex items-center gap-3 text-center justify-center">
+            <div className={cn(
+              "h-12 w-12 rounded-2xl flex items-center justify-center",
+              status === 'processing' && "bg-primary/10",
+              status === 'completed' && "bg-green-500/10",
+              status === 'failed' && "bg-destructive/10"
+            )}>
               {getStatusIcon()}
-              Video Generation
-            </DialogTitle>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onClose}
-              className="h-8 w-8 p-0"
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
+            </div>
+          </DialogTitle>
         </DialogHeader>
         
-        <Card className="p-6 space-y-4">
-          <div className="text-center">
-            <p className="text-lg font-medium">{getStatusText()}</p>
+        <div className="space-y-4 text-center">
+          <div>
+            <h3 className="text-lg font-semibold text-foreground">{getStatusText()}</h3>
             <p className="text-sm text-muted-foreground mt-1">
-              Time elapsed: {formatTime(timeElapsed)}
+              {formatTime(timeElapsed)} elapsed
             </p>
           </div>
           
           <div className="space-y-2">
-            <div className="flex justify-between text-sm">
-              <span>Progress</span>
-              <span>{Math.round(getProgressPercentage())}%</span>
-            </div>
-            <Progress value={getProgressPercentage()} className="h-2" />
+            <Progress value={getProgressPercentage()} className="h-2 rounded-full" />
+            <p className="text-xs text-muted-foreground">
+              {Math.round(getProgressPercentage())}% complete
+            </p>
           </div>
           
           {status === 'processing' && (
-            <p className="text-xs text-muted-foreground text-center">
-              This may take up to {videoDuration === '1min' ? '25' : videoDuration === '25sec' ? '15' : videoDuration === '15sec' ? '12' : '10'} minutes. Please keep this window open.
+            <p className="text-xs text-muted-foreground bg-secondary/50 rounded-xl p-3">
+              This may take up to {videoDuration === '1min' ? '25' : videoDuration === '25sec' ? '15' : videoDuration === '15sec' ? '12' : '10'} minutes. Keep this window open.
             </p>
           )}
           
           {status === 'completed' && videoUrl && (
-            <div className="space-y-4">
-              <p className="text-sm text-green-600 text-center">
-                Your video has been generated successfully!
-              </p>
-              <div className="space-y-2">
-                <Button 
-                  onClick={handleDownload}
-                  className="w-full"
-                  size="lg"
-                >
-                  <Download className="h-4 w-4 mr-2" />
-                  Download Video
-                </Button>
-                {imageUrl ? (
-                  <Button 
-                    onClick={handleImageDownload}
-                    className="w-full"
-                    size="lg"
-                    variant="outline"
-                  >
-                    <Image className="h-4 w-4 mr-2" />
-                    Download Image
-                  </Button>
-                ) : (
-                  <p className="text-xs text-muted-foreground text-center">
-                    🐛 Debug: imageUrl is null/undefined: {String(imageUrl)}
-                  </p>
-                )}
+            <div className="space-y-3 pt-2">
+              <div className="bg-green-500/10 border border-green-500/20 rounded-xl p-3">
+                <p className="text-sm text-green-400 font-medium">
+                  Your video is ready!
+                </p>
               </div>
+              <Button 
+                onClick={handleDownload}
+                className="w-full h-12 rounded-xl font-semibold"
+                size="lg"
+              >
+                <Download className="h-5 w-5 mr-2" />
+                Download Video
+              </Button>
+              {imageUrl && (
+                <Button 
+                  onClick={handleImageDownload}
+                  className="w-full h-12 rounded-xl"
+                  size="lg"
+                  variant="outline"
+                >
+                  <Image className="h-5 w-5 mr-2" />
+                  Download Image
+                </Button>
+              )}
             </div>
           )}
           
           {status === 'failed' && (
-            <p className="text-sm text-red-600 text-center">
-              Something went wrong. Your credits have been refunded.
-            </p>
+            <div className="bg-destructive/10 border border-destructive/20 rounded-xl p-3">
+              <p className="text-sm text-destructive">
+                Something went wrong. Your credits have been refunded.
+              </p>
+            </div>
           )}
-        </Card>
+        </div>
       </DialogContent>
     </Dialog>
   );
