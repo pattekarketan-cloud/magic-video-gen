@@ -2,9 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Download, Clock, CheckCircle, XCircle, Image } from "lucide-react";
+import { Download, Clock, CheckCircle, XCircle, Image, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { useNotifications } from "@/hooks/useNotifications";
 import { cn } from "@/lib/utils";
 
 interface VideoGenerationModalProps {
@@ -33,11 +34,22 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [caption, setCaption] = useState<string>('');
+  const [showContent, setShowContent] = useState(false);
   
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
-
   const isInitializedRef = useRef(false);
+  
+  const { addNotification } = useNotifications();
+  
+  // Trigger animation on open
+  useEffect(() => {
+    if (isOpen) {
+      setTimeout(() => setShowContent(true), 50);
+    } else {
+      setShowContent(false);
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     console.log('VideoGenerationModal useEffect triggered:', { isOpen, generationId, isInitialized: isInitializedRef.current });
@@ -164,6 +176,13 @@ export const VideoGenerationModal: React.FC<VideoGenerationModalProps> = ({
         console.error('Error cleaning up webhook:', error);
       }
     }
+    
+    // Add to notification center
+    addNotification({
+      title: "Video Generated Successfully!",
+      message: "Your video is ready for download.",
+      type: 'success'
+    });
     
     toast({
       title: "Video Generated Successfully!",

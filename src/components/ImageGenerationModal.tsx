@@ -6,6 +6,8 @@ import { Card } from "@/components/ui/card";
 import { Download, Clock, CheckCircle, XCircle, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { useNotifications } from "@/hooks/useNotifications";
+import { cn } from "@/lib/utils";
 
 interface ImageGenerationModalProps {
   isOpen: boolean;
@@ -27,12 +29,24 @@ export const ImageGenerationModal: React.FC<ImageGenerationModalProps> = ({
   const [timeElapsed, setTimeElapsed] = useState(0);
   const [status, setStatus] = useState<'processing' | 'completed' | 'failed'>('processing');
   const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [showContent, setShowContent] = useState(false);
   
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const isInitializedRef = useRef(false);
+  
+  const { addNotification } = useNotifications();
 
   const MAX_DURATION = 180; // 3 minutes
+  
+  // Trigger animation on open
+  useEffect(() => {
+    if (isOpen) {
+      setTimeout(() => setShowContent(true), 50);
+    } else {
+      setShowContent(false);
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     console.log('ImageGenerationModal useEffect triggered:', { isOpen, generationId, isInitialized: isInitializedRef.current });
@@ -137,6 +151,13 @@ export const ImageGenerationModal: React.FC<ImageGenerationModalProps> = ({
     if (timerRef.current) clearInterval(timerRef.current);
     if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
     
+    // Add to notification center
+    addNotification({
+      title: "Image Generated Successfully!",
+      message: "Your image is ready for download.",
+      type: 'success'
+    });
+    
     toast({
       title: "Image Generated Successfully!",
       description: "Your image is ready for download.",
@@ -152,6 +173,13 @@ export const ImageGenerationModal: React.FC<ImageGenerationModalProps> = ({
     
     if (timerRef.current) clearInterval(timerRef.current);
     if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+    
+    // Add to notification center
+    addNotification({
+      title: "Image Generation Failed",
+      message: "There was an error generating your image. Your balance has been refunded.",
+      type: 'error'
+    });
     
     toast({
       title: "Image Generation Failed",
@@ -245,11 +273,24 @@ export const ImageGenerationModal: React.FC<ImageGenerationModalProps> = ({
   const getStatusIcon = () => {
     switch (status) {
       case 'processing':
-        return <Clock className="h-6 w-6 text-primary animate-pulse" />;
+        return (
+          <div className="relative animate-status-pulse">
+            <Clock className="h-7 w-7 text-primary" />
+            <div className="absolute inset-0 h-7 w-7 rounded-full bg-primary/20 animate-ping" />
+          </div>
+        );
       case 'completed':
-        return <CheckCircle className="h-6 w-6 text-green-500" />;
+        return (
+          <div className="animate-check-appear">
+            <CheckCircle className="h-7 w-7 text-green-500" />
+          </div>
+        );
       case 'failed':
-        return <XCircle className="h-6 w-6 text-red-500" />;
+        return (
+          <div className="animate-bounce-in">
+            <XCircle className="h-7 w-7 text-red-500" />
+          </div>
+        );
     }
   };
 
@@ -266,68 +307,103 @@ export const ImageGenerationModal: React.FC<ImageGenerationModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md" onInteractOutside={(e) => e.preventDefault()}>
-        <DialogHeader>
-          <div className="flex items-center justify-between">
-            <DialogTitle className="flex items-center gap-2">
-              {getStatusIcon()}
-              Image Generation
-            </DialogTitle>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onClose}
-              className="h-8 w-8 p-0"
-            >
-              <X className="h-4 w-4" />
-            </Button>
+      <DialogContent 
+        className="app-modal p-0 border-0 overflow-hidden" 
+        onInteractOutside={(e) => e.preventDefault()}
+      >
+        {/* Header */}
+        <div className={cn(
+          "flex items-center justify-between p-4 border-b border-border/30",
+          showContent ? "animate-slide-up" : "opacity-0"
+        )}>
+          <div className="flex items-center gap-3">
+            {getStatusIcon()}
+            <span className="font-semibold text-foreground">Image Generation</span>
           </div>
-        </DialogHeader>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onClose}
+            className="h-8 w-8 rounded-full p-0 bg-secondary/50 hover:bg-secondary"
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
         
-        <Card className="p-6 space-y-4">
+        {/* Content */}
+        <div className={cn(
+          "p-5 space-y-5",
+          showContent ? "animate-pop-in" : "opacity-0"
+        )} style={{ animationDelay: '0.1s' }}>
+          {/* Status Text */}
           <div className="text-center">
-            <p className="text-lg font-medium">{getStatusText()}</p>
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className={cn(
+              "text-lg font-semibold transition-all duration-300",
+              status === 'completed' && "text-green-500",
+              status === 'failed' && "text-red-500"
+            )}>
+              {getStatusText()}
+            </p>
+            <p className="text-sm text-primary mt-1">
               Time elapsed: {formatTime(timeElapsed)}
             </p>
           </div>
           
-          <div className="space-y-2">
-            <div className="flex justify-between text-sm">
-              <span>Progress</span>
-              <span>{Math.round(getProgressPercentage())}%</span>
+          {/* Progress Section */}
+          <div className="space-y-3">
+            <div className="flex justify-between text-sm font-medium">
+              <span className="text-muted-foreground">Progress</span>
+              <span className={cn(
+                "transition-all duration-300",
+                status === 'completed' && "text-green-500",
+                status === 'processing' && "text-foreground"
+              )}>
+                {Math.round(getProgressPercentage())}%
+              </span>
             </div>
-            <Progress value={getProgressPercentage()} className="h-2" />
+            <div className="relative">
+              <Progress 
+                value={getProgressPercentage()} 
+                className={cn(
+                  "h-2.5 rounded-full overflow-hidden",
+                  status === 'completed' && "[&>div]:bg-green-500",
+                  status === 'processing' && "[&>div]:animate-shimmer"
+                )}
+                animated={status === 'processing'}
+              />
+            </div>
           </div>
           
+          {/* Status Messages */}
           {status === 'processing' && (
-            <p className="text-xs text-muted-foreground text-center">
+            <p className="text-xs text-muted-foreground text-center animate-pulse">
               This may take up to 3 minutes. Please keep this window open.
             </p>
           )}
           
           {status === 'completed' && imageUrl && (
-            <div className="space-y-4">
-              <p className="text-sm text-green-600 text-center">
+            <div className="space-y-4 animate-slide-up">
+              <p className="text-sm text-green-500 text-center font-medium">
                 Your image has been generated successfully!
               </p>
               <Button 
                 onClick={handleDownload}
-                className="w-full"
-                size="lg"
+                className="w-full h-12 rounded-xl bg-green-500 hover:bg-green-600 text-white font-semibold transition-all active:scale-[0.98]"
               >
-                <Download className="h-4 w-4 mr-2" />
+                <Download className="h-5 w-5 mr-2" />
                 Download Image
               </Button>
             </div>
           )}
           
           {status === 'failed' && (
-            <p className="text-sm text-red-600 text-center">
-              Something went wrong. Your balance has been refunded.
-            </p>
+            <div className="animate-slide-up">
+              <p className="text-sm text-red-400 text-center">
+                Something went wrong. Your balance has been refunded.
+              </p>
+            </div>
           )}
-        </Card>
+        </div>
       </DialogContent>
     </Dialog>
   );
