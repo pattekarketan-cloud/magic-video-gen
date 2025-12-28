@@ -129,4 +129,13 @@ All colors MUST be HSL.
     display: inline-block;
     animation: marquee 20s linear infinite;
   }
+
+  /* Safe area for mobile devices with notch/home indicator */
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .safe-area-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
 }

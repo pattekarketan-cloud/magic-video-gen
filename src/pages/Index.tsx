@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { Header } from '@/components/Header';
 import { VideoGenerator } from '@/components/VideoGenerator';
 import { ImageGenerator } from '@/components/ImageGenerator';
 import { UserDashboard } from '@/components/UserDashboard';
@@ -7,26 +6,23 @@ import { CreditPurchase } from '@/components/CreditPurchase';
 import { PasswordResetForm } from '@/components/PasswordResetForm';
 import { GenerationShowcase } from '@/components/GenerationShowcase';
 import { AuthDialog } from '@/components/AuthDialog';
+import { MobileAppLayout } from '@/components/MobileAppLayout';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/useAuth';
 import { Link, useNavigate } from 'react-router-dom';
-import { Video, Image, Mic, Link as LinkIcon } from 'lucide-react';
-
+import { Video, Image, Mic, Link as LinkIcon, ChevronRight, Sparkles } from 'lucide-react';
 
 const Index = () => {
   const navigate = useNavigate();
   const { user, isPasswordReset, clearPasswordReset } = useAuth();
-  const [activeTab, setActiveTab] = useState<'generator' | 'dashboard' | 'credits'>('generator');
+  const [activeTab, setActiveTab] = useState<string>('video');
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
 
-  // Check for referral code in URL and show auth dialog for non-authenticated users
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const referralCode = urlParams.get('ref');
     
     if (referralCode && !user) {
-      // Automatically open auth dialog when there's a referral code
       setAuthDialogOpen(true);
     }
   }, [user]);
@@ -36,175 +32,149 @@ const Index = () => {
     return urlParams.get('ref') !== null;
   };
 
-  // Show password reset form if user clicked on password reset link
+  const handleTabChange = (tab: string) => {
+    if (tab === 'audio') {
+      navigate('/audio-to-video');
+      return;
+    }
+    if (tab === 'link') {
+      navigate('/link-to-video');
+      return;
+    }
+    setActiveTab(tab);
+  };
+
   if (isPasswordReset) {
     return <PasswordResetForm onComplete={clearPasswordReset} />;
   }
 
-  return (
-    <div className="min-h-screen bg-gradient-hero flex flex-col">
-      <Header />
-      
-      {/* Hero Section */}
-      <section className="flex-1 flex flex-col items-center justify-center px-4 py-12">
-        <div className="text-center mb-12">
-          <h1 className="text-4xl md:text-5xl font-bold mb-4 text-foreground">
-            UGC AI Agent
-          </h1>
-          <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
-            Transform your images and captions into engaging video content with the power of AI
-          </p>
-        </div>
-        
-        {/* Navigation Tabs */}
-        {user && (
-          <div className="flex space-x-4 mb-8">
-            <Button
-              variant={activeTab === 'generator' ? 'default' : 'outline'}
-              onClick={() => setActiveTab('generator')}
-              className="px-6 py-2"
+  const renderContent = () => {
+    if (!user) {
+      return (
+        <div className="px-4 py-6">
+          {/* Welcome Card */}
+          <div className="rounded-2xl bg-gradient-to-br from-primary/20 via-accent/10 to-transparent p-6 mb-6 border border-primary/20">
+            <div className="flex items-center gap-2 mb-3">
+              <Sparkles className="h-5 w-5 text-primary" />
+              <span className="text-sm font-medium text-primary">AI Powered</span>
+            </div>
+            <h1 className="text-2xl font-bold text-foreground mb-2">
+              UGC AI Agent
+            </h1>
+            <p className="text-muted-foreground text-sm mb-4">
+              Transform your images into engaging video content with AI
+            </p>
+            <Button 
+              onClick={() => setAuthDialogOpen(true)} 
+              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-12"
             >
-              Generator
-            </Button>
-            <Button
-              variant={activeTab === 'dashboard' ? 'default' : 'outline'}
-              onClick={() => setActiveTab('dashboard')}
-              className="px-6 py-2"
-            >
-              Dashboard
-            </Button>
-            <Button
-              variant={activeTab === 'credits' ? 'default' : 'outline'}
-              onClick={() => setActiveTab('credits')}
-              className="px-6 py-2"
-            >
-              Recharge Now
+              Get Started Free
+              <ChevronRight className="h-4 w-4 ml-1" />
             </Button>
           </div>
-        )}
-        
-        {/* Content */}
-        <div className="w-full max-w-7xl">
-          {user ? (
-            <>
-              {activeTab === 'generator' && (
-                <Tabs defaultValue="video" className="w-full">
-                  <TabsList className="flex flex-wrap justify-center gap-2 md:grid md:grid-cols-4 mb-8 h-auto p-2">
-                    <TabsTrigger value="video" className="flex items-center gap-2 text-xs md:text-sm px-3 py-2 whitespace-nowrap">
-                      <Video className="h-4 w-4 shrink-0" />
-                      <span className="hidden sm:inline">Video Generation</span>
-                      <span className="sm:hidden">Video</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="image" className="flex items-center gap-2 text-xs md:text-sm px-3 py-2 whitespace-nowrap">
-                      <Image className="h-4 w-4 shrink-0" />
-                      <span className="hidden sm:inline">Image Generation</span>
-                      <span className="sm:hidden">Image</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="audio-video" className="flex items-center gap-2 text-xs md:text-sm px-3 py-2 whitespace-nowrap" onClick={() => navigate('/audio-to-video')}>
-                      <Mic className="h-4 w-4 shrink-0" />
-                      <span className="hidden sm:inline">Audio to Video</span>
-                      <span className="sm:hidden">Audio</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="link-video" className="flex items-center gap-2 text-xs md:text-sm px-3 py-2 whitespace-nowrap" onClick={() => navigate('/link-to-video')}>
-                      <LinkIcon className="h-4 w-4 shrink-0" />
-                      <span className="hidden sm:inline">Link to Video</span>
-                      <span className="sm:hidden">Link</span>
-                    </TabsTrigger>
-                  </TabsList>
-                  <TabsContent value="video" className="w-full">
-                    <VideoGenerator />
-                  </TabsContent>
-                  <TabsContent value="image" className="w-full">
-                    <ImageGenerator />
-                  </TabsContent>
-                </Tabs>
-              )}
-              {activeTab === 'dashboard' && <UserDashboard />}
-              {activeTab === 'credits' && <CreditPurchase />}
-            </>
-          ) : (
-            <>
-              <div className="text-center mb-8 p-6 bg-card/50 rounded-lg border border-border/50">
-                <h2 className="text-2xl font-semibold mb-3">Create Your Free Account</h2>
-                <p className="text-muted-foreground mb-4">Sign up now to start generating amazing content with AI</p>
-                <Button onClick={() => setAuthDialogOpen(true)} size="lg" className="bg-accent hover:bg-accent/90">
-                  Get Started - It's Free!
-                </Button>
+
+          {/* Feature Cards */}
+          <div className="grid grid-cols-2 gap-3 mb-6">
+            {[
+              { icon: Video, label: 'Video Gen', desc: 'Image to Video' },
+              { icon: Image, label: 'Image Gen', desc: 'AI Images' },
+              { icon: Mic, label: 'Audio Video', desc: 'Voice Sync' },
+              { icon: LinkIcon, label: 'Link Video', desc: 'URL to Video' },
+            ].map((feature) => (
+              <div
+                key={feature.label}
+                className="p-4 rounded-xl bg-card border border-border/50 hover:border-primary/30 transition-all"
+              >
+                <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center mb-3">
+                  <feature.icon className="h-5 w-5 text-primary" />
+                </div>
+                <h3 className="font-semibold text-foreground text-sm">{feature.label}</h3>
+                <p className="text-xs text-muted-foreground">{feature.desc}</p>
               </div>
-              <Tabs defaultValue="video" className="w-full">
-                <TabsList className="flex flex-wrap justify-center gap-2 md:grid md:grid-cols-4 mb-8 h-auto p-2">
-                  <TabsTrigger value="video" className="flex items-center gap-2 text-xs md:text-sm px-3 py-2 whitespace-nowrap">
-                    <Video className="h-4 w-4 shrink-0" />
-                    <span className="hidden sm:inline">Video Generation</span>
-                    <span className="sm:hidden">Video</span>
-                  </TabsTrigger>
-                  <TabsTrigger value="image" className="flex items-center gap-2 text-xs md:text-sm px-3 py-2 whitespace-nowrap">
-                    <Image className="h-4 w-4 shrink-0" />
-                    <span className="hidden sm:inline">Image Generation</span>
-                    <span className="sm:hidden">Image</span>
-                  </TabsTrigger>
-                  <TabsTrigger value="audio-video" className="flex items-center gap-2 text-xs md:text-sm px-3 py-2 whitespace-nowrap" onClick={() => navigate('/audio-to-video')}>
-                    <Mic className="h-4 w-4 shrink-0" />
-                    <span className="hidden sm:inline">Audio to Video</span>
-                    <span className="sm:hidden">Audio</span>
-                  </TabsTrigger>
-                  <TabsTrigger value="link-video" className="flex items-center gap-2 text-xs md:text-sm px-3 py-2 whitespace-nowrap" onClick={() => navigate('/link-to-video')}>
-                    <LinkIcon className="h-4 w-4 shrink-0" />
-                    <span className="hidden sm:inline">Link to Video</span>
-                    <span className="sm:hidden">Link</span>
-                  </TabsTrigger>
-                </TabsList>
-                <TabsContent value="video" className="w-full">
-                  <VideoGenerator />
-                </TabsContent>
-                <TabsContent value="image" className="w-full">
-                  <ImageGenerator />
-                </TabsContent>
-              </Tabs>
-            </>
-          )}
+            ))}
+          </div>
+
+          {/* Showcase */}
+          <GenerationShowcase />
+
+          {/* Footer Links */}
+          <div className="mt-8 pt-6 border-t border-border/30">
+            <div className="flex flex-wrap justify-center gap-4 text-xs text-muted-foreground mb-4">
+              <Link to="/about" className="hover:text-foreground transition-colors">About</Link>
+              <Link to="/pricing" className="hover:text-foreground transition-colors">Pricing</Link>
+              <Link to="/contact" className="hover:text-foreground transition-colors">Contact</Link>
+              <Link to="/privacy-policy" className="hover:text-foreground transition-colors">Privacy</Link>
+              <Link to="/terms-and-conditions" className="hover:text-foreground transition-colors">Terms</Link>
+              <Link to="/refund-policy" className="hover:text-foreground transition-colors">Refunds</Link>
+            </div>
+            <p className="text-center text-xs text-muted-foreground">
+              © 2025 UGC AI. All rights reserved.
+            </p>
+          </div>
         </div>
-      </section>
+      );
+    }
+
+    // Logged in user content
+    switch (activeTab) {
+      case 'video':
+        return (
+          <div className="px-4 py-4">
+            <div className="mb-4">
+              <h2 className="text-lg font-semibold text-foreground">Video Generation</h2>
+              <p className="text-sm text-muted-foreground">Create videos from images</p>
+            </div>
+            <VideoGenerator />
+          </div>
+        );
+      case 'image':
+        return (
+          <div className="px-4 py-4">
+            <div className="mb-4">
+              <h2 className="text-lg font-semibold text-foreground">Image Generation</h2>
+              <p className="text-sm text-muted-foreground">Create AI-powered images</p>
+            </div>
+            <ImageGenerator />
+          </div>
+        );
+      case 'dashboard':
+        return (
+          <div className="px-4 py-4">
+            <div className="mb-4">
+              <h2 className="text-lg font-semibold text-foreground">History</h2>
+              <p className="text-sm text-muted-foreground">Your generated content</p>
+            </div>
+            <UserDashboard />
+          </div>
+        );
+      case 'credits':
+        return (
+          <div className="px-4 py-4">
+            <div className="mb-4">
+              <h2 className="text-lg font-semibold text-foreground">Wallet</h2>
+              <p className="text-sm text-muted-foreground">Recharge your credits</p>
+            </div>
+            <CreditPurchase />
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <>
+      <MobileAppLayout activeTab={activeTab} onTabChange={handleTabChange}>
+        {renderContent()}
+      </MobileAppLayout>
       
       <AuthDialog 
         open={authDialogOpen} 
         onOpenChange={setAuthDialogOpen}
         defaultTab={hasReferralCode() ? 'signup' : 'signin'}
       />
-
-      {/* Showcase Section */}
-      <GenerationShowcase />
-
-      {/* Footer */}
-      <footer className="border-t py-8 px-4">
-        <div className="container text-center text-sm text-muted-foreground">
-          <div className="flex flex-wrap justify-center items-center gap-6 mb-4">
-            <Link to="/about" className="hover:text-foreground transition-colors">
-              About Us
-            </Link>
-            <Link to="/pricing" className="hover:text-foreground transition-colors">
-              Pricing
-            </Link>
-            <Link to="/contact" className="hover:text-foreground transition-colors">
-              Contact Us
-            </Link>
-            <Link to="/privacy-policy" className="hover:text-foreground transition-colors">
-              Privacy Policy
-            </Link>
-            <Link to="/terms-and-conditions" className="hover:text-foreground transition-colors">
-              Terms and Conditions
-            </Link>
-            <Link to="/refund-policy" className="hover:text-foreground transition-colors">
-              Refund and Cancellation Policy
-            </Link>
-          </div>
-          <p>&copy; 2025 UGC Video Generator. All rights reserved.</p>
-        </div>
-      </footer>
-
-    </div>
+    </>
   );
 };
-
 
 export default Index;
