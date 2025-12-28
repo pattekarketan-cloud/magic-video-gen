@@ -7,6 +7,8 @@ import { PasswordResetForm } from '@/components/PasswordResetForm';
 import { GenerationShowcase } from '@/components/GenerationShowcase';
 import { AuthDialog } from '@/components/AuthDialog';
 import { MobileAppLayout } from '@/components/MobileAppLayout';
+import { AppDownloadBanner } from '@/components/AppDownloadBanner';
+import { AppDownloadNotification } from '@/components/AppDownloadNotification';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { Link, useNavigate } from 'react-router-dom';
@@ -97,6 +99,11 @@ const Index = () => {
           {/* Showcase */}
           <GenerationShowcase />
 
+          {/* App Download Banner */}
+          <div className="mt-6">
+            <AppDownloadBanner />
+          </div>
+
           {/* Footer Links */}
           <div className="mt-8 pt-6 border-t border-border/30">
             <div className="flex flex-wrap justify-center gap-4 text-xs text-muted-foreground mb-4">
@@ -164,11 +171,12 @@ const Index = () => {
 
   return (
     <>
+      <AppDownloadNotification />
       <MobileAppLayout activeTab={activeTab} onTabChange={handleTabChange}>
         {renderContent()}
       </MobileAppLayout>
       
-      <AuthDialog 
+      <AuthDialog
         open={authDialogOpen} 
         onOpenChange={setAuthDialogOpen}
         defaultTab={hasReferralCode() ? 'signup' : 'signin'}
