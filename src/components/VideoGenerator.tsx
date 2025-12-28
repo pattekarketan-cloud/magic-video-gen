@@ -1013,97 +1013,91 @@ export const VideoGenerator: React.FC = () => {
       )}
 
       {/* Main Content Grid */}
-      <div className="app-card">
-        <div className={`grid gap-6 ${mode === 'text' ? 'md:grid-cols-1' : mode === 'cgi-ads' ? 'hidden' : 'md:grid-cols-2'}`}>
+      {mode !== 'cgi-ads' && (
+        <div className="space-y-4">
           {/* Image Upload Section - Only for Image to Video mode */}
           {mode === 'image' && (
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold text-foreground">Upload Image</h3>
+            <div className="app-card">
+              <h3 className="app-section-header">Upload Image</h3>
             
-            <div 
-              className="relative border-2 border-dashed border-border rounded-xl p-8 text-center hover:border-primary/50 transition-colors cursor-pointer group"
-              onClick={() => {
-                if (!videoDuration) {
-                  toast({
-                    title: "Duration Required",
-                    description: "Please select video duration first",
-                    variant: "destructive",
-                  });
-                  return;
-                }
-                fileInputRef.current?.click();
-              }}
-            >
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleFileSelect}
-                className="hidden"
-              />
-              
-              {selectedImage ? (
-                <div className="space-y-3">
-                  <div className="mx-auto w-20 h-20 bg-green-500/20 rounded-full flex items-center justify-center">
-                    <ImageIcon className="h-10 w-10 text-green-500" />
+              <div 
+                className="app-upload"
+                onClick={() => {
+                  if (!videoDuration) {
+                    toast({
+                      title: "Duration Required",
+                      description: "Please select video duration first",
+                      variant: "destructive",
+                    });
+                    return;
+                  }
+                  fileInputRef.current?.click();
+                }}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileSelect}
+                  className="hidden"
+                />
+                
+                {selectedImage ? (
+                  <div className="space-y-2">
+                    <div className="mx-auto w-14 h-14 bg-green-500/20 rounded-2xl flex items-center justify-center">
+                      <ImageIcon className="h-7 w-7 text-green-500" />
+                    </div>
+                    <p className="font-medium text-foreground text-sm">Image Selected</p>
+                    <p className="text-xs text-muted-foreground truncate">{selectedImage.name}</p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="rounded-xl"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedImage(null);
+                        if (fileInputRef.current) {
+                          fileInputRef.current.value = '';
+                        }
+                      }}
+                    >
+                      Remove
+                    </Button>
                   </div>
-                  <div>
-                    <p className="font-medium text-foreground">Image Selected</p>
-                    <p className="text-sm text-muted-foreground truncate">{selectedImage.name}</p>
+                ) : (
+                  <div className="space-y-2">
+                    <div className="mx-auto w-14 h-14 bg-primary/20 rounded-2xl flex items-center justify-center">
+                      <Upload className="h-7 w-7 text-primary" />
+                    </div>
+                    <p className="font-medium text-foreground text-sm">Drop your image here</p>
+                    <p className="text-xs text-muted-foreground">or click to browse</p>
                     <p className="text-xs text-muted-foreground">
-                      {(selectedImage.size / 1024 / 1024).toFixed(2)} MB
-                    </p>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedImage(null);
-                      if (fileInputRef.current) {
-                        fileInputRef.current.value = '';
-                      }
-                    }}
-                  >
-                    Remove
-                  </Button>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <div className="mx-auto w-20 h-20 bg-primary/20 rounded-full flex items-center justify-center group-hover:bg-primary/30 transition-colors">
-                    <Upload className="h-10 w-10 text-primary" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-foreground">Drop your image here</p>
-                    <p className="text-sm text-muted-foreground">or click to browse</p>
-                    <p className="text-xs text-muted-foreground mt-2">
                       Supports JPG, PNG, GIF (max 10MB)
                     </p>
                     {!videoDuration && (
-                      <p className="text-xs text-red-500 mt-2 font-medium">
+                      <p className="text-xs text-red-500 font-medium">
                         Please select video duration
                       </p>
                     )}
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
             </div>
           )}
 
           {/* Caption and Detailed Description Section */}
-          <div className="space-y-4">
+          <div className="app-card">
             {videoDuration === '25sec' ? (
-              <div>
-                <h3 className="text-lg font-semibold text-foreground mb-4">Story Prompts (5 Required)</h3>
-                <p className="text-sm text-muted-foreground mb-4">
+              <>
+                <h3 className="app-section-header">Story Prompts (5 Required)</h3>
+                <p className="text-xs text-muted-foreground mb-4">
                   The 25-second storyboard requires 5 prompts that will guide different segments of your video.
                 </p>
                 <div className="space-y-3">
                   {captions.map((cap, index) => (
-                    <div key={index} className="space-y-2">
-                      <label className="text-sm font-medium">Prompt {index + 1}</label>
-                      <Textarea
+                    <div key={index} className="space-y-1">
+                      <label className="text-xs font-medium text-muted-foreground">Prompt {index + 1}</label>
+                      <textarea
                         value={cap}
                         onChange={(e) => {
                           const newCaptions = [...captions];
@@ -1111,7 +1105,7 @@ export const VideoGenerator: React.FC = () => {
                           setCaptions(newCaptions);
                         }}
                         placeholder={`Describe segment ${index + 1} of your video...`}
-                        className="min-h-[80px] resize-none"
+                        className="w-full min-h-[70px] p-3 bg-background/50 border border-border/30 rounded-xl text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus:border-primary/50"
                         maxLength={500}
                       />
                       <div className="text-xs text-muted-foreground text-right">
@@ -1120,94 +1114,82 @@ export const VideoGenerator: React.FC = () => {
                     </div>
                   ))}
                 </div>
-                <div className="p-4 bg-muted/50 rounded-lg mt-4">
-                  <h4 className="font-medium text-sm mb-2">💡 Storyboard Tips:</h4>
+                <div className="p-3 bg-secondary/50 rounded-xl mt-4">
+                  <h4 className="font-medium text-xs mb-2">💡 Storyboard Tips:</h4>
                   <ul className="text-xs text-muted-foreground space-y-1">
                     <li>• Each prompt describes a different part of the story</li>
                     <li>• Make prompts flow naturally from one to the next</li>
                     <li>• Be specific about actions, scenes, and transitions</li>
-                    <li>• Use vivid, descriptive language for best results</li>
                   </ul>
                 </div>
-              </div>
+              </>
             ) : videoDuration === '1min' ? (
-              <Tabs defaultValue="caption" className="space-y-4">
-                <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="caption">Video Caption</TabsTrigger>
-                  <TabsTrigger value="description">Detailed Description</TabsTrigger>
+              <Tabs defaultValue="caption" className="space-y-3">
+                <TabsList className="grid w-full grid-cols-2 rounded-xl bg-secondary/50 p-1">
+                  <TabsTrigger value="caption" className="rounded-lg text-sm">Video Caption</TabsTrigger>
+                  <TabsTrigger value="description" className="rounded-lg text-sm">Description</TabsTrigger>
                 </TabsList>
                 
-                <TabsContent value="caption" className="space-y-4">
-                  <div className="space-y-2">
-                  <Textarea
+                <TabsContent value="caption" className="space-y-3">
+                  <textarea
                     value={caption}
                     onChange={(e) => setCaption(e.target.value)}
                     placeholder="Describe what you want to see in your video. Be creative and specific!"
-                    className="min-h-[120px] resize-none"
+                    className="w-full min-h-[100px] p-3 bg-background/50 border border-border/30 rounded-xl text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus:border-primary/50"
                     maxLength={2000}
                   />
                   <div className="flex justify-between items-center text-xs text-muted-foreground">
                     <span>Tip: Be descriptive for better results</span>
                     <span>{caption.length}/2000</span>
                   </div>
-                  </div>
-
-                  <div className="p-4 bg-muted/50 rounded-lg">
-                    <h4 className="font-medium text-sm mb-2">💡 Caption Tips:</h4>
+                  <div className="p-3 bg-secondary/50 rounded-xl">
+                    <h4 className="font-medium text-xs mb-2">💡 Caption Tips:</h4>
                     <ul className="text-xs text-muted-foreground space-y-1">
                       <li>• Describe actions, movements, and emotions</li>
                       <li>• Include setting and atmosphere details</li>
-                      <li>• Use vivid, specific language</li>
                       <li>• Aim for 50-200 characters for best results</li>
                     </ul>
                   </div>
                 </TabsContent>
                 
-                <TabsContent value="description" className="space-y-4">
-                  <div className="space-y-2">
-                    <Textarea
-                      value={detailedDescription}
-                      onChange={(e) => setDetailedDescription(e.target.value)}
-                      placeholder="Provide detailed product description, features, benefits, or any additional information about your video content..."
-                      className="min-h-[120px] resize-none"
-                      maxLength={1000}
-                    />
-                    <div className="flex justify-between items-center text-xs text-muted-foreground">
-                      <span>Optional: Add detailed information</span>
-                      <span>{detailedDescription.length}/1000</span>
-                    </div>
+                <TabsContent value="description" className="space-y-3">
+                  <textarea
+                    value={detailedDescription}
+                    onChange={(e) => setDetailedDescription(e.target.value)}
+                    placeholder="Provide detailed product description, features, benefits..."
+                    className="w-full min-h-[100px] p-3 bg-background/50 border border-border/30 rounded-xl text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus:border-primary/50"
+                    maxLength={1000}
+                  />
+                  <div className="flex justify-between items-center text-xs text-muted-foreground">
+                    <span>Optional: Add detailed information</span>
+                    <span>{detailedDescription.length}/1000</span>
                   </div>
-
-                  <div className="p-4 bg-muted/50 rounded-lg">
-                    <h4 className="font-medium text-sm mb-2">💡 Description Tips:</h4>
+                  <div className="p-3 bg-secondary/50 rounded-xl">
+                    <h4 className="font-medium text-xs mb-2">💡 Description Tips:</h4>
                     <ul className="text-xs text-muted-foreground space-y-1">
                       <li>• Include product features and benefits</li>
                       <li>• Mention target audience or use cases</li>
-                      <li>• Add technical specifications if relevant</li>
-                      <li>• Describe the desired style or mood</li>
                     </ul>
                   </div>
                 </TabsContent>
               </Tabs>
             ) : (
-              <div>
-                <h3 className="text-lg font-semibold text-foreground mb-4">Video Caption</h3>
-                <div className="space-y-2">
-                  <Textarea
-                    value={caption}
-                    onChange={(e) => setCaption(e.target.value)}
-                    placeholder="Describe what you want to see in your video. Be creative and specific!"
-                    className="min-h-[120px] resize-none"
-                    maxLength={2000}
-                  />
-                  <div className="flex justify-between items-center text-xs text-muted-foreground">
-                    <span>Tip: Be descriptive for better results</span>
-                    <span>{caption.length}/2000</span>
-                  </div>
+              <>
+                <h3 className="app-section-header">Video Caption</h3>
+                <textarea
+                  value={caption}
+                  onChange={(e) => setCaption(e.target.value)}
+                  placeholder="Describe what you want to see in your video. Be creative and specific!"
+                  className="w-full min-h-[100px] p-3 bg-background/50 border border-border/30 rounded-xl text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus:border-primary/50"
+                  maxLength={2000}
+                />
+                <div className="flex justify-between items-center text-xs text-muted-foreground mt-1">
+                  <span>Tip: Be descriptive for better results</span>
+                  <span>{caption.length}/2000</span>
                 </div>
 
-                <div className="p-4 bg-muted/50 rounded-lg mt-4">
-                  <h4 className="font-medium text-sm mb-2">💡 Caption Tips:</h4>
+                <div className="p-3 bg-secondary/50 rounded-xl mt-3">
+                  <h4 className="font-medium text-xs mb-2">💡 Caption Tips:</h4>
                   <ul className="text-xs text-muted-foreground space-y-1">
                     <li>• Describe actions, movements, and emotions</li>
                     <li>• Include setting and atmosphere details</li>
@@ -1215,61 +1197,52 @@ export const VideoGenerator: React.FC = () => {
                     <li>• Aim for 50-200 characters for best results</li>
                   </ul>
                 </div>
-              </div>
+              </>
             )}
           </div>
-        </div>
 
-        {/* Social Posting Options */}
-        <div className="mt-6">
-          <SocialPostingOptions
-            value={socialPostingOption}
-            onChange={setSocialPostingOption}
-            hasConnectedAccounts={hasConnectedAccounts}
-          />
-        </div>
-
-        {/* Generate Button - Hidden for CGI Ads mode (has its own button) */}
-        {mode !== 'cgi-ads' && (
-          <div className="mt-8 flex justify-center">
-            <Button
-              onClick={handleGenerate}
-              disabled={!user || (mode === 'image' && !selectedImage) || 
-                (videoDuration === '25sec' ? !captions.every(c => c.trim()) : !caption.trim()) || 
-                !videoDuration ||
-                userCredits < (videoDuration === '1min' ? 150 : videoDuration === '25sec' ? 150 : videoDuration === '15sec' ? 50 : videoDuration === '10sec' ? 30 : 100) || 
-                isGenerating}
-              size="lg"
-              className="px-12 py-6 text-lg font-semibold"
-            >
-              {isGenerating ? (
-                <>
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                  Generating Video...
-                </>
-              ) : (
-                <>Generate Video {videoDuration ? `(₹${videoDuration === '1min' ? '150' : videoDuration === '25sec' ? '150' : videoDuration === '15sec' ? '50' : videoDuration === '10sec' ? '30' : '100'})` : ''}</>
-              )}
-            </Button>
+          {/* Social Posting Options */}
+          <div className="mt-4">
+            <SocialPostingOptions
+              value={socialPostingOption}
+              onChange={setSocialPostingOption}
+              hasConnectedAccounts={hasConnectedAccounts}
+            />
           </div>
-        )}
 
-        {!user && (
-          <div className="mt-4 text-center">
-            <p className="text-sm text-muted-foreground">
+          {/* Generate Button */}
+          <button
+            onClick={handleGenerate}
+            disabled={!user || (mode === 'image' && !selectedImage) || 
+              (videoDuration === '25sec' ? !captions.every(c => c.trim()) : !caption.trim()) || 
+              !videoDuration ||
+              userCredits < (videoDuration === '1min' ? 150 : videoDuration === '25sec' ? 150 : videoDuration === '15sec' ? 50 : videoDuration === '10sec' ? 30 : 100) || 
+              isGenerating}
+            className="w-full mt-6 py-4 rounded-2xl font-semibold text-base transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-primary/80 text-primary-foreground hover:bg-primary"
+          >
+            {isGenerating ? (
+              <span className="flex items-center justify-center gap-2">
+                <Loader2 className="h-5 w-5 animate-spin" />
+                Generating Video...
+              </span>
+            ) : (
+              <>Generate Video {videoDuration ? `(₹${videoDuration === '1min' ? '150' : videoDuration === '25sec' ? '150' : videoDuration === '15sec' ? '50' : videoDuration === '10sec' ? '30' : '100'})` : ''}</>
+            )}
+          </button>
+
+          {!user && (
+            <p className="mt-3 text-center text-xs text-muted-foreground">
               Please sign in to generate videos
             </p>
-          </div>
-        )}
+          )}
 
-        {user && videoDuration && userCredits < (videoDuration === '1min' ? 150 : videoDuration === '25sec' ? 150 : videoDuration === '10sec' ? 30 : 100) && (
-          <div className="mt-4 text-center">
-            <p className="text-sm text-muted-foreground">
-              You need at least ₹{videoDuration === '1min' ? 150 : videoDuration === '25sec' ? 150 : videoDuration === '10sec' ? 30 : 100} to generate a {videoDuration} video
+          {user && videoDuration && userCredits < (videoDuration === '1min' ? 150 : videoDuration === '25sec' ? 150 : videoDuration === '15sec' ? 50 : videoDuration === '10sec' ? 30 : 100) && (
+            <p className="mt-3 text-center text-xs text-muted-foreground">
+              You need at least ₹{videoDuration === '1min' ? 150 : videoDuration === '25sec' ? 150 : videoDuration === '15sec' ? 50 : videoDuration === '10sec' ? 30 : 100} to generate a {videoDuration} video
             </p>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };
