@@ -22,10 +22,8 @@ export const MobileAppLayout = ({ children, activeTab, onTabChange }: MobileAppL
         {children}
       </main>
       
-      {/* Bottom Navigation - Fixed */}
-      {user && (
-        <BottomNavigation activeTab={activeTab} onTabChange={onTabChange} />
-      )}
+      {/* Bottom Navigation - Fixed - Always visible */}
+      <BottomNavigation activeTab={activeTab} onTabChange={onTabChange} />
     </div>
   );
 };
